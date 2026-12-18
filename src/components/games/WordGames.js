@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
+import { isValidLadderWord } from '@/lib/wordDictionary';
 import GameResultBanner from './GameResultBanner';
 
 const SHABD_WORDS = [
@@ -422,6 +423,10 @@ export function WordLadderGame() {
     const prev = steps[steps.length - 1];
     if (w.length !== startWord.length || !/^[A-Z]+$/.test(w)) {
       setError(`Enter a ${startWord.length}-letter word.`);
+      return;
+    }
+    if (startWord.length === 4 && !isValidLadderWord(w)) {
+      setError(`${w} is not in the Word Ladder dictionary.`);
       return;
     }
     if (diffCount(prev, w) !== 1) {

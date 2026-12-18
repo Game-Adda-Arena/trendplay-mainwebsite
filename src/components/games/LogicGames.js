@@ -157,6 +157,12 @@ const SUDOKU_PUZZLES = [
   }
 ];
 
+function formatTimer(seconds) {
+  const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+  const s = String(seconds % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
 export function SudokuMiniGame() {
   const [idx, setIdx] = useState(0);
   const localPuzzle = SUDOKU_PUZZLES[idx % SUDOKU_PUZZLES.length];
@@ -164,13 +170,38 @@ export function SudokuMiniGame() {
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [elapsedSec, setElapsedSec] = useState(0);
 
   const isLive = Boolean(liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.given));
   const givenBoard = isLive ? liveDaily.puzzle.public_payload.given : localPuzzle.given;
+  const timerStorageKey = `sudoku_timer_${isLive ? liveDaily.puzzleDate : `practice_${idx}`}`;
 
   const [board, setBoard] = useState([...localPuzzle.given]);
   const [selected, setSelected] = useState(null);
   const [finished, setFinished] = useState(null);
+
+  // Restore saved elapsed time on reload (client convenience; server computes official daily speed score)
+  useEffect(() => {
+    try {
+      const saved = Number(window.sessionStorage.getItem(timerStorageKey) || '0');
+      if (Number.isFinite(saved) && saved > 0) setElapsedSec(Math.floor(saved));
+    } catch {
+      // ignore storage errors
+    }
+  }, [timerStorageKey]);
+
+  // Run live timer while puzzle is active
+  useEffect(() => {
+    if (finished) return;
+    const id = setInterval(() => {
+      setElapsedSec((prev) => {
+        const next = prev + 1;
+        try { window.sessionStorage.setItem(timerStorageKey, String(next)); } catch { /* ignore */ }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [finished, timerStorageKey]);
 
   useEffect(() => {
     let mounted = true;
@@ -203,8 +234,9 @@ export function SudokuMiniGame() {
     setFeedback('');
 
     if (!isLive && next.every((v, i) => v === localPuzzle.solution[i])) {
-      const score = 1000;
-      recordLocalGameResult({ slug: 'sudoku-mini', won: true, score });
+      const speedBonus = Math.max(0, 400 - elapsedSec * 4);
+      const score = 600 + speedBonus;
+      recordLocalGameResult({ slug: 'sudoku-mini', won: true, score, meta: { durationSec: elapsedSec } });
       setFinished({ won: true, score });
     }
   }
@@ -233,19 +265,24 @@ export function SudokuMiniGame() {
   }
 
   function reset() {
+    try { window.sessionStorage.removeItem(timerStorageKey); } catch { /* ignore */ }
     const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % SUDOKU_PUZZLES.length;
     setIdx(nextIdx);
     setBoard([...SUDOKU_PUZZLES[nextIdx].given]);
     setSelected(null);
     setFeedback('');
+    setElapsedSec(0);
     setFinished(null);
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, fontSize: '0.82rem' }}>
         <span className="badge badge-lime">
           {isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+        </span>
+        <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--lime)', fontWeight: 700 }} aria-label="Elapsed time">
+          {formatTimer(elapsedSec)}
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 62px)', gap: 8, justifyContent: 'center', marginBottom: 18 }}>
