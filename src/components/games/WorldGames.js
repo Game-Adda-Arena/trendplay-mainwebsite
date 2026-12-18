@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
+import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
 
 const FLAGS = [
@@ -14,28 +15,74 @@ const FLAGS = [
 export function FlagGuessGame() {
   const [idx, setIdx] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
-  const item = FLAGS[idx % FLAGS.length];
+  const localItem = FLAGS[idx % FLAGS.length];
 
-  function pick(choice) {
-    if (choice === item.name) {
+  const isLive = Boolean(liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.stripes));
+  const stripes = isLive ? liveDaily.puzzle.public_payload.stripes : localItem.stripes;
+  const dir = isLive ? (liveDaily.puzzle.public_payload.dir || 'h') : localItem.dir;
+  const options = isLive ? (liveDaily.puzzle.public_payload.options || []) : localItem.options;
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('flag-guess').then((res) => {
+      if (!mounted || !Array.isArray(res?.puzzle?.public_payload?.stripes)) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function pick(choice) {
+    if (finished || submitting) return;
+    if (isLive) {
+      setSubmitting(true);
+      setFeedback('');
+      try {
+        const res = await submitLiveDailyAttempt('flag-guess', choice, sessionId);
+        setSessionId(res.sessionId);
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'flag-guess', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        } else {
+          setFeedback(`Try again (${res.attemptsRemaining} left).`);
+        }
+      } catch (err) {
+        setFeedback(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    if (choice === localItem.name) {
       const nextStreak = streak + 1;
       setStreak(nextStreak);
       recordLocalGameResult({ slug: 'flag-guess', won: true, score: nextStreak * 250 });
       if (idx + 1 >= FLAGS.length) {
-        setFinished({ won: true, score: nextStreak * 250 });
+        setFinished({ won: true, score: nextStreak * 250, answer: localItem.name });
       } else {
         setIdx((i) => i + 1);
       }
     } else {
       recordLocalGameResult({ slug: 'flag-guess', won: false, score: streak * 250 });
-      setFinished({ won: false, score: streak * 250 });
+      setFinished({ won: false, score: streak * 250, answer: localItem.name });
     }
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <div className="muted" style={{ marginBottom: 12 }}>Streak: <strong style={{ color: 'var(--lime)' }}>{streak}</strong></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+        {!isLive && <span className="muted">Streak: <strong style={{ color: 'var(--lime)' }}>{streak}</strong></span>}
+      </div>
       <div
         style={{
           width: 240,
@@ -45,28 +92,29 @@ export function FlagGuessGame() {
           overflow: 'hidden',
           border: '1px solid var(--border-strong)',
           display: 'flex',
-          flexDirection: item.dir === 'h' ? 'column' : 'row'
+          flexDirection: dir === 'h' ? 'column' : 'row'
         }}
         role="img"
         aria-label="Flag clue"
       >
-        {item.stripes.map((c, i) => (
+        {stripes.map((c, i) => (
           <div key={i} style={{ flex: 1, background: c }} />
         ))}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
-        {item.options.map((opt) => (
-          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished)}>
+        {options.map((opt) => (
+          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished) || submitting}>
             {opt}
           </button>
         ))}
       </div>
+      {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={item.name}
-          onRestart={() => { setIdx(0); setStreak(0); setFinished(null); }}
+          answer={finished.answer}
+          onRestart={() => { setIdx((i) => (isLive ? 1 : 0)); setStreak(0); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>
@@ -81,32 +129,79 @@ const COUNTRIES = [
 
 export function CountryGuessGame() {
   const [idx, setIdx] = useState(0);
-  const country = COUNTRIES[idx % COUNTRIES.length];
+  const localCountry = COUNTRIES[idx % COUNTRIES.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [revealed, setRevealed] = useState(1);
   const [input, setInput] = useState('');
+  const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function submit(e) {
+  const isLive = Boolean(liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.clues));
+  const clues = isLive ? liveDaily.puzzle.public_payload.clues : localCountry.clues;
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('country-guess').then((res) => {
+      if (!mounted || !Array.isArray(res?.puzzle?.public_payload?.clues)) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        setRevealed(Math.min(res.puzzle.public_payload.clues.length, (res.session.attemptsUsed || 0) + 1));
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function submit(e) {
     e.preventDefault();
-    const g = input.trim().toLowerCase();
-    if (!g) return;
-    if (g === country.name.toLowerCase()) {
+    const g = input.trim();
+    if (!g || submitting) return;
+
+    if (isLive) {
+      setSubmitting(true);
+      setFeedback('');
+      try {
+        const res = await submitLiveDailyAttempt('country-guess', g, sessionId);
+        setSessionId(res.sessionId);
+        setInput('');
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'country-guess', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        } else {
+          setRevealed((r) => Math.min(clues.length, r + 1));
+          setFeedback(`Not quite (${res.attemptsRemaining} attempts left).`);
+        }
+      } catch (err) {
+        setFeedback(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    if (g.toLowerCase() === localCountry.name.toLowerCase()) {
       const score = Math.max(300, 1200 - (revealed - 1) * 300);
       recordLocalGameResult({ slug: 'country-guess', won: true, score });
-      setFinished({ won: true, score });
-    } else if (revealed < country.clues.length) {
+      setFinished({ won: true, score, answer: localCountry.name });
+    } else if (revealed < clues.length) {
       setRevealed((r) => r + 1);
       setInput('');
     } else {
       recordLocalGameResult({ slug: 'country-guess', won: false, score: 0 });
-      setFinished({ won: false, score: 0 });
+      setFinished({ won: false, score: 0, answer: localCountry.name });
     }
   }
 
   return (
     <div className="panel game-stage">
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
-        {country.clues.slice(0, revealed).map((c, i) => (
+        {clues.slice(0, revealed).map((c, i) => (
           <div key={i} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px' }}>
             <strong style={{ color: 'var(--lime)' }}>Clue {i + 1}:</strong> {c}
           </div>
@@ -115,15 +210,16 @@ export function CountryGuessGame() {
       {!finished && (
         <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
           <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type country name..." />
-          <button type="submit" className="btn btn-primary">Guess</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>{submitting ? 'Checking…' : 'Guess'}</button>
         </form>
       )}
+      {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={country.name}
-          onRestart={() => { setIdx((i) => i + 1); setRevealed(1); setInput(''); setFinished(null); }}
+          answer={finished.answer}
+          onRestart={() => { setIdx((i) => i + 1); setRevealed(1); setInput(''); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>

@@ -159,36 +159,98 @@ const SUDOKU_PUZZLES = [
 
 export function SudokuMiniGame() {
   const [idx, setIdx] = useState(0);
-  const puzzle = SUDOKU_PUZZLES[idx % SUDOKU_PUZZLES.length];
-  const [board, setBoard] = useState([...puzzle.given]);
+  const localPuzzle = SUDOKU_PUZZLES[idx % SUDOKU_PUZZLES.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState('');
+
+  const isLive = Boolean(liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.given));
+  const givenBoard = isLive ? liveDaily.puzzle.public_payload.given : localPuzzle.given;
+
+  const [board, setBoard] = useState([...localPuzzle.given]);
   const [selected, setSelected] = useState(null);
   const [finished, setFinished] = useState(null);
 
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('sudoku-mini').then((res) => {
+      if (!mounted || !res?.puzzle || !Array.isArray(res.puzzle.public_payload?.given)) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        const last = res.session.attempts?.[res.session.attempts.length - 1];
+        if (Array.isArray(last?.submission_payload?.guess)) {
+          setBoard(last.submission_payload.guess.map(Number));
+        } else {
+          setBoard([...res.puzzle.public_payload.given]);
+        }
+        if (res.session.completed) {
+          setFinished({ won: res.session.won, score: res.session.score || 0 });
+        }
+      } else {
+        setBoard([...res.puzzle.public_payload.given]);
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
   function placeDigit(d) {
-    if (selected === null || puzzle.given[selected] !== 0 || finished) return;
+    if (selected === null || givenBoard[selected] !== 0 || finished) return;
     const next = [...board];
     next[selected] = d;
     setBoard(next);
-    if (next.every((v, i) => v === puzzle.solution[i])) {
+    setFeedback('');
+
+    if (!isLive && next.every((v, i) => v === localPuzzle.solution[i])) {
       const score = 1000;
       recordLocalGameResult({ slug: 'sudoku-mini', won: true, score });
       setFinished({ won: true, score });
     }
   }
 
+  async function submitLiveBoard() {
+    if (board.some((n) => !(n >= 1 && n <= 4))) {
+      setFeedback('Fill every cell with 1–4 before submitting.');
+      return;
+    }
+    setSubmitting(true);
+    setFeedback('');
+    try {
+      const res = await submitLiveDailyAttempt('sudoku-mini', board, sessionId);
+      setSessionId(res.sessionId);
+      if (res.evaluation?.isCorrect || res.completed) {
+        recordLocalGameResult({ slug: 'sudoku-mini', won: res.won, score: res.score || 0 });
+        setFinished({ won: res.won, score: res.score || 0 });
+      } else {
+        setFeedback(`${res.evaluation?.mismatches ?? '?'} cell(s) incorrect — adjust and retry.`);
+      }
+    } catch (err) {
+      setFeedback(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function reset() {
-    const nextIdx = (idx + 1) % SUDOKU_PUZZLES.length;
+    const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % SUDOKU_PUZZLES.length;
     setIdx(nextIdx);
     setBoard([...SUDOKU_PUZZLES[nextIdx].given]);
     setSelected(null);
+    setFeedback('');
     setFinished(null);
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">
+          {isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+        </span>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 62px)', gap: 8, justifyContent: 'center', marginBottom: 18 }}>
         {board.map((val, i) => {
-          const isGiven = puzzle.given[i] !== 0;
+          const isGiven = givenBoard[i] !== 0;
           const isSel = selected === i;
           return (
             <button
@@ -213,17 +275,23 @@ export function SudokuMiniGame() {
       </div>
 
       {!finished && (
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
           {[1, 2, 3, 4].map((d) => (
             <button key={d} type="button" className="btn btn-secondary" onClick={() => placeDigit(d)} style={{ minWidth: 56 }}>
               {d}
             </button>
           ))}
+          {isLive && (
+            <button type="button" className="btn btn-primary" onClick={submitLiveBoard} disabled={submitting}>
+              {submitting ? 'Checking…' : 'Submit Grid'}
+            </button>
+          )}
         </div>
       )}
+      {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
       {finished && (
         <GameResultBanner
-          won={true}
+          won={finished.won}
           score={finished.score}
           shareText={`GAMEADDA ARENA · Sudoku Mini Solved · Score ${finished.score}`}
           onRestart={reset}

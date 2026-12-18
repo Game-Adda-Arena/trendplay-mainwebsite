@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { apiFetch } from '@/lib/api';
+import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
 
 const EMOJI_MOVIES = [
@@ -14,22 +15,67 @@ const EMOJI_MOVIES = [
 
 export function EmojiFilmGame() {
   const [idx, setIdx] = useState(0);
-  const item = EMOJI_MOVIES[idx % EMOJI_MOVIES.length];
+  const localItem = EMOJI_MOVIES[idx % EMOJI_MOVIES.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [tries, setTries] = useState(0);
   const [showHint, setShowHint] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function pick(choice) {
-    if (finished) return;
+  const isLive = Boolean(liveDaily && idx === 0 && liveDaily.puzzle?.public_payload?.emojis);
+  const emojis = isLive ? liveDaily.puzzle.public_payload.emojis : localItem.emojis;
+  const options = isLive ? (liveDaily.puzzle.public_payload.options || []) : localItem.options;
+  const hint = isLive ? (liveDaily.puzzle.public_payload.hint || '') : localItem.hint;
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('emoji-film').then((res) => {
+      if (!mounted || !res?.puzzle?.public_payload?.emojis) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        setTries(res.session.attemptsUsed || 0);
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function pick(choice) {
+    if (finished || submitting) return;
+    if (isLive) {
+      setSubmitting(true);
+      setFeedback('');
+      try {
+        const res = await submitLiveDailyAttempt('emoji-film', choice, sessionId);
+        setSessionId(res.sessionId);
+        setTries(res.attemptNumber);
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'emoji-film', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        } else {
+          setShowHint(true);
+          setFeedback(`Not quite (${res.attemptsRemaining} tries left).`);
+        }
+      } catch (err) {
+        setFeedback(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const nextTries = tries + 1;
     setTries(nextTries);
-    if (choice === item.answer) {
+    if (choice === localItem.answer) {
       const score = Math.max(250, 1000 - (nextTries - 1) * 200 - (showHint ? 150 : 0));
       recordLocalGameResult({ slug: 'emoji-film', won: true, score });
-      setFinished({ won: true, score });
+      setFinished({ won: true, score, answer: localItem.answer });
     } else if (nextTries >= 2) {
       recordLocalGameResult({ slug: 'emoji-film', won: false, score: 0 });
-      setFinished({ won: false, score: 0 });
+      setFinished({ won: false, score: 0, answer: localItem.answer });
     } else {
       setShowHint(true);
     }
@@ -37,21 +83,25 @@ export function EmojiFilmGame() {
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <div style={{ fontSize: '3.2rem', letterSpacing: '0.18em', padding: '20px 0' }}>{item.emojis}</div>
-      {showHint && <p style={{ color: 'var(--lime)', marginBottom: 16 }}>Hint: {item.hint}</p>}
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+      </div>
+      <div style={{ fontSize: '3.2rem', letterSpacing: '0.18em', padding: '20px 0' }}>{emojis}</div>
+      {showHint && hint && <p style={{ color: 'var(--lime)', marginBottom: 16 }}>Hint: {hint}</p>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-        {item.options.map((opt) => (
-          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished)}>
+        {options.map((opt) => (
+          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished) || submitting}>
             {opt}
           </button>
         ))}
       </div>
+      {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={item.answer}
-          onRestart={() => { setIdx((i) => i + 1); setTries(0); setShowHint(false); setFinished(null); }}
+          answer={finished.answer}
+          onRestart={() => { setIdx((i) => i + 1); setTries(0); setShowHint(false); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>
@@ -154,42 +204,90 @@ const DIALOGUES = [
 
 export function DialogueGuessGame() {
   const [idx, setIdx] = useState(0);
-  const item = DIALOGUES[idx % DIALOGUES.length];
+  const localItem = DIALOGUES[idx % DIALOGUES.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [clueShown, setClueShown] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function pick(choice) {
-    const won = choice === item.answer;
+  const isLive = Boolean(liveDaily && idx === 0 && liveDaily.puzzle?.public_payload?.quote);
+  const quote = isLive ? liveDaily.puzzle.public_payload.quote : localItem.quote;
+  const clue = isLive ? (liveDaily.puzzle.public_payload.clue || '') : localItem.clue;
+  const options = isLive ? (liveDaily.puzzle.public_payload.options || []) : localItem.options;
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('dialogue-guess').then((res) => {
+      if (!mounted || !res?.puzzle?.public_payload?.quote) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function pick(choice) {
+    if (finished || submitting) return;
+    if (isLive) {
+      setSubmitting(true);
+      setFeedback('');
+      try {
+        const res = await submitLiveDailyAttempt('dialogue-guess', choice, sessionId);
+        setSessionId(res.sessionId);
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'dialogue-guess', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        } else {
+          setClueShown(true);
+          setFeedback(`Try again (${res.attemptsRemaining} left).`);
+        }
+      } catch (err) {
+        setFeedback(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    const won = choice === localItem.answer;
     const score = won ? (clueShown ? 600 : 1000) : 0;
     recordLocalGameResult({ slug: 'dialogue-guess', won, score });
-    setFinished({ won, score });
+    setFinished({ won, score, answer: localItem.answer });
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+      </div>
       <blockquote style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.5rem', margin: '12px 0 18px', color: 'var(--lime)' }}>
-        {item.quote}
+        {quote}
       </blockquote>
-      {clueShown ? (
-        <p className="muted" style={{ marginBottom: 16 }}>Clue: {item.clue}</p>
-      ) : (
+      {clueShown && clue ? (
+        <p className="muted" style={{ marginBottom: 16 }}>Clue: {clue}</p>
+      ) : clue ? (
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setClueShown(true)} style={{ marginBottom: 16 }}>
-          Reveal Clue (-400 pts)
+          Reveal Clue
         </button>
-      )}
+      ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-        {item.options.map((opt) => (
-          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished)}>
+        {options.map((opt) => (
+          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished) || submitting}>
             {opt}
           </button>
         ))}
       </div>
+      {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={item.answer}
-          onRestart={() => { setIdx((i) => i + 1); setClueShown(false); setFinished(null); }}
+          answer={finished.answer}
+          onRestart={() => { setIdx((i) => i + 1); setClueShown(false); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>
@@ -204,40 +302,87 @@ const SONGS = [
 
 export function SongGuessGame() {
   const [idx, setIdx] = useState(0);
-  const item = SONGS[idx % SONGS.length];
+  const localItem = SONGS[idx % SONGS.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [extra, setExtra] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function pick(choice) {
-    const won = choice === item.answer;
+  const isLive = Boolean(liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.lines));
+  const lines = isLive ? liveDaily.puzzle.public_payload.lines : localItem.lines;
+  const options = isLive ? (liveDaily.puzzle.public_payload.options || []) : localItem.options;
+
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('song-guess').then((res) => {
+      if (!mounted || !Array.isArray(res?.puzzle?.public_payload?.lines)) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function pick(choice) {
+    if (finished || submitting) return;
+    if (isLive) {
+      setSubmitting(true);
+      setFeedback('');
+      try {
+        const res = await submitLiveDailyAttempt('song-guess', choice, sessionId);
+        setSessionId(res.sessionId);
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'song-guess', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        } else {
+          setExtra(true);
+          setFeedback(`Try again (${res.attemptsRemaining} left).`);
+        }
+      } catch (err) {
+        setFeedback(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
+    const won = choice === localItem.answer;
     const score = won ? (extra ? 650 : 1000) : 0;
     recordLocalGameResult({ slug: 'song-guess', won, score });
-    setFinished({ won, score });
+    setFinished({ won, score, answer: localItem.answer });
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <p style={{ fontSize: '1.25rem', fontStyle: 'italic', marginBottom: 10 }}>{item.lines[0]}</p>
-      {extra ? (
-        <p className="muted" style={{ marginBottom: 16 }}>{item.lines[1]}</p>
-      ) : (
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+      </div>
+      <p style={{ fontSize: '1.25rem', fontStyle: 'italic', marginBottom: 10 }}>{lines[0]}</p>
+      {extra && lines[1] ? (
+        <p className="muted" style={{ marginBottom: 16 }}>{lines[1]}</p>
+      ) : lines[1] ? (
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setExtra(true)} style={{ marginBottom: 16 }}>
-          Reveal Era & Mood (-350 pts)
+          Reveal Era & Mood
         </button>
-      )}
+      ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-        {item.options.map((opt) => (
-          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished)}>
+        {options.map((opt) => (
+          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished) || submitting}>
             {opt}
           </button>
         ))}
       </div>
+      {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={item.answer}
-          onRestart={() => { setIdx((i) => i + 1); setExtra(false); setFinished(null); }}
+          answer={finished.answer}
+          onRestart={() => { setIdx((i) => i + 1); setExtra(false); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>

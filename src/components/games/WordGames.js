@@ -187,10 +187,17 @@ const CONNECTION_SETS = [
 export function ConnectionsGame() {
   const [setIdx, setSetIdx] = useState(0);
   const groups = CONNECTION_SETS[setIdx % CONNECTION_SETS.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
   const initialTiles = useMemo(() => {
+    if (liveDaily && setIdx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.tiles)) {
+      return liveDaily.puzzle.public_payload.tiles.map((word) => ({ word: String(word).toUpperCase(), group: null }));
+    }
     const all = groups.flatMap((g) => g.items.map((word) => ({ word, group: g.name })));
     return all.sort((a, b) => a.word.localeCompare(b.word));
-  }, [groups]);
+  }, [groups, liveDaily, setIdx]);
 
   const [solved, setSolved] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -198,17 +205,73 @@ export function ConnectionsGame() {
   const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
-  const remaining = initialTiles.filter((t) => !solved.some((s) => s.name === t.group));
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('connections').then((res) => {
+      if (!mounted || !res?.puzzle) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        const solvedFromSession = [];
+        let misses = 0;
+        for (const a of res.session.attempts || []) {
+          if (a.is_correct && a.evaluation_payload?.groupName) {
+            solvedFromSession.push({
+              name: a.evaluation_payload.groupName,
+              color: a.evaluation_payload.color || '#C5F36A',
+              items: a.evaluation_payload.items || []
+            });
+          } else {
+            misses += 1;
+          }
+        }
+        setSolved(solvedFromSession);
+        setMistakes(misses);
+        if (res.session.completed) {
+          setFinished({ won: res.session.won, score: res.session.score || 0 });
+        }
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  const solvedWords = new Set(solved.flatMap((s) => s.items));
+  const remaining = initialTiles.filter((t) => !solvedWords.has(t.word));
 
   function toggleTile(word) {
-    if (finished) return;
+    if (finished || submitting) return;
     setSelected((prev) =>
       prev.includes(word) ? prev.filter((w) => w !== word) : prev.length < 4 ? [...prev, word] : prev
     );
   }
 
-  function submitGroup() {
+  async function submitGroup() {
     if (selected.length !== 4) return;
+    if (liveDaily && setIdx === 0) {
+      setSubmitting(true);
+      try {
+        const res = await submitLiveDailyAttempt('connections', selected, sessionId);
+        setSessionId(res.sessionId);
+        if (res.evaluation?.isCorrect) {
+          setSolved((prev) => [...prev, { name: res.evaluation.groupName, color: res.evaluation.color || '#C5F36A', items: res.evaluation.items }]);
+          setFeedback(`Locked in: ${res.evaluation.groupName}`);
+        } else {
+          setMistakes((m) => m + 1);
+          setFeedback(res.evaluation?.oneAway ? 'One away — so close!' : 'Not quite — try another 4-tile link.');
+        }
+        setSelected([]);
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'connections', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0 });
+        }
+      } catch (err) {
+        setFeedback(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const match = groups.find((g) => selected.every((w) => g.items.includes(w)));
     if (match) {
       const nextSolved = [...solved, match];
@@ -243,6 +306,11 @@ export function ConnectionsGame() {
 
   return (
     <div className="panel game-stage">
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">
+          {liveDaily && setIdx === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+        </span>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
         {solved.map((g) => (
           <div key={g.name} style={{ background: g.color, color: '#080909', borderRadius: 10, padding: '12px 16px', textAlign: 'center', fontWeight: 700 }}>
@@ -312,18 +380,48 @@ function diffCount(a, b) {
 
 export function WordLadderGame() {
   const [idx, setIdx] = useState(0);
-  const ladder = LADDERS[idx % LADDERS.length];
-  const [steps, setSteps] = useState([ladder.start]);
+  const localLadder = LADDERS[idx % LADDERS.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const isLive = Boolean(liveDaily && idx === 0);
+  const startWord = isLive ? String(liveDaily.puzzle.public_payload?.start || localLadder.start).toUpperCase() : localLadder.start;
+  const targetWord = isLive ? String(liveDaily.puzzle.public_payload?.target || localLadder.target).toUpperCase() : localLadder.target;
+  const par = isLive ? Number(liveDaily.puzzle.public_payload?.par || localLadder.par) : localLadder.par;
+  const hint = isLive ? (liveDaily.puzzle.public_payload?.hint || 'Change exactly one letter per move.') : localLadder.hint;
+
+  const [steps, setSteps] = useState([localLadder.start]);
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function addStep(e) {
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('word-ladder').then((res) => {
+      if (!mounted || !res?.puzzle) return;
+      setLiveDaily(res);
+      const liveStart = String(res.puzzle.public_payload?.start || 'COLD').toUpperCase();
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        const restored = [liveStart, ...(res.session.attempts || []).map((a) => String(a.evaluation_payload?.word || a.submission_payload?.guess || '').toUpperCase()).filter(Boolean)];
+        setSteps(restored);
+        if (res.session.completed) {
+          setFinished({ won: res.session.won, score: res.session.score || 0, moves: Math.max(0, restored.length - 1) });
+        }
+      } else {
+        setSteps([liveStart]);
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function addStep(e) {
     e.preventDefault();
     const w = input.trim().toUpperCase();
     const prev = steps[steps.length - 1];
-    if (w.length !== ladder.start.length || !/^[A-Z]+$/.test(w)) {
-      setError(`Enter a ${ladder.start.length}-letter word.`);
+    if (w.length !== startWord.length || !/^[A-Z]+$/.test(w)) {
+      setError(`Enter a ${startWord.length}-letter word.`);
       return;
     }
     if (diffCount(prev, w) !== 1) {
@@ -331,12 +429,34 @@ export function WordLadderGame() {
       return;
     }
     setError('');
+
+    if (isLive) {
+      setSubmitting(true);
+      try {
+        const res = await submitLiveDailyAttempt('word-ladder', w, sessionId);
+        setSessionId(res.sessionId);
+        const next = [...steps, res.evaluation?.word || w];
+        setSteps(next);
+        setInput('');
+        if (res.completed) {
+          const moves = next.length - 1;
+          recordLocalGameResult({ slug: 'word-ladder', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, moves });
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const next = [...steps, w];
     setSteps(next);
     setInput('');
-    if (w === ladder.target) {
+    if (w === targetWord) {
       const moves = next.length - 1;
-      const score = Math.max(300, 1200 - Math.max(0, moves - ladder.par) * 120);
+      const score = Math.max(300, 1200 - Math.max(0, moves - par) * 120);
       recordLocalGameResult({ slug: 'word-ladder', won: true, score });
       setFinished({ won: true, score, moves });
     } else if (next.length - 1 >= 12) {
@@ -346,7 +466,7 @@ export function WordLadderGame() {
   }
 
   function reset() {
-    const nextIdx = (idx + 1) % LADDERS.length;
+    const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % LADDERS.length;
     setIdx(nextIdx);
     setSteps([LADDERS[nextIdx].start]);
     setInput('');
@@ -356,15 +476,20 @@ export function WordLadderGame() {
 
   return (
     <div className="panel game-stage">
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">
+          {isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+        </span>
+      </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <div><span className="muted">START</span> <strong style={{ fontSize: '1.3rem', marginLeft: 8 }}>{ladder.start}</strong></div>
-        <div style={{ color: 'var(--lime)', fontSize: '0.85rem', fontWeight: 700 }}>PAR {ladder.par}</div>
-        <div><span className="muted">TARGET</span> <strong style={{ fontSize: '1.3rem', marginLeft: 8, color: 'var(--lime)' }}>{ladder.target}</strong></div>
+        <div><span className="muted">START</span> <strong style={{ fontSize: '1.3rem', marginLeft: 8 }}>{startWord}</strong></div>
+        <div style={{ color: 'var(--lime)', fontSize: '0.85rem', fontWeight: 700 }}>PAR {par}</div>
+        <div><span className="muted">TARGET</span> <strong style={{ fontSize: '1.3rem', marginLeft: 8, color: 'var(--lime)' }}>{targetWord}</strong></div>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 18 }}>
         {steps.map((s, i) => (
-          <span key={i} className="badge" style={{ fontSize: '0.92rem', padding: '8px 12px', color: s === ladder.target ? '#080909' : 'var(--text)', background: s === ladder.target ? 'var(--lime)' : 'var(--bg)', border: '1px solid var(--border-strong)' }}>
+          <span key={i} className="badge" style={{ fontSize: '0.92rem', padding: '8px 12px', color: s === targetWord ? '#080909' : 'var(--text)', background: s === targetWord ? 'var(--lime)' : 'var(--bg)', border: '1px solid var(--border-strong)' }}>
             {s}
           </span>
         ))}
@@ -372,17 +497,17 @@ export function WordLadderGame() {
 
       {!finished && (
         <form onSubmit={addStep} style={{ display: 'flex', gap: 10 }}>
-          <input className="input" maxLength={ladder.start.length} value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={`Next word from ${steps[steps.length - 1]}`} />
-          <button type="submit" className="btn btn-primary">Step</button>
+          <input className="input" maxLength={startWord.length} value={input} onChange={(e) => setInput(e.target.value.toUpperCase())} placeholder={`Next word from ${steps[steps.length - 1]}`} />
+          <button type="submit" className="btn btn-primary" disabled={submitting}>{submitting ? 'Checking…' : 'Step'}</button>
         </form>
       )}
       {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
-      <p className="muted" style={{ fontSize: '0.85rem', marginTop: 12 }}>Hint: {ladder.hint}</p>
+      <p className="muted" style={{ fontSize: '0.85rem', marginTop: 12 }}>Hint: {hint}</p>
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          shareText={`GAMEADDA ARENA · Word Ladder ${ladder.start}→${ladder.target} in ${finished.moves} steps`}
+          shareText={`GAMEADDA ARENA · Word Ladder ${startWord}→${targetWord} in ${finished.moves} steps`}
           onRestart={reset}
         />
       )}
