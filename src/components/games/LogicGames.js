@@ -1,0 +1,285 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import { recordLocalGameResult } from '@/lib/storage';
+import GameResultBanner from './GameResultBanner';
+
+function makePin(seed) {
+  let x = (seed + 13) * 9301 + 49297;
+  let pin = '';
+  for (let i = 0; i < 4; i++) {
+    x = (x * 1103515245 + 12345) & 0x7fffffff;
+    pin += String(x % 10);
+  }
+  return pin;
+}
+
+export function LockCodeGame() {
+  const [round, setRound] = useState(() => Math.floor(Date.now() / 86400000));
+  const secret = useMemo(() => makePin(round), [round]);
+  const [guesses, setGuesses] = useState([]);
+  const [input, setInput] = useState('');
+  const [error, setError] = useState('');
+  const [finished, setFinished] = useState(null);
+
+  function submit(e) {
+    e.preventDefault();
+    const g = input.trim();
+    if (!/^\d{4}$/.test(g)) {
+      setError('Enter exactly 4 digits (0–9).');
+      return;
+    }
+    setError('');
+    let exact = 0;
+    let present = 0;
+    const sc = {};
+    const gc = {};
+    for (let i = 0; i < 4; i++) {
+      if (g[i] === secret[i]) exact++;
+      else {
+        sc[secret[i]] = (sc[secret[i]] || 0) + 1;
+        gc[g[i]] = (gc[g[i]] || 0) + 1;
+      }
+    }
+    for (const k of Object.keys(gc)) if (sc[k]) present += Math.min(gc[k], sc[k]);
+
+    const next = [...guesses, { code: g, exact, present }];
+    setGuesses(next);
+    setInput('');
+    const won = exact === 4;
+    if (won || next.length >= 8) {
+      const score = won ? (9 - next.length) * 180 : 0;
+      recordLocalGameResult({ slug: 'lock-code', won, score });
+      setFinished({ won, score });
+    }
+  }
+
+  return (
+    <div className="panel game-stage">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+        {guesses.map((row, idx) => (
+          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>
+            <span style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.25rem', letterSpacing: '0.28em', fontWeight: 700 }}>{row.code}</span>
+            <span style={{ fontSize: '0.88rem' }}>
+              <strong style={{ color: 'var(--lime)' }}>{row.exact} exact</strong> · <strong style={{ color: 'var(--amber)' }}>{row.present} misplaced</strong>
+            </span>
+          </div>
+        ))}
+        {guesses.length === 0 && <p className="muted">Crack the 4-digit vault PIN in 8 attempts or fewer.</p>}
+      </div>
+
+      {!finished && (
+        <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
+          <input className="input" inputMode="numeric" maxLength={4} value={input} onChange={(e) => setInput(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label="4 digit lock code" />
+          <button type="submit" className="btn btn-primary">Unlock</button>
+        </form>
+      )}
+      {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
+      {finished && (
+        <GameResultBanner
+          won={finished.won}
+          score={finished.score}
+          answer={secret}
+          shareText={`GAMEADDA ARENA · Lock Code · ${finished.won ? `${guesses.length}/8` : 'X/8'} · Score ${finished.score}`}
+          onRestart={() => { setRound((r) => r + 1); setGuesses([]); setInput(''); setFinished(null); }}
+        />
+      )}
+    </div>
+  );
+}
+
+const SUDOKU_PUZZLES = [
+  {
+    given: [1, 0, 0, 4, 0, 4, 1, 0, 0, 1, 4, 0, 4, 0, 0, 1],
+    solution: [1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1]
+  },
+  {
+    given: [0, 2, 0, 1, 1, 0, 0, 4, 4, 0, 0, 2, 2, 0, 1, 0],
+    solution: [3, 2, 4, 1, 1, 3, 2, 4, 4, 1, 3, 2, 2, 4, 1, 3]
+  }
+];
+
+export function SudokuMiniGame() {
+  const [idx, setIdx] = useState(0);
+  const puzzle = SUDOKU_PUZZLES[idx % SUDOKU_PUZZLES.length];
+  const [board, setBoard] = useState([...puzzle.given]);
+  const [selected, setSelected] = useState(null);
+  const [finished, setFinished] = useState(null);
+
+  function placeDigit(d) {
+    if (selected === null || puzzle.given[selected] !== 0 || finished) return;
+    const next = [...board];
+    next[selected] = d;
+    setBoard(next);
+    if (next.every((v, i) => v === puzzle.solution[i])) {
+      const score = 1000;
+      recordLocalGameResult({ slug: 'sudoku-mini', won: true, score });
+      setFinished({ won: true, score });
+    }
+  }
+
+  function reset() {
+    const nextIdx = (idx + 1) % SUDOKU_PUZZLES.length;
+    setIdx(nextIdx);
+    setBoard([...SUDOKU_PUZZLES[nextIdx].given]);
+    setSelected(null);
+    setFinished(null);
+  }
+
+  return (
+    <div className="panel game-stage" style={{ textAlign: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 62px)', gap: 8, justifyContent: 'center', marginBottom: 18 }}>
+        {board.map((val, i) => {
+          const isGiven = puzzle.given[i] !== 0;
+          const isSel = selected === i;
+          return (
+            <button
+              key={i}
+              type="button"
+              onClick={() => !isGiven && setSelected(i)}
+              style={{
+                width: 62,
+                height: 62,
+                borderRadius: 10,
+                border: isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
+                background: isGiven ? '#1c1f1f' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
+                color: isGiven ? 'var(--text)' : 'var(--lime)',
+                fontSize: '1.35rem',
+                fontWeight: 700
+              }}
+            >
+              {val || ''}
+            </button>
+          );
+        })}
+      </div>
+
+      {!finished && (
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+          {[1, 2, 3, 4].map((d) => (
+            <button key={d} type="button" className="btn btn-secondary" onClick={() => placeDigit(d)} style={{ minWidth: 56 }}>
+              {d}
+            </button>
+          ))}
+        </div>
+      )}
+      {finished && (
+        <GameResultBanner
+          won={true}
+          score={finished.score}
+          shareText={`GAMEADDA ARENA · Sudoku Mini Solved · Score ${finished.score}`}
+          onRestart={reset}
+        />
+      )}
+    </div>
+  );
+}
+
+const EQUATIONS = ['12+34=46', '25-11=14', '6*7+3=45', '48-16=32', '15+24=39'];
+
+/**
+ * Safe arithmetic expression validator (NO eval / Function constructor).
+ * Supports single left-hand operators +, -, * and exact equality check.
+ */
+function isValidEquation(eq) {
+  if (!/^[0-9+\-*=]{8}$/.test(eq)) return false;
+  const parts = eq.split('=');
+  if (parts.length !== 2 || !/^\d+$/.test(parts[1])) return false;
+  const rhs = Number(parts[1]);
+  const tokens = parts[0].match(/(\d+|[+\-*])/g);
+  if (!tokens || tokens.length < 3 || tokens.join('') !== parts[0]) return false;
+  // Evaluate * first, then + and -
+  const nums = [Number(tokens[0])];
+  const ops = [];
+  for (let i = 1; i < tokens.length; i += 2) {
+    const op = tokens[i];
+    const n = Number(tokens[i + 1]);
+    if (Number.isNaN(n)) return false;
+    if (op === '*') nums[nums.length - 1] *= n;
+    else {
+      ops.push(op);
+      nums.push(n);
+    }
+  }
+  let lhs = nums[0];
+  for (let i = 0; i < ops.length; i++) {
+    lhs = ops[i] === '+' ? lhs + nums[i + 1] : lhs - nums[i + 1];
+  }
+  return lhs === rhs;
+}
+
+export function NumberWordleGame() {
+  const [idx, setIdx] = useState(0);
+  const target = EQUATIONS[idx % EQUATIONS.length];
+  const [guesses, setGuesses] = useState([]);
+  const [input, setInput] = useState('');
+  const [error, setError] = useState('');
+  const [finished, setFinished] = useState(null);
+
+  function submit(e) {
+    e.preventDefault();
+    const eq = input.replace(/\s+/g, '');
+    if (!isValidEquation(eq)) {
+      setError('Enter a mathematically valid 8-char equation (e.g., 10+22=32).');
+      return;
+    }
+    setError('');
+    const marks = Array(8).fill('absent');
+    const rem = {};
+    for (let i = 0; i < 8; i++) {
+      if (eq[i] === target[i]) marks[i] = 'correct';
+      else rem[target[i]] = (rem[target[i]] || 0) + 1;
+    }
+    for (let i = 0; i < 8; i++) {
+      if (marks[i] === 'correct') continue;
+      if (rem[eq[i]] > 0) {
+        marks[i] = 'present';
+        rem[eq[i]]--;
+      }
+    }
+    const next = [...guesses, { eq, marks }];
+    setGuesses(next);
+    setInput('');
+    const won = eq === target;
+    if (won || next.length >= 6) {
+      const score = won ? (7 - next.length) * 210 : 0;
+      recordLocalGameResult({ slug: 'number-wordle', won, score });
+      setFinished({ won, score });
+    }
+  }
+
+  return (
+    <div className="panel game-stage">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
+        {Array.from({ length: 6 }).map((_, r) => {
+          const entry = guesses[r];
+          return (
+            <div key={r} className="tile-row">
+              {Array.from({ length: 8 }).map((__, c) => (
+                <div key={c} className={`tile ${entry ? `tile-${entry.marks[c]}` : ''}`} style={{ width: 38, height: 44, fontSize: '1.05rem' }}>
+                  {entry ? entry.eq[c] : ''}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+      {!finished && (
+        <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
+          <input className="input" maxLength={8} value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. 10+22=32" aria-label="8 character equation" />
+          <button type="submit" className="btn btn-primary">Check</button>
+        </form>
+      )}
+      {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
+      {finished && (
+        <GameResultBanner
+          won={finished.won}
+          score={finished.score}
+          answer={target}
+          shareText={`GAMEADDA ARENA · Number Wordle · ${finished.won ? `${guesses.length}/6` : 'X/6'} · Score ${finished.score}`}
+          onRestart={() => { setIdx((i) => i + 1); setGuesses([]); setInput(''); setFinished(null); }}
+        />
+      )}
+    </div>
+  );
+}

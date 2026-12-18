@@ -1,0 +1,36 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+
+const Loading = () => (
+  <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: 48 }}>
+    Loading Arena module...
+  </div>
+);
+
+const GAME_MAP = {
+  'shabd-guess': dynamic(() => import('./WordGames').then((m) => m.ShabdGuessGame), { loading: Loading }),
+  connections: dynamic(() => import('./WordGames').then((m) => m.ConnectionsGame), { loading: Loading }),
+  'word-ladder': dynamic(() => import('./WordGames').then((m) => m.WordLadderGame), { loading: Loading }),
+  'lock-code': dynamic(() => import('./LogicGames').then((m) => m.LockCodeGame), { loading: Loading }),
+  'sudoku-mini': dynamic(() => import('./LogicGames').then((m) => m.SudokuMiniGame), { loading: Loading }),
+  'number-wordle': dynamic(() => import('./LogicGames').then((m) => m.NumberWordleGame), { loading: Loading }),
+  'emoji-film': dynamic(() => import('./MovieGames').then((m) => m.EmojiFilmGame), { loading: Loading }),
+  'film-link': dynamic(() => import('./MovieGames').then((m) => m.FilmLinkGame), { loading: Loading }),
+  'dialogue-guess': dynamic(() => import('./MovieGames').then((m) => m.DialogueGuessGame), { loading: Loading }),
+  'song-guess': dynamic(() => import('./MovieGames').then((m) => m.SongGuessGame), { loading: Loading }),
+  'flag-guess': dynamic(() => import('./WorldGames').then((m) => m.FlagGuessGame), { loading: Loading }),
+  'country-guess': dynamic(() => import('./WorldGames').then((m) => m.CountryGuessGame), { loading: Loading }),
+  'higher-or-lower': dynamic(() => import('./WorldGames').then((m) => m.HigherOrLowerGame), { loading: Loading }),
+  'memory-match': dynamic(() => import('./QuickGames').then((m) => m.MemoryMatchGame), { loading: Loading }),
+  'reaction-speed': dynamic(() => import('./QuickGames').then((m) => m.ReactionSpeedGame), { loading: Loading }),
+  'would-you-rather': dynamic(() => import('./QuickGames').then((m) => m.WouldYouRatherGame), { loading: Loading })
+};
+
+export default function GameRunner({ slug }) {
+  const Component = GAME_MAP[slug];
+  if (!Component) {
+    return <div className="panel game-stage">Game module not found.</div>;
+  }
+  return <Component />;
+}

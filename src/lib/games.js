@@ -1,0 +1,299 @@
+export const CATEGORIES = [
+  { id: 'all', label: 'All Games' },
+  { id: 'word', label: 'Word & Language' },
+  { id: 'logic', label: 'Logic & Numbers' },
+  { id: 'movies', label: 'Movies & Entertainment' },
+  { id: 'world', label: 'World & Knowledge' },
+  { id: 'quick', label: 'Quick Play' }
+];
+
+export const GAMES = [
+  {
+    slug: 'shabd-guess',
+    title: 'Shabd Guess',
+    tagline: 'Crack the 5-letter Hindi-English fusion word.',
+    category: 'word',
+    categoryLabel: 'Word & Language',
+    accent: '#C5F36A',
+    hasDaily: true,
+    multiplayer: true,
+    featured: true,
+    maxAttempts: 6,
+    description: 'Daily 5-letter word deduction with instant tile feedback and sharable grids.',
+    instructions: [
+      'Guess the 5-letter target word in 6 attempts.',
+      'Lime marks the right letter in the exact slot.',
+      'Amber marks a correct letter in a different slot.'
+    ]
+  },
+  {
+    slug: 'connections',
+    title: 'Connections',
+    tagline: 'Group 16 clues into 4 hidden themes.',
+    category: 'word',
+    categoryLabel: 'Word & Language',
+    accent: '#7CF7C4',
+    hasDaily: true,
+    multiplayer: false,
+    maxAttempts: 4,
+    description: 'Sort 16 tiles into four secret categories before running out of mistakes.',
+    instructions: [
+      'Pick 4 tiles that share a hidden link.',
+      'Submit to lock in the group.',
+      'You have 4 mistakes allowed.'
+    ]
+  },
+  {
+    slug: 'word-ladder',
+    title: 'Word Ladder',
+    tagline: 'Bridge two words one letter at a time.',
+    category: 'word',
+    categoryLabel: 'Word & Language',
+    accent: '#A6E22E',
+    hasDaily: true,
+    multiplayer: false,
+    maxAttempts: 12,
+    description: 'Morph the start word into the destination word changing one letter per step.',
+    instructions: [
+      'Change exactly one letter per move.',
+      'Reach the target word in as few moves as possible.',
+      'Beat par for maximum bonus points.'
+    ]
+  },
+  {
+    slug: 'lock-code',
+    title: 'Lock Code',
+    tagline: 'Break the 4-digit vault cipher.',
+    category: 'logic',
+    categoryLabel: 'Logic & Numbers',
+    accent: '#F5D042',
+    hasDaily: true,
+    multiplayer: true,
+    maxAttempts: 8,
+    description: 'Crack a hidden 4-digit PIN using exact and misplaced digit signals.',
+    instructions: [
+      'Enter any 4-digit code (0–9).',
+      'Exact indicates right digit in the right slot.',
+      'Present indicates right digit in the wrong slot.'
+    ]
+  },
+  {
+    slug: 'sudoku-mini',
+    title: 'Sudoku Mini',
+    tagline: 'Tactile 4×4 speed logic grid.',
+    category: 'logic',
+    categoryLabel: 'Logic & Numbers',
+    accent: '#60A5FA',
+    hasDaily: true,
+    multiplayer: false,
+    description: 'Fill every row, column, and 2×2 box with digits 1 through 4.',
+    instructions: [
+      'Tap an editable cell and pick 1–4.',
+      'Avoid duplicates in any row, column, or 2×2 box.',
+      'Complete fast for a speed bonus.'
+    ]
+  },
+  {
+    slug: 'number-wordle',
+    title: 'Number Wordle',
+    tagline: 'Deduce the hidden arithmetic equation.',
+    category: 'logic',
+    categoryLabel: 'Logic & Numbers',
+    accent: '#34D399',
+    hasDaily: true,
+    multiplayer: false,
+    maxAttempts: 6,
+    description: 'Solve a valid 8-character equation using digits and +, -, *, =.',
+    instructions: [
+      'Enter an 8-character mathematically true equation.',
+      'Lime marks exact position matches.',
+      'Amber marks characters used elsewhere.'
+    ]
+  },
+  {
+    slug: 'emoji-film',
+    title: 'Emoji Film',
+    tagline: 'Decode iconic cinema from raw symbols.',
+    category: 'movies',
+    categoryLabel: 'Movies & Entertainment',
+    accent: '#F97316',
+    hasDaily: true,
+    multiplayer: true,
+    maxAttempts: 4,
+    description: 'Read emoji storyboards and identify blockbuster Indian and world films.',
+    instructions: [
+      'Study the emoji clue sequence.',
+      'Select or type the film title.',
+      'Unlock extra hints on missed attempts.'
+    ]
+  },
+  {
+    slug: 'film-link',
+    title: 'Film Link',
+    tagline: 'Connect cinema dots in the fewest hops.',
+    category: 'movies',
+    categoryLabel: 'Movies & Entertainment',
+    accent: '#FB7185',
+    hasDaily: true,
+    multiplayer: false,
+    maxAttempts: 6,
+    description: 'Bridge two movies or stars via shared cast members (TMDB ready).',
+    instructions: [
+      'Pick the linking actor or movie at each hop.',
+      'Reach the destination film before hops run out.',
+      'Fewer hops means a higher Arena score.'
+    ]
+  },
+  {
+    slug: 'dialogue-guess',
+    title: 'Dialogue Guess',
+    tagline: 'Name the film from one unforgettable line.',
+    category: 'movies',
+    categoryLabel: 'Movies & Entertainment',
+    accent: '#E879F9',
+    hasDaily: true,
+    multiplayer: false,
+    maxAttempts: 4,
+    description: 'Test your movie recall with iconic lines and escalating clues.',
+    instructions: [
+      'Read the featured dialogue.',
+      'Choose the matching movie title.',
+      'Lock it in on the first clue for maximum score.'
+    ]
+  },
+  {
+    slug: 'song-guess',
+    title: 'Song Guess',
+    tagline: 'Spot the soundtrack from lyric hooks.',
+    category: 'movies',
+    categoryLabel: 'Movies & Entertainment',
+    accent: '#38BDF8',
+    hasDaily: true,
+    multiplayer: false,
+    maxAttempts: 4,
+    description: 'Identify hit soundtracks from short lyric fragments and mood hints.',
+    instructions: [
+      'Read the opening lyric cue.',
+      'Reveal extra clues if you need help.',
+      'Pick the exact track title.'
+    ]
+  },
+  {
+    slug: 'flag-guess',
+    title: 'Flag Guess',
+    tagline: 'Read the colours. Call the nation.',
+    category: 'world',
+    categoryLabel: 'World & Knowledge',
+    accent: '#4ADE80',
+    hasDaily: true,
+    multiplayer: true,
+    description: 'Crisp vector flag recognition across global nations with streak tracking.',
+    instructions: [
+      'Inspect the displayed national flag.',
+      'Pick the correct country from the four options.',
+      'Keep your unbroken streak alive.'
+    ]
+  },
+  {
+    slug: 'country-guess',
+    title: 'Country Guess',
+    tagline: 'Deduce the nation from region & hints.',
+    category: 'world',
+    categoryLabel: 'World & Knowledge',
+    accent: '#2DD4BF',
+    hasDaily: true,
+    multiplayer: false,
+    maxAttempts: 6,
+    description: 'Identify the target country using continent, capital clue, and hints.',
+    instructions: [
+      'Submit a country guess.',
+      'Use unlocked region & landmark clues after each miss.',
+      'Solve it within 6 guesses.'
+    ]
+  },
+  {
+    slug: 'higher-or-lower',
+    title: 'Higher or Lower',
+    tagline: 'Call the bigger number before the clock drops.',
+    category: 'world',
+    categoryLabel: 'World & Knowledge',
+    accent: '#FACC15',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Compare real-world populations, box office, and geography metrics.',
+    instructions: [
+      'Compare the challenger against the baseline stat.',
+      'Tap Higher or Lower.',
+      'Build the highest unbroken streak.'
+    ]
+  },
+  {
+    slug: 'memory-match',
+    title: 'Memory Match',
+    tagline: 'Clear the grid in minimal flips.',
+    category: 'quick',
+    categoryLabel: 'Quick Play',
+    accent: '#A78BFA',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Fast visual pair recall with move and elapsed-time scoring.',
+    instructions: [
+      'Flip two tiles at a time.',
+      'Match identical arena emblems to lock them.',
+      'Finish in fewer moves for a higher score.'
+    ]
+  },
+  {
+    slug: 'reaction-speed',
+    title: 'Reaction Speed',
+    tagline: 'Millisecond trigger discipline.',
+    category: 'quick',
+    categoryLabel: 'Quick Play',
+    accent: '#C5F36A',
+    hasDaily: false,
+    multiplayer: true,
+    description: 'Wait for Game Lime and tap instantly across 5 calibrated rounds.',
+    instructions: [
+      'Click Start to arm the panel.',
+      'Strike the instant it turns Game Lime.',
+      'Your 5-round average reaction time decides your rank.'
+    ]
+  },
+  {
+    slug: 'would-you-rather',
+    title: 'Would You Rather',
+    tagline: 'Pick your side. See the split.',
+    category: 'quick',
+    categoryLabel: 'Quick Play',
+    accent: '#FB923C',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Rapid-fire dilemmas with instant split breakdowns and sharable cards.',
+    instructions: [
+      'Pick whichever option you stand behind.',
+      'See how your choice compares.',
+      'Share your verdict with friends.'
+    ]
+  }
+];
+
+export function getGameBySlug(slug) {
+  return GAMES.find((g) => g.slug === slug) || null;
+}
+
+export function getRelatedGames(slug, count = 3) {
+  const current = getGameBySlug(slug);
+  if (!current) return GAMES.slice(0, count);
+  const sameCategory = GAMES.filter((g) => g.slug !== slug && g.category === current.category);
+  const others = GAMES.filter((g) => g.slug !== slug && g.category !== current.category);
+  return [...sameCategory, ...others].slice(0, count);
+}
+
+export function getIstDateString(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date);
+}

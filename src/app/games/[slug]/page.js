@@ -1,0 +1,70 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { GAMES, getGameBySlug, getRelatedGames } from '@/lib/games';
+import GameRunner from '@/components/games/GameRunner';
+import GameCard from '@/components/GameCard';
+
+export function generateStaticParams() {
+  return GAMES.map((g) => ({ slug: g.slug }));
+}
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const game = getGameBySlug(slug);
+  if (!game) return { title: 'Game Not Found' };
+  return {
+    title: game.title,
+    description: game.description
+  };
+}
+
+export default async function GameDetailPage({ params }) {
+  const { slug } = await params;
+  const game = getGameBySlug(slug);
+  if (!game) notFound();
+
+  const related = getRelatedGames(game.slug, 3);
+
+  return (
+    <section className="section">
+      <div className="container">
+        <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
+          <div>
+            <Link href="/games" className="muted" style={{ fontSize: '0.88rem' }}>← Back to All Games</Link>
+            <div className="game-badges" style={{ marginTop: 12 }}>
+              <span className="badge" style={{ borderColor: game.accent, color: game.accent }}>{game.categoryLabel}</span>
+              {game.hasDaily && <span className="badge badge-lime">Daily IST</span>}
+              {game.multiplayer && <span className="badge">Multiplayer</span>}
+            </div>
+            <h1 style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.8rem)', marginTop: 4 }}>{game.title}</h1>
+            <p className="muted" style={{ margin: '6px 0 0', maxWidth: 640 }}>{game.description}</p>
+          </div>
+          <Link href="/leaderboards" className="btn btn-secondary btn-sm">Rankings</Link>
+        </div>
+
+        <GameRunner slug={game.slug} />
+
+        <div className="panel game-stage" style={{ marginTop: 22 }}>
+          <h2 style={{ fontSize: '1.1rem', marginBottom: 10 }}>How to Play</h2>
+          <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)', lineHeight: 1.7 }}>
+            {game.instructions.map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+          </ul>
+          <p className="muted" style={{ fontSize: '0.82rem', marginTop: 12, marginBottom: 0 }}>
+            Local guest rounds save automatically in this browser. Verified daily leaderboard scores require syncing with the Arena backend.
+          </p>
+        </div>
+
+        <div style={{ marginTop: 44 }}>
+          <h2 className="section-title" style={{ marginBottom: 18 }}>More Arena Challenges</h2>
+          <div className="games-grid">
+            {related.map((g) => (
+              <GameCard key={g.slug} game={g} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
