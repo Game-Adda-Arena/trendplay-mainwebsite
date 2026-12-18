@@ -34,7 +34,20 @@ export function LockCodeGame() {
   useEffect(() => {
     let mounted = true;
     fetchLiveDailyPuzzle('lock-code').then((res) => {
-      if (mounted && res?.puzzle) setLiveDaily(res);
+      if (!mounted || !res?.puzzle) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        const restored = (res.session.attempts || []).map((a) => ({
+          code: String(a.submission_payload?.guess || ''),
+          exact: a.evaluation_payload?.exact || 0,
+          present: a.evaluation_payload?.present || 0
+        }));
+        setGuesses(restored);
+        if (res.session.completed) {
+          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        }
+      }
     });
     return () => { mounted = false; };
   }, []);
@@ -256,12 +269,35 @@ function isValidEquation(eq) {
 export function NumberWordleGame() {
   const [idx, setIdx] = useState(0);
   const target = EQUATIONS[idx % EQUATIONS.length];
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function submit(e) {
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('number-wordle').then((res) => {
+      if (!mounted || !res?.puzzle) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        const restored = (res.session.attempts || []).map((a) => ({
+          eq: String(a.submission_payload?.guess || ''),
+          marks: a.evaluation_payload?.marks || []
+        }));
+        setGuesses(restored);
+        if (res.session.completed) {
+          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        }
+      }
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function submit(e) {
     e.preventDefault();
     const eq = input.replace(/\s+/g, '');
     if (!isValidEquation(eq)) {
@@ -269,6 +305,27 @@ export function NumberWordleGame() {
       return;
     }
     setError('');
+
+    if (liveDaily && idx === 0) {
+      setSubmitting(true);
+      try {
+        const res = await submitLiveDailyAttempt('number-wordle', eq, sessionId);
+        setSessionId(res.sessionId);
+        const next = [...guesses, { eq, marks: res.evaluation.marks }];
+        setGuesses(next);
+        setInput('');
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'number-wordle', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const marks = Array(8).fill('absent');
     const rem = {};
     for (let i = 0; i < 8; i++) {
@@ -289,12 +346,17 @@ export function NumberWordleGame() {
     if (won || next.length >= 6) {
       const score = won ? (7 - next.length) * 210 : 0;
       recordLocalGameResult({ slug: 'number-wordle', won, score });
-      setFinished({ won, score });
+      setFinished({ won, score, answer: target });
     }
   }
 
   return (
     <div className="panel game-stage">
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">
+          {liveDaily && idx === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+        </span>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
         {Array.from({ length: 6 }).map((_, r) => {
           const entry = guesses[r];
@@ -312,7 +374,9 @@ export function NumberWordleGame() {
       {!finished && (
         <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
           <input className="input" maxLength={8} value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. 10+22=32" aria-label="8 character equation" />
-          <button type="submit" className="btn btn-primary">Check</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? 'Checking…' : 'Check'}
+          </button>
         </form>
       )}
       {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
@@ -320,7 +384,7 @@ export function NumberWordleGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={target}
+          answer={finished.answer || target}
           shareText={`GAMEADDA ARENA · Number Wordle · ${finished.won ? `${guesses.length}/6` : 'X/6'} · Score ${finished.score}`}
           onRestart={() => { setIdx((i) => i + 1); setGuesses([]); setInput(''); setFinished(null); }}
         />

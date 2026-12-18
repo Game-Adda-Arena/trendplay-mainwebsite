@@ -43,7 +43,7 @@ export default function HomePage() {
             <div className="featured-glow" />
             <div className="game-badges">
               <span className="badge badge-lime">Featured Daily</span>
-              <span className="badge">Multiplayer Ready</span>
+              <span className="badge">IST Reset</span>
             </div>
             <h2 style={{ fontSize: '2rem', marginBottom: 10 }}>{featured.title}</h2>
             <p className="muted" style={{ lineHeight: 1.55, marginBottom: 24 }}>{featured.description}</p>

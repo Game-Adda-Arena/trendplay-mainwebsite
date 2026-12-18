@@ -1,14 +1,23 @@
 import { apiFetch } from './api.js';
 import { getBrowserSupabase, isSupabaseEnabled } from './supabase.js';
 
+async function getExistingAccessToken() {
+  const sb = getBrowserSupabase();
+  if (!sb) return null;
+  const { data: { session } } = await sb.auth.getSession();
+  return session?.access_token || null;
+}
+
 /**
- * Checks if a live daily puzzle exists for today (IST) via gameadda-backend.
- * Returns null when backend/Supabase is unconfigured or no puzzle is published.
+ * Fetches today's (IST) daily puzzle from gameadda-backend.
+ * If the player already has a Supabase session, attaches the token so previous
+ * attempts and completion state resume across page reloads.
  */
 export async function fetchLiveDailyPuzzle(slug) {
   if (!isSupabaseEnabled()) return null;
   try {
-    return await apiFetch(`/api/daily/${slug}`);
+    const token = await getExistingAccessToken();
+    return await apiFetch(`/api/daily/${slug}`, token ? { token } : undefined);
   } catch {
     return null;
   }
@@ -28,7 +37,7 @@ export async function ensureGuestAccessToken() {
 }
 
 /**
- * Submits a guess to the server-verified daily puzzle endpoint.
+ * Submits a guess/move to the server-verified daily puzzle endpoint.
  * Secrets are never downloaded to the browser.
  */
 export async function submitLiveDailyAttempt(slug, guess, sessionId) {

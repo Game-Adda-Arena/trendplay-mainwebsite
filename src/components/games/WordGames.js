@@ -49,7 +49,19 @@ export function ShabdGuessGame() {
   useEffect(() => {
     let mounted = true;
     fetchLiveDailyPuzzle('shabd-guess').then((res) => {
-      if (mounted && res?.puzzle) setLiveDaily(res);
+      if (!mounted || !res?.puzzle) return;
+      setLiveDaily(res);
+      if (res.session) {
+        setSessionId(res.session.sessionId);
+        const restored = (res.session.attempts || []).map((a) => ({
+          word: String(a.submission_payload?.guess || '').toUpperCase(),
+          marks: a.evaluation_payload?.marks || []
+        }));
+        setGuesses(restored);
+        if (res.session.completed) {
+          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        }
+      }
     });
     return () => { mounted = false; };
   }, []);

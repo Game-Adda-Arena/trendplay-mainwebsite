@@ -1,58 +1,161 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { GAMES } from '@/lib/games';
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 
-export default function MultiplayerPage() {
-  const mpGames = GAMES.filter((g) => g.multiplayer);
-  const [gameSlug, setGameSlug] = useState(mpGames[0]?.slug || 'shabd-guess');
-  const [joinCode, setJoinCode] = useState('');
-  const [roomInfo, setRoomInfo] = useState(null);
-  const [isHost, setIsHost] = useState(false);
+const MP_GAMES = GAMES.filter((g) => g.multiplayer);
+
+function MultiplayerHubInner() {
+  const searchParams = useSearchParams();
+  const initialInviteCode = (searchParams.get('code') || '').trim().toUpperCase();
+
+  const [tab, setTab] = useState(initialInviteCode ? 'friends' : 'live');
+  const [gameSlug, setGameSlug] = useState(MP_GAMES[0]?.slug || 'shabd-guess');
+  const [maxPlayers, setMaxPlayers] = useState(2);
+  const [totalRounds, setTotalRounds] = useState(3);
+  const [joinCode, setJoinCode] = useState(initialInviteCode);
+
+  // Auth / session identity
+  const [userId, setUserId] = useState(null);
+  const [token, setToken] = useState(null);
+
+  // Matchmaking state
+  const [mmStatus, setMmStatus] = useState('idle'); // idle | queued | matched
+  const mmTimerRef = useRef(null);
+
+  // Active Room state
+  const [roomCode, setRoomCode] = useState('');
+  const [roomState, setRoomState] = useState(null);
   const [presenceCount, setPresenceCount] = useState(0);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
+  // Live Gameplay state
+  const [guessInput, setGuessInput] = useState('');
+  const [moveSeq, setMoveSeq] = useState(1);
+  const [roundFeedback, setRoundFeedback] = useState('');
+  const [reactionPhase, setReactionPhase] = useState('idle');
+  const reactionStartRef = useRef(0);
+  const reactionTimerRef = useRef(null);
+
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const channelRef = useRef(null);
+  const pollRef = useRef(null);
 
-  async function ensureSession() {
+  const cleanupChannel = useCallback(() => {
+    if (channelRef.current) {
+      const sb = getBrowserSupabase();
+      if (sb) sb.removeChannel(channelRef.current);
+      channelRef.current = null;
+    }
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cleanupChannel();
+      if (mmTimerRef.current) clearInterval(mmTimerRef.current);
+      if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+    };
+  }, [cleanupChannel]);
+
+  const ensureSession = useCallback(async () => {
     const sb = getBrowserSupabase();
-    if (!sb) throw new Error('Supabase Auth is not configured yet (set NEXT_PUBLIC_SUPABASE_URL & ANON KEY).');
+    if (!sb) throw new Error('Supabase Auth is not configured yet (check .env.local).');
     const { data: { session } } = await sb.auth.getSession();
-    if (session?.access_token) return { sb, token: session.access_token, userId: session.user.id };
+    if (session?.access_token) {
+      setToken(session.access_token);
+      setUserId(session.user.id);
+      return { sb, accessToken: session.access_token, uid: session.user.id };
+    }
     const { data, error } = await sb.auth.signInAnonymously();
     if (error || !data?.session) throw new Error(error?.message || 'Enable Anonymous Sign-Ins in Supabase Auth.');
-    return { sb, token: data.session.access_token, userId: data.session.user.id };
-  }
+    setToken(data.session.access_token);
+    setUserId(data.session.user.id);
+    return { sb, accessToken: data.session.access_token, uid: data.session.user.id };
+  }, []);
 
-  function joinPresenceChannel(sb, code, userId) {
-    const channel = sb.channel(`room:${code}`, { config: { presence: { key: userId } } });
+  const refreshRoom = useCallback(async (code, accessToken) => {
+    try {
+      const data = await apiFetch(`/api/multiplayer/rooms/${code}`, { token: accessToken });
+      setRoomState(data);
+      return data;
+    } catch (err) {
+      setMessage(err.message);
+      return null;
+    }
+  }, []);
+
+  const subscribeRoom = useCallback((sb, code, uid, accessToken) => {
+    cleanupChannel();
+    const channel = sb.channel(`room:${code}`, { config: { presence: { key: uid } } });
     channel
       .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState();
-        setPresenceCount(Object.keys(state).length);
+        setPresenceCount(Object.keys(channel.presenceState()).length);
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players' }, () => refreshRoom(code, accessToken))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'multiplayer_rooms' }, () => refreshRoom(code, accessToken))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves' }, () => refreshRoom(code, accessToken))
       .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await channel.track({ joinedAt: Date.now() });
-        }
+        if (status === 'SUBSCRIBED') await channel.track({ joinedAt: Date.now() });
       });
-  }
+    channelRef.current = channel;
+    // Lightweight reconnect safety poll (every 5s while inside active lobby/match)
+    pollRef.current = setInterval(() => refreshRoom(code, accessToken), 5000);
+  }, [cleanupChannel, refreshRoom]);
 
-  async function handleCreate() {
+  const enterRoom = useCallback(async (code, sb, uid, accessToken) => {
+    setRoomCode(code);
+    setMoveSeq(1);
+    setRoundFeedback('');
+    await refreshRoom(code, accessToken);
+    subscribeRoom(sb, code, uid, accessToken);
+  }, [refreshRoom, subscribeRoom]);
+
+  // --- LIVE PLAYERS MATCHMAKING ---
+  async function handleEnterQueue() {
     setBusy(true);
     setMessage('');
     try {
-      const { sb, token, userId } = await ensureSession();
-      const res = await apiFetch('/api/multiplayer/rooms', {
-        token,
+      const { sb, accessToken, uid } = await ensureSession();
+      const res = await apiFetch('/api/multiplayer/matchmaking', {
+        token: accessToken,
         method: 'POST',
-        body: { gameSlug, maxPlayers: 4, totalRounds: 3 }
+        body: { gameSlug, maxPlayers, totalRounds }
       });
-      setRoomInfo(res.room);
-      setIsHost(true);
-      joinPresenceChannel(sb, res.room.room_code, userId);
-      setMessage(`Room ${res.room.room_code} created. Share this code with friends.`);
+      if (res.matched && res.roomCode) {
+        setMmStatus('matched');
+        setMessage(`Match found! Room ${res.roomCode} is live.`);
+        await enterRoom(res.roomCode, sb, uid, accessToken);
+        return;
+      }
+      setMmStatus('queued');
+      setMessage('Searching for compatible live opponent...');
+      if (mmTimerRef.current) clearInterval(mmTimerRef.current);
+      mmTimerRef.current = setInterval(async () => {
+        try {
+          const check = await apiFetch('/api/multiplayer/matchmaking', { token: accessToken });
+          if (check.status === 'matched' && check.roomCode) {
+            clearInterval(mmTimerRef.current);
+            mmTimerRef.current = null;
+            setMmStatus('matched');
+            setMessage(`Opponent found! Entering ${check.roomCode}.`);
+            await enterRoom(check.roomCode, sb, uid, accessToken);
+          } else if (check.status !== 'queued') {
+            clearInterval(mmTimerRef.current);
+            mmTimerRef.current = null;
+            setMmStatus('idle');
+          }
+        } catch {
+          // keep polling cleanly until timeout/cancel
+        }
+      }, 2500);
     } catch (err) {
       setMessage(err.message);
     } finally {
@@ -60,44 +163,107 @@ export default function MultiplayerPage() {
     }
   }
 
-  async function handleJoin(e) {
-    e.preventDefault();
+  async function handleCancelQueue() {
+    if (mmTimerRef.current) {
+      clearInterval(mmTimerRef.current);
+      mmTimerRef.current = null;
+    }
+    if (token) {
+      await apiFetch('/api/multiplayer/matchmaking', { token, method: 'DELETE' }).catch(() => {});
+    }
+    setMmStatus('idle');
+    setMessage('Matchmaking cancelled.');
+  }
+
+  // --- PLAY WITH FRIENDS (PRIVATE ROOMS) ---
+  async function handleCreateRoom() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const { sb, accessToken, uid } = await ensureSession();
+      const res = await apiFetch('/api/multiplayer/rooms', {
+        token: accessToken,
+        method: 'POST',
+        body: { gameSlug, maxPlayers, totalRounds, isPrivate: true }
+      });
+      await enterRoom(res.room.room_code, sb, uid, accessToken);
+      setMessage(`Private room ${res.room.room_code} created. Share the invite link below.`);
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleJoinRoom(e) {
+    if (e) e.preventDefault();
     const code = joinCode.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(code)) {
-      setMessage('Room codes must be 6 letters/digits.');
+      setMessage('Room codes must be exactly 6 characters.');
       return;
     }
     setBusy(true);
     setMessage('');
     try {
-      const { sb, token, userId } = await ensureSession();
-      const res = await apiFetch(`/api/multiplayer/rooms/${code}/join`, {
-        token,
-        method: 'POST'
-      });
-      setRoomInfo(res.room);
-      setIsHost(false);
-      joinPresenceChannel(sb, res.room.room_code, userId);
-      setMessage(`Joined room ${res.room.room_code}.`);
+      const { sb, accessToken, uid } = await ensureSession();
+      await apiFetch(`/api/multiplayer/rooms/${code}/join`, { token: accessToken, method: 'POST' });
+      await enterRoom(code, sb, uid, accessToken);
+      setMessage(`Joined room ${code}.`);
     } catch (err) {
       setMessage(err.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleCopyInvite() {
+    if (!roomCode) return;
+    const base = typeof window !== 'undefined' ? window.location.origin : '';
+    const link = `${base}/multiplayer?code=${roomCode}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      setMessage(`Share this link: ${link}`);
+    }
+  }
+
+  async function handleToggleReady(nextReady) {
+    if (!roomCode || !token) return;
+    try {
+      await apiFetch(`/api/multiplayer/rooms/${roomCode}/ready`, {
+        token,
+        method: 'POST',
+        body: { isReady: nextReady }
+      });
+      await refreshRoom(roomCode, token);
+    } catch (err) {
+      setMessage(err.message);
+    }
+  }
+
+  async function handleKick(targetUserId) {
+    if (!roomCode || !token) return;
+    try {
+      await apiFetch(`/api/multiplayer/rooms/${roomCode}/kick`, {
+        token,
+        method: 'POST',
+        body: { targetUserId }
+      });
+      await refreshRoom(roomCode, token);
+    } catch (err) {
+      setMessage(err.message);
     }
   }
 
   async function handleStartMatch() {
-    if (!roomInfo?.room_code) return;
+    if (!roomCode || !token) return;
     setBusy(true);
     setMessage('');
     try {
-      const { token } = await ensureSession();
-      const res = await apiFetch(`/api/multiplayer/rooms/${roomInfo.room_code}/start`, {
-        token,
-        method: 'POST'
-      });
-      setRoomInfo(res.room);
-      setMessage(`Match started! Round ${res.round.round_number} is now live.`);
+      await apiFetch(`/api/multiplayer/rooms/${roomCode}/start`, { token, method: 'POST' });
+      await refreshRoom(roomCode, token);
     } catch (err) {
       setMessage(err.message);
     } finally {
@@ -105,77 +271,370 @@ export default function MultiplayerPage() {
     }
   }
 
+  async function handleCancelRoom() {
+    if (!roomCode || !token) return;
+    try {
+      await apiFetch(`/api/multiplayer/rooms/${roomCode}`, { token, method: 'DELETE' });
+      cleanupChannel();
+      setRoomCode('');
+      setRoomState(null);
+      setMessage('Room cancelled.');
+    } catch (err) {
+      setMessage(err.message);
+    }
+  }
+
+  async function handleSubmitMove(payload) {
+    const activeRound = roomState?.currentRound?.round_number;
+    if (!roomCode || !token || !activeRound) return;
+    setBusy(true);
+    setRoundFeedback('');
+    try {
+      const seq = moveSeq;
+      const res = await apiFetch(`/api/multiplayer/rooms/${roomCode}/move`, {
+        token,
+        method: 'POST',
+        body: { roundNumber: activeRound, seqNumber: seq, move: payload }
+      });
+      setMoveSeq(seq + 1);
+      setGuessInput('');
+      const ev = res.evaluation;
+      if (ev?.marks) setRoundFeedback(`Marks: ${ev.marks.join(' · ')} (+${res.scoreDelta} pts)`);
+      else if (typeof ev?.exact === 'number') setRoundFeedback(`${ev.exact} exact · ${ev.present} misplaced (+${res.scoreDelta} pts)`);
+      else if (ev?.reactionMs) setRoundFeedback(`Recorded ${ev.reactionMs} ms (+${res.scoreDelta} pts)`);
+      else setRoundFeedback(res.roundWon ? `Round Won! (+${res.scoreDelta} pts)` : 'Not a match — keep trying!');
+      await refreshRoom(roomCode, token);
+    } catch (err) {
+      setRoundFeedback(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function armReaction() {
+    const delay = roomState?.currentRound?.prompt_payload?.delayMs || 1800;
+    setReactionPhase('waiting');
+    clearTimeout(reactionTimerRef.current);
+    reactionTimerRef.current = setTimeout(() => {
+      reactionStartRef.current = performance.now();
+      setReactionPhase('ready');
+    }, delay);
+  }
+
+  function handleReactionTap() {
+    if (reactionPhase === 'idle') return armReaction();
+    if (reactionPhase === 'waiting') {
+      clearTimeout(reactionTimerRef.current);
+      setReactionPhase('idle');
+      setRoundFeedback('False start! Wait for Game Lime.');
+      return;
+    }
+    if (reactionPhase === 'ready') {
+      const ms = Math.round(performance.now() - reactionStartRef.current);
+      setReactionPhase('idle');
+      handleSubmitMove({ reactionMs: ms });
+    }
+  }
+
+  const room = roomState?.room;
+  const players = roomState?.players || [];
+  const me = players.find((p) => p.user_id === userId);
+  const isHost = Boolean(room && room.host_user_id === userId);
+  const roundPrompt = roomState?.currentRound?.prompt_payload;
+  const activeSlug = room?.games?.slug;
+
   return (
     <section className="section">
       <div className="container">
-        <span className="eyebrow">Supabase Realtime</span>
+        <span className="eyebrow">Server-Validated Multiplayer</span>
         <h1 className="hero-title" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.8rem)', marginTop: 12 }}>
-          Multiplayer Lobby
+          Arena Multiplayer
         </h1>
-        <p className="muted" style={{ maxWidth: 620, marginBottom: 28 }}>
-          Supports anonymous guest identities. Room creation, membership, turn ownership, and move sequence anti-replay are validated server-side by <code>gameadda-backend</code>.
+        <p className="muted" style={{ maxWidth: 660, marginBottom: 22 }}>
+          Challenge live opponents via automatic matchmaking or host private rooms with shareable invite links. All moves, rounds, scores, and winner standings are validated server-side.
         </p>
 
         {!isSupabaseEnabled() && (
           <div className="panel" style={{ marginBottom: 20, borderColor: 'rgba(245, 184, 65, 0.45)' }}>
-            <strong style={{ color: 'var(--amber)' }}>Supabase credentials required for live rooms</strong>
+            <strong style={{ color: 'var(--amber)' }}>Supabase credentials required for live matches</strong>
             <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.9rem' }}>
-              Set <code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, and <code>NEXT_PUBLIC_API_URL</code> to enable live room sync.
+              Ensure <code>.env.local</code> is populated and migrations <code>001–005</code> are applied to your development project.
             </p>
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 18 }}>
-          <div className="panel">
-            <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Host a Room</h2>
-            <label className="muted" style={{ fontSize: '0.85rem', display: 'block', marginBottom: 6 }}>Select Multiplayer Game</label>
-            <select className="input" value={gameSlug} onChange={(e) => setGameSlug(e.target.value)} style={{ marginBottom: 14 }}>
-              {mpGames.map((g) => (
-                <option key={g.slug} value={g.slug}>{g.title}</option>
-              ))}
-            </select>
-            <button type="button" className="btn btn-primary" onClick={handleCreate} disabled={busy} style={{ width: '100%' }}>
-              {busy ? 'Working...' : 'Create Room Code'}
-            </button>
-          </div>
-
-          <div className="panel">
-            <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Join Existing Room</h2>
-            <form onSubmit={handleJoin}>
-              <label className="muted" style={{ fontSize: '0.85rem', display: 'block', marginBottom: 6 }}>6-Character Room Code</label>
-              <input
-                className="input"
-                maxLength={6}
-                value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                placeholder="AB12CD"
-                style={{ marginBottom: 14, letterSpacing: '0.18em', fontWeight: 700 }}
-              />
-              <button type="submit" className="btn btn-secondary" disabled={busy} style={{ width: '100%' }}>
-                Join Room
+        {!room && (
+          <>
+            <div className="pills" role="tablist">
+              <button type="button" className={`pill${tab === 'live' ? ' active' : ''}`} onClick={() => setTab('live')}>
+                Live Players (Matchmaking)
               </button>
-            </form>
-          </div>
-        </div>
+              <button type="button" className={`pill${tab === 'friends' ? ' active' : ''}`} onClick={() => setTab('friends')}>
+                Play with Friends (Private Room)
+              </button>
+            </div>
 
-        {message && (
-          <div className="result-banner" style={{ marginTop: 20 }}>
-            <strong>{message}</strong>
-            {roomInfo && (
-              <div className="muted" style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-                <div>
-                  Active Code: <strong style={{ color: 'var(--lime)', letterSpacing: '0.16em' }}>{roomInfo.room_code}</strong> · Status: {roomInfo.status} · Presence online: {presenceCount}
+            {tab === 'live' && (
+              <div className="panel" style={{ maxWidth: 560 }}>
+                <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Find a Live Opponent</h2>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <div>
+                    <label className="muted" style={{ fontSize: '0.84rem', display: 'block', marginBottom: 6 }}>Game</label>
+                    <select className="input" value={gameSlug} onChange={(e) => setGameSlug(e.target.value)}>
+                      {MP_GAMES.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
+                    </select>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <div>
+                      <label className="muted" style={{ fontSize: '0.84rem', display: 'block', marginBottom: 6 }}>Players</label>
+                      <select className="input" value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
+                        <option value={2}>1v1 Duel</option>
+                        <option value={3}>3 Players</option>
+                        <option value={4}>4 Players</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="muted" style={{ fontSize: '0.84rem', display: 'block', marginBottom: 6 }}>Rounds</label>
+                      <select className="input" value={totalRounds} onChange={(e) => setTotalRounds(Number(e.target.value))}>
+                        <option value={1}>1 Round</option>
+                        <option value={3}>3 Rounds</option>
+                        <option value={5}>5 Rounds</option>
+                      </select>
+                    </div>
+                  </div>
+                  {mmStatus === 'queued' ? (
+                    <button type="button" className="btn btn-secondary" onClick={handleCancelQueue}>Cancel Queue</button>
+                  ) : (
+                    <button type="button" className="btn btn-primary" onClick={handleEnterQueue} disabled={busy}>
+                      {busy ? 'Joining Queue...' : 'Find Live Match'}
+                    </button>
+                  )}
                 </div>
-                {isHost && roomInfo.status === 'waiting' && (
-                  <button type="button" className="btn btn-primary btn-sm" onClick={handleStartMatch} disabled={busy}>
-                    Start Match (Host)
+              </div>
+            )}
+
+            {tab === 'friends' && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 18 }}>
+                <div className="panel">
+                  <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Create Private Room</h2>
+                  <div style={{ display: 'grid', gap: 12 }}>
+                    <select className="input" value={gameSlug} onChange={(e) => setGameSlug(e.target.value)}>
+                      {MP_GAMES.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
+                    </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                      <select className="input" value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
+                        <option value={2}>Max 2</option>
+                        <option value={4}>Max 4</option>
+                        <option value={6}>Max 6</option>
+                      </select>
+                      <select className="input" value={totalRounds} onChange={(e) => setTotalRounds(Number(e.target.value))}>
+                        <option value={1}>1 Round</option>
+                        <option value={3}>3 Rounds</option>
+                        <option value={5}>5 Rounds</option>
+                      </select>
+                    </div>
+                    <button type="button" className="btn btn-primary" onClick={handleCreateRoom} disabled={busy}>
+                      Create Room & Invite Link
+                    </button>
+                  </div>
+                </div>
+
+                <div className="panel">
+                  <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Join via Code or Invite Link</h2>
+                  <form onSubmit={handleJoinRoom} style={{ display: 'grid', gap: 12 }}>
+                    <input
+                      className="input"
+                      maxLength={6}
+                      value={joinCode}
+                      onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                      placeholder="AB12CD"
+                      style={{ letterSpacing: '0.18em', fontWeight: 700 }}
+                    />
+                    <button type="submit" className="btn btn-secondary" disabled={busy}>
+                      Join Private Room
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {message && <p style={{ color: 'var(--lime)', marginTop: 14 }}>{message}</p>}
+
+        {/* ACTIVE LOBBY / LIVE MATCH / RESULTS */}
+        {room && (
+          <div className="panel" style={{ marginTop: 20 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, alignItems: 'center', marginBottom: 18 }}>
+              <div>
+                <div className="game-badges" style={{ marginBottom: 6 }}>
+                  <span className="badge badge-lime">{room.status.toUpperCase()}</span>
+                  <span className="badge">{room.games?.title}</span>
+                  <span className="badge">Online: {presenceCount}</span>
+                </div>
+                <h2 style={{ fontSize: '1.6rem' }}>
+                  Room <span style={{ color: 'var(--lime)', letterSpacing: '0.14em' }}>{room.room_code}</span>
+                </h2>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyInvite}>
+                  {copiedInvite ? 'Invite Link Copied!' : 'Copy Invite Link'}
+                </button>
+                {room.status === 'waiting' && isHost && (
+                  <>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={handleStartMatch} disabled={busy}>
+                      Start Match
+                    </button>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={handleCancelRoom}>
+                      Cancel
+                    </button>
+                  </>
+                )}
+                {room.status === 'waiting' && !isHost && me && (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => handleToggleReady(!me.is_ready)}>
+                    {me.is_ready ? 'Set Unready' : 'Mark Ready'}
                   </button>
                 )}
+              </div>
+            </div>
+
+            {/* Player Roster */}
+            <div className="table-wrap" style={{ marginBottom: 20 }}>
+              <table className="data-table">
+                <thead>
+                  <tr><th>Player</th><th>Role</th><th>Status</th><th>Score</th>{isHost && room.status === 'waiting' && <th />}</tr>
+                </thead>
+                <tbody>
+                  {players.map((p) => (
+                    <tr key={p.user_id}>
+                      <td><strong>{p.display_name}</strong>{p.user_id === userId ? ' (You)' : ''}</td>
+                      <td>{p.is_host ? 'Host' : 'Player'}</td>
+                      <td style={{ color: p.is_ready ? 'var(--lime)' : 'var(--muted)' }}>{p.is_ready ? 'Ready' : 'Waiting'}</td>
+                      <td><strong>{p.score}</strong></td>
+                      {isHost && room.status === 'waiting' && (
+                        <td>
+                          {!p.is_host && (
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleKick(p.user_id)}>
+                              Kick
+                            </button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* LIVE GAMEPLAY STAGE */}
+            {room.status === 'active' && roundPrompt && (
+              <div className="result-banner" style={{ marginTop: 0 }}>
+                <div className="muted" style={{ fontSize: '0.84rem', marginBottom: 8 }}>
+                  Round {room.current_round} of {room.total_rounds}
+                </div>
+
+                {(roundPrompt.type === 'word' || roundPrompt.type === 'lock-code') && (
+                  <form
+                    onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ guess: guessInput }); }}
+                    style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+                  >
+                    <input
+                      className="input"
+                      maxLength={roundPrompt.length}
+                      value={guessInput}
+                      onChange={(e) => setGuessInput(e.target.value.toUpperCase())}
+                      placeholder={roundPrompt.hint}
+                      style={{ flex: 1, minWidth: 200 }}
+                    />
+                    <button type="submit" className="btn btn-primary" disabled={busy}>Submit</button>
+                  </form>
+                )}
+
+                {roundPrompt.type === 'choice' && (
+                  <div>
+                    <div style={{ fontSize: '3rem', textAlign: 'center', marginBottom: 14 }}>{roundPrompt.emojis}</div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+                      {roundPrompt.options.map((opt) => (
+                        <button key={opt} type="button" className="btn btn-secondary" onClick={() => handleSubmitMove({ guess: opt })} disabled={busy}>
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {roundPrompt.type === 'flag' && (
+                  <div>
+                    <div style={{ width: 220, height: 136, margin: '0 auto 14px', display: 'flex', flexDirection: roundPrompt.dir === 'h' ? 'column' : 'row', borderRadius: 10, overflow: 'hidden' }}>
+                      {roundPrompt.stripes.map((c, i) => <div key={i} style={{ flex: 1, background: c }} />)}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+                      {roundPrompt.options.map((opt) => (
+                        <button key={opt} type="button" className="btn btn-secondary" onClick={() => handleSubmitMove({ guess: opt })} disabled={busy}>
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {roundPrompt.type === 'reaction' && (
+                  <button
+                    type="button"
+                    onClick={handleReactionTap}
+                    style={{
+                      width: '100%',
+                      minHeight: 160,
+                      borderRadius: 14,
+                      border: '1px solid var(--border-strong)',
+                      background: reactionPhase === 'ready' ? 'var(--lime)' : '#141616',
+                      color: reactionPhase === 'ready' ? '#080909' : 'var(--text)',
+                      fontFamily: 'var(--font-space-grotesk)',
+                      fontSize: '1.4rem',
+                      fontWeight: 700
+                    }}
+                  >
+                    {reactionPhase === 'ready' ? 'STRIKE NOW!' : reactionPhase === 'waiting' ? 'HOLD FOR LIME...' : 'TAP TO ARM ROUND'}
+                  </button>
+                )}
+
+                {roundFeedback && <p style={{ marginTop: 12, marginBottom: 0, color: 'var(--lime)' }}>{roundFeedback}</p>}
+                {activeSlug && <p className="muted" style={{ fontSize: '0.78rem', marginTop: 8, marginBottom: 0 }}>Moves validated server-side for {activeSlug}.</p>}
+              </div>
+            )}
+
+            {/* FINAL MATCH STANDINGS */}
+            {room.status === 'finished' && roomState?.matchResult && (
+              <div className="result-banner">
+                <h3 style={{ color: 'var(--lime)', marginBottom: 10 }}>MATCH COMPLETE — FINAL STANDINGS</h3>
+                <ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>
+                  {(roomState.matchResult.standings || []).map((s) => (
+                    <li key={s.userId}>
+                      <strong>{s.displayName}</strong> — {s.score} pts {s.rank === 1 ? '👑' : ''}
+                    </li>
+                  ))}
+                </ol>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  style={{ marginTop: 14 }}
+                  onClick={() => { cleanupChannel(); setRoomCode(''); setRoomState(null); setMmStatus('idle'); }}
+                >
+                  Back to Lobby
+                </button>
               </div>
             )}
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+export default function MultiplayerPage() {
+  return (
+    <Suspense fallback={<section className="section"><div className="container"><p className="muted">Loading Arena Lobby...</p></div></section>}>
+      <MultiplayerHubInner />
+    </Suspense>
   );
 }
