@@ -46,15 +46,34 @@ export default function ProfilePage() {
 
   async function handleLinkEmail(e) {
     e.preventDefault();
+    const cleaned = email.trim();
+    if (!cleaned) return;
     const sb = getBrowserSupabase();
     if (!sb) {
       setNotice('Configure Supabase env variables to link an account.');
       return;
     }
     const { error } = authUser?.is_anonymous
-      ? await sb.auth.updateUser({ email })
-      : await sb.auth.signInWithOtp({ email });
+      ? await sb.auth.updateUser({ email: cleaned })
+      : await sb.auth.signInWithOtp({ email: cleaned });
     setNotice(error ? error.message : 'Verification link sent to your email.');
+  }
+
+  async function handleGoogleLink() {
+    const sb = getBrowserSupabase();
+    if (!sb) return;
+    const { error } = authUser?.is_anonymous
+      ? await sb.auth.linkIdentity({ provider: 'google' })
+      : await sb.auth.signInWithOAuth({ provider: 'google' });
+    if (error) setNotice(error.message);
+  }
+
+  async function handleSignOut() {
+    const sb = getBrowserSupabase();
+    if (!sb) return;
+    await sb.auth.signOut();
+    setAuthUser(null);
+    setNotice('Signed out. Local guest progress remains in this browser.');
   }
 
   const winRate = progress?.totalGames
@@ -91,16 +110,25 @@ export default function ProfilePage() {
           <div className="panel">
             <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Optional Cloud Sync</h2>
             {authUser ? (
-              <p className="muted" style={{ fontSize: '0.9rem' }}>
-                Signed in as <strong>{authUser.email || `Guest (${authUser.id.slice(0, 8)})`}</strong>
-              </p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+                <p className="muted" style={{ fontSize: '0.9rem', margin: 0 }}>
+                  Signed in as <strong>{authUser.email || `Guest (${authUser.id.slice(0, 8)})`}</strong>
+                  {authUser.is_anonymous ? ' (Anonymous)' : ' (Linked)'}
+                </p>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleSignOut}>Sign Out</button>
+              </div>
             ) : (
-              <button type="button" className="btn btn-primary btn-sm" onClick={handleGuestCloud} style={{ marginBottom: 12 }}>
-                Enable Anonymous Cloud Identity
-              </button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={handleGuestCloud}>
+                  Enable Anonymous Cloud Identity
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()}>
+                  Continue with Google
+                </button>
+              </div>
             )}
             <form onSubmit={handleLinkEmail} style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-              <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Email for account linking" />
+              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Email for account linking" />
               <button type="submit" className="btn btn-secondary" disabled={!isSupabaseEnabled()}>Link</button>
             </form>
           </div>

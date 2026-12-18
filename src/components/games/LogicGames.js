@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
+import { getIstDateString } from '@/lib/games';
+import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
 
 function makePin(seed) {
@@ -15,14 +17,29 @@ function makePin(seed) {
 }
 
 export function LockCodeGame() {
-  const [round, setRound] = useState(() => Math.floor(Date.now() / 86400000));
-  const secret = useMemo(() => makePin(round), [round]);
+  const [round, setRound] = useState(() => {
+    const [y, m, d] = getIstDateString().split('-').map(Number);
+    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  });
+  const [practiceOffset, setPracticeOffset] = useState(0);
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const secret = useMemo(() => makePin(round + practiceOffset), [round, practiceOffset]);
   const [guesses, setGuesses] = useState([]);
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function submit(e) {
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('lock-code').then((res) => {
+      if (mounted && res?.puzzle) setLiveDaily(res);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function submit(e) {
     e.preventDefault();
     const g = input.trim();
     if (!/^\d{4}$/.test(g)) {
@@ -30,6 +47,27 @@ export function LockCodeGame() {
       return;
     }
     setError('');
+
+    if (liveDaily && practiceOffset === 0) {
+      setSubmitting(true);
+      try {
+        const res = await submitLiveDailyAttempt('lock-code', g, sessionId);
+        setSessionId(res.sessionId);
+        const next = [...guesses, { code: g, exact: res.evaluation.exact, present: res.evaluation.present }];
+        setGuesses(next);
+        setInput('');
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'lock-code', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     let exact = 0;
     let present = 0;
     const sc = {};
@@ -50,12 +88,17 @@ export function LockCodeGame() {
     if (won || next.length >= 8) {
       const score = won ? (9 - next.length) * 180 : 0;
       recordLocalGameResult({ slug: 'lock-code', won, score });
-      setFinished({ won, score });
+      setFinished({ won, score, answer: secret });
     }
   }
 
   return (
     <div className="panel game-stage">
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">
+          {liveDaily && practiceOffset === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+        </span>
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {guesses.map((row, idx) => (
           <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>
@@ -71,7 +114,9 @@ export function LockCodeGame() {
       {!finished && (
         <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
           <input className="input" inputMode="numeric" maxLength={4} value={input} onChange={(e) => setInput(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label="4 digit lock code" />
-          <button type="submit" className="btn btn-primary">Unlock</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? 'Checking…' : 'Unlock'}
+          </button>
         </form>
       )}
       {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
@@ -79,9 +124,9 @@ export function LockCodeGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={secret}
+          answer={finished.answer || secret}
           shareText={`GAMEADDA ARENA · Lock Code · ${finished.won ? `${guesses.length}/8` : 'X/8'} · Score ${finished.score}`}
-          onRestart={() => { setRound((r) => r + 1); setGuesses([]); setInput(''); setFinished(null); }}
+          onRestart={() => { setPracticeOffset((r) => r + 1); setGuesses([]); setInput(''); setFinished(null); }}
         />
       )}
     </div>

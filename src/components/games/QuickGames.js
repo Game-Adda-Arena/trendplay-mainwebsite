@@ -208,7 +208,7 @@ export function WouldYouRatherGame() {
           style={{ textAlign: 'left', borderColor: picked === 'a' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'a' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.a}</div>
-          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitA}% picked this</div>}
+          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitA}% (starter sample)</div>}
         </button>
         <button
           type="button"
@@ -217,7 +217,7 @@ export function WouldYouRatherGame() {
           style={{ textAlign: 'left', borderColor: picked === 'b' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'b' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.b}</div>
-          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitB}% picked this</div>}
+          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitB}% (starter sample)</div>}
         </button>
       </div>
       {picked && (

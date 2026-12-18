@@ -10,6 +10,7 @@ export default function MultiplayerPage() {
   const [gameSlug, setGameSlug] = useState(mpGames[0]?.slug || 'shabd-guess');
   const [joinCode, setJoinCode] = useState('');
   const [roomInfo, setRoomInfo] = useState(null);
+  const [isHost, setIsHost] = useState(false);
   const [presenceCount, setPresenceCount] = useState(0);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,6 +50,7 @@ export default function MultiplayerPage() {
         body: { gameSlug, maxPlayers: 4, totalRounds: 3 }
       });
       setRoomInfo(res.room);
+      setIsHost(true);
       joinPresenceChannel(sb, res.room.room_code, userId);
       setMessage(`Room ${res.room.room_code} created. Share this code with friends.`);
     } catch (err) {
@@ -74,8 +76,28 @@ export default function MultiplayerPage() {
         method: 'POST'
       });
       setRoomInfo(res.room);
+      setIsHost(false);
       joinPresenceChannel(sb, res.room.room_code, userId);
       setMessage(`Joined room ${res.room.room_code}.`);
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStartMatch() {
+    if (!roomInfo?.room_code) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const { token } = await ensureSession();
+      const res = await apiFetch(`/api/multiplayer/rooms/${roomInfo.room_code}/start`, {
+        token,
+        method: 'POST'
+      });
+      setRoomInfo(res.room);
+      setMessage(`Match started! Round ${res.round.round_number} is now live.`);
     } catch (err) {
       setMessage(err.message);
     } finally {
@@ -140,8 +162,15 @@ export default function MultiplayerPage() {
           <div className="result-banner" style={{ marginTop: 20 }}>
             <strong>{message}</strong>
             {roomInfo && (
-              <div className="muted" style={{ marginTop: 6 }}>
-                Active Code: <strong style={{ color: 'var(--lime)', letterSpacing: '0.16em' }}>{roomInfo.room_code}</strong> · Status: {roomInfo.status} · Presence online: {presenceCount}
+              <div className="muted" style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+                <div>
+                  Active Code: <strong style={{ color: 'var(--lime)', letterSpacing: '0.16em' }}>{roomInfo.room_code}</strong> · Status: {roomInfo.status} · Presence online: {presenceCount}
+                </div>
+                {isHost && roomInfo.status === 'waiting' && (
+                  <button type="button" className="btn btn-primary btn-sm" onClick={handleStartMatch} disabled={busy}>
+                    Start Match (Host)
+                  </button>
+                )}
               </div>
             )}
           </div>

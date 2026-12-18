@@ -1,7 +1,9 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
+import { getIstDateString } from '@/lib/games';
+import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
 
 const SHABD_WORDS = [
@@ -10,7 +12,9 @@ const SHABD_WORDS = [
 ];
 
 function dailyPick(list, offset = 0) {
-  const dayIndex = Math.floor(Date.now() / 86400000) + offset;
+  const istStr = getIstDateString();
+  const [y, m, d] = istStr.split('-').map(Number);
+  const dayIndex = Math.floor(Date.UTC(y, m - 1, d) / 86400000) + offset;
   return list[Math.abs(dayIndex) % list.length];
 }
 
@@ -34,12 +38,23 @@ function scoreWord(guess, target) {
 export function ShabdGuessGame() {
   const [roundOffset, setRoundOffset] = useState(0);
   const target = useMemo(() => dailyPick(SHABD_WORDS, roundOffset), [roundOffset]);
+  const [liveDaily, setLiveDaily] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function submit(e) {
+  useEffect(() => {
+    let mounted = true;
+    fetchLiveDailyPuzzle('shabd-guess').then((res) => {
+      if (mounted && res?.puzzle) setLiveDaily(res);
+    });
+    return () => { mounted = false; };
+  }, []);
+
+  async function submit(e) {
     e.preventDefault();
     const g = input.trim().toUpperCase();
     if (!/^[A-Z]{5}$/.test(g)) {
@@ -47,6 +62,27 @@ export function ShabdGuessGame() {
       return;
     }
     setError('');
+
+    if (liveDaily && roundOffset === 0) {
+      setSubmitting(true);
+      try {
+        const res = await submitLiveDailyAttempt('shabd-guess', g, sessionId);
+        setSessionId(res.sessionId);
+        const next = [...guesses, { word: g, marks: res.evaluation.marks }];
+        setGuesses(next);
+        setInput('');
+        if (res.completed) {
+          recordLocalGameResult({ slug: 'shabd-guess', won: res.won, score: res.score || 0 });
+          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
+
     const marks = scoreWord(g, target);
     const next = [...guesses, { word: g, marks }];
     setGuesses(next);
@@ -55,7 +91,7 @@ export function ShabdGuessGame() {
     if (won || next.length >= 6) {
       const score = won ? (7 - next.length) * 200 : 0;
       recordLocalGameResult({ slug: 'shabd-guess', won, score });
-      setFinished({ won, score });
+      setFinished({ won, score, answer: target });
     }
   }
 
@@ -69,6 +105,14 @@ export function ShabdGuessGame() {
 
   return (
     <div className="panel game-stage">
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">
+          {liveDaily && roundOffset === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+        </span>
+        {liveDaily?.puzzle?.public_payload?.hint && roundOffset === 0 && (
+          <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
+        )}
+      </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
         {Array.from({ length: 6 }).map((_, r) => {
           const entry = guesses[r];
@@ -94,7 +138,9 @@ export function ShabdGuessGame() {
             placeholder="TYPE 5-LETTER WORD"
             aria-label="5 letter word guess"
           />
-          <button type="submit" className="btn btn-primary">Submit</button>
+          <button type="submit" className="btn btn-primary" disabled={submitting}>
+            {submitting ? 'Checking…' : 'Submit'}
+          </button>
         </form>
       )}
       {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
@@ -102,7 +148,7 @@ export function ShabdGuessGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={target}
+          answer={finished.answer || target}
           shareText={`GAMEADDA ARENA · Shabd Guess\n${guesses.map((g) => g.marks.map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
           onRestart={reset}
         />
