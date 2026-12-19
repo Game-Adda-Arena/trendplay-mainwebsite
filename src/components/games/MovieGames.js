@@ -245,6 +245,7 @@ export function DialogueGuessGame() {
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [clueShown, setClueShown] = useState(false);
+  const [tries, setTries] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
@@ -260,6 +261,7 @@ export function DialogueGuessGame() {
       setLiveDaily(res);
       if (res.session) {
         setSessionId(res.session.sessionId);
+        setTries(res.session.attemptsUsed || 0);
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
       }
     });
@@ -274,6 +276,7 @@ export function DialogueGuessGame() {
       try {
         const res = await submitLiveDailyAttempt('dialogue-guess', choice, sessionId, { guestAttemptsUsed: tries });
         setSessionId(res.sessionId);
+        setTries(res.attemptNumber ?? tries + 1);
         if (res.completed) {
           recordLocalGameResult({ slug: 'dialogue-guess', won: res.won, score: res.score || 0 });
           setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
@@ -343,6 +346,7 @@ export function SongGuessGame() {
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [extra, setExtra] = useState(false);
+  const [tries, setTries] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
@@ -357,6 +361,7 @@ export function SongGuessGame() {
       setLiveDaily(res);
       if (res.session) {
         setSessionId(res.session.sessionId);
+        setTries(res.session.attemptsUsed || 0);
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
       }
     });
@@ -371,6 +376,7 @@ export function SongGuessGame() {
       try {
         const res = await submitLiveDailyAttempt('song-guess', choice, sessionId, { guestAttemptsUsed: tries });
         setSessionId(res.sessionId);
+        setTries(res.attemptNumber ?? tries + 1);
         if (res.completed) {
           recordLocalGameResult({ slug: 'song-guess', won: res.won, score: res.score || 0 });
           setFinished({ won: res.won, score: res.score || 0, answer: res.answer });

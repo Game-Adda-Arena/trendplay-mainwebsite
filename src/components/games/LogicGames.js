@@ -192,12 +192,12 @@ export function LockCodeGame() {
 
 const SUDOKU_PUZZLES = [
   {
-    given: [1, 0, 0, 4, 0, 4, 1, 0, 0, 1, 4, 0, 4, 0, 0, 1],
+    given: [1, 0, 0, 4, 0, 4, 0, 2, 2, 0, 4, 0, 0, 3, 0, 1],
     solution: [1, 2, 3, 4, 3, 4, 1, 2, 2, 1, 4, 3, 4, 3, 2, 1]
   },
   {
-    given: [0, 2, 0, 1, 1, 0, 0, 4, 4, 0, 0, 2, 2, 0, 1, 0],
-    solution: [3, 2, 4, 1, 1, 3, 2, 4, 4, 1, 3, 2, 2, 4, 1, 3]
+    given: [0, 2, 0, 1, 1, 0, 2, 0, 0, 3, 0, 2, 2, 0, 0, 4],
+    solution: [3, 2, 4, 1, 1, 4, 2, 3, 4, 3, 1, 2, 2, 1, 3, 4]
   }
 ];
 
@@ -362,6 +362,19 @@ export function SudokuMiniGame() {
               {d}
             </button>
           ))}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              if (selected === null || givenBoard[selected] !== 0 || finished) return;
+              const next = [...board];
+              next[selected] = 0;
+              setBoard(next);
+            }}
+            style={{ minWidth: 72 }}
+          >
+            Erase
+          </button>
           {isLive && (
             <button type="button" className="btn btn-primary" onClick={submitLiveBoard} disabled={submitting}>
               {submitting ? 'Checking…' : 'Submit Grid'}

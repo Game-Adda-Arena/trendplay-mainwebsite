@@ -18,6 +18,7 @@ export function FlagGuessGame() {
   const [liveDaily, setLiveDaily] = useState(null);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [tries, setTries] = useState(0);
   const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
   const localItem = FLAGS[idx % FLAGS.length];
@@ -34,6 +35,7 @@ export function FlagGuessGame() {
       setLiveDaily(res);
       if (res.session) {
         setSessionId(res.session.sessionId);
+        setTries(res.session.attemptsUsed || 0);
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
       }
     });
@@ -46,8 +48,9 @@ export function FlagGuessGame() {
       setSubmitting(true);
       setFeedback('');
       try {
-        const res = await submitLiveDailyAttempt('flag-guess', choice, sessionId, { guestAttemptsUsed: 0 });
+        const res = await submitLiveDailyAttempt('flag-guess', choice, sessionId, { guestAttemptsUsed: tries });
         setSessionId(res.sessionId);
+        setTries(res.attemptNumber ?? tries + 1);
         if (res.completed) {
           recordLocalGameResult({ slug: 'flag-guess', won: res.won, score: res.score || 0 });
           setFinished({ won: res.won, score: res.score || 0, answer: res.answer });

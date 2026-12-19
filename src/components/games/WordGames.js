@@ -364,29 +364,6 @@ export function ConnectionsGame() {
     }
   }
 
-  useEffect(() => {
-    if (finished) return undefined;
-    function onKeyDown(e) {
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === ' ' || e.key === 'Backspace') {
-        e.preventDefault();
-      }
-      if (e.key === 'Backspace') {
-        setInput((prev) => prev.slice(0, -1));
-      } else if (/^[a-zA-Z]$/.test(e.key)) {
-        e.preventDefault();
-        setInput((prev) => (prev.length < 5 ? prev + e.key.toUpperCase() : prev));
-      } else if (e.key === 'Enter' && input.length === 5 && !submitting) {
-        e.preventDefault();
-        submit(e);
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
-
   function reset() {
     setSetIdx((i) => i + 1);
     setSolved([]);
@@ -560,29 +537,6 @@ export function WordLadderGame() {
       setFinished({ won: false, score: 0, moves: 12 });
     }
   }
-
-  useEffect(() => {
-    if (finished) return undefined;
-    function onKeyDown(e) {
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === ' ' || e.key === 'Backspace') {
-        e.preventDefault();
-      }
-      if (e.key === 'Backspace') {
-        setInput((prev) => prev.slice(0, -1));
-      } else if (/^[a-zA-Z]$/.test(e.key)) {
-        e.preventDefault();
-        setInput((prev) => (prev.length < 5 ? prev + e.key.toUpperCase() : prev));
-      } else if (e.key === 'Enter' && input.length === 5 && !submitting) {
-        e.preventDefault();
-        submit(e);
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  });
 
   function reset() {
     const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % LADDERS.length;
