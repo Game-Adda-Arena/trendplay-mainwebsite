@@ -72,7 +72,7 @@ function MultiplayerHubInner() {
 
   const ensureSession = useCallback(async () => {
     const sb = getBrowserSupabase();
-    if (!sb) throw new Error('Supabase Auth is not configured yet (check .env.local).');
+    if (!sb) throw new Error('Player session service is temporarily unavailable.');
     const { data: { session } } = await sb.auth.getSession();
     if (session?.access_token) {
       setToken(session.access_token);
@@ -80,7 +80,7 @@ function MultiplayerHubInner() {
       return { sb, accessToken: session.access_token, uid: session.user.id };
     }
     const { data, error } = await sb.auth.signInAnonymously();
-    if (error || !data?.session) throw new Error(error?.message || 'Enable Anonymous Sign-Ins in Supabase Auth.');
+    if (error || !data?.session) throw new Error('Unable to start a guest multiplayer session right now. Please sign in or try again.');
     setToken(data.session.access_token);
     setUserId(data.session.user.id);
     return { sb, accessToken: data.session.access_token, uid: data.session.user.id };
