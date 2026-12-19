@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { GAMES, CATEGORIES } from '@/lib/games';
 import { GAME_GUIDES } from '@/lib/gameGuides';
+import HowToPlayVisual from '@/components/games/HowToPlayVisual';
 
 export const metadata = {
-  title: 'How to Play All 16 Games — Rules & Points',
-  description: 'Complete rules, step-by-step instructions, multiplayer modes, and points breakdown for all 16 TRENDPLAY browser & Instagram-trending mini-games.',
+  title: 'How to Play All 17 Games — Rules & Points',
+  description: 'Complete visual rules, step-by-step instructions, multiplayer modes, and points breakdown for all 17 TRENDPLAY browser & trending mini-games.',
   alternates: { canonical: '/how-to-play' }
 };
 
@@ -40,7 +41,7 @@ export default function HowToPlayPage() {
         </div>
 
         {CATEGORIES.filter((c) => c.id !== 'all').map((cat) => {
-          const catGames = GAMES.filter((g) => g.category === cat.id);
+          const catGames = cat.id === 'trending' ? GAMES.filter((g) => g.trending) : GAMES.filter((g) => g.category === cat.id);
           return (
             <div key={cat.id} id={`cat-${cat.id}`} style={{ marginBottom: 36 }}>
               <h2 className="section-title" style={{ marginBottom: 14, fontSize: '1.35rem', color: 'var(--cyan)' }}>
@@ -57,6 +58,7 @@ export default function HowToPlayPage() {
                           Play →
                         </Link>
                       </div>
+                      <HowToPlayVisual slug={game.slug} />
                       <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.55 }}>
                         {guide?.overview || game.description}
                       </p>

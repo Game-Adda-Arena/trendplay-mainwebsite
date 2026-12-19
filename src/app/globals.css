@@ -1283,7 +1283,12 @@ button {
   html, body {
     max-width: 100%;
     overflow-x: hidden;
-    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-footer {
+    padding: 24px 0 12px;
+    margin-top: 24px;
   }
 
   .container {

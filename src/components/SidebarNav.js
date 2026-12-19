@@ -7,7 +7,7 @@ import { CATEGORIES } from '@/lib/games';
 
 const TOP_ITEMS = [
   { href: '/', label: 'Home', icon: '🏠' },
-  { href: '/#daily-missions', label: 'Daily', icon: '🔥' },
+  { href: '/daily', label: 'Daily', icon: '🔥' },
   { href: '/games', label: 'All Games', icon: '🎮' },
   { href: '/multiplayer', label: 'Multiplayer', icon: '👥' },
   { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },

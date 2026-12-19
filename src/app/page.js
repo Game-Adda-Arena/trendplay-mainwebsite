@@ -46,7 +46,7 @@ export default function HomePage() {
               <Link href="/games" className="btn btn-primary">
                 EXPLORE GAMES →
               </Link>
-              <Link href="/#daily-missions" className="btn btn-secondary">
+              <Link href="/daily" className="btn btn-secondary">
                 TODAY’S CHALLENGE
               </Link>
             </div>

@@ -43,7 +43,7 @@ export default function SiteFooter() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: '0.88rem' }}>
               <Link href="/games">All 17 Games</Link>
-              <Link href="/#daily-missions">Daily Challenges</Link>
+              <Link href="/daily">Daily Challenges</Link>
               <Link href="/multiplayer">Play with Friends &amp; Live PvP</Link>
               <Link href="/leaderboards">Global Leaderboards</Link>
               <Link href="/how-to-play">How to Play &amp; Points</Link>

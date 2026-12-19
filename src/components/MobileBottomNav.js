@@ -27,7 +27,7 @@ const ITEMS = [
     )
   },
   {
-    href: '/#daily-missions',
+    href: '/daily',
     label: 'Daily',
     icon: (
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

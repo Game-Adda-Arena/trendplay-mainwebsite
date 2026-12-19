@@ -67,7 +67,20 @@ export default function ProfilePage() {
       }
       if (s) syncCloudProfile(s);
     });
-    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        const fresh = clearLocalProgress();
+        setAuthUser(null);
+        setCloudProfile(null);
+        setCloudStats([]);
+        setProgress(fresh);
+        setNameInput('Guest Player');
+        setUsernameInput('');
+        setAgeInput('');
+        setGenderInput('');
+        setAvatarInput('🎮');
+        return;
+      }
       setAuthUser(session?.user || null);
       syncCloudProfile(session);
     });
@@ -205,6 +218,70 @@ export default function ProfilePage() {
   const winRate = progress?.totalGames
     ? Math.round((progress.totalWins / progress.totalGames) * 100)
     : 0;
+
+  const isSignedOutState = !authUser && !progress?.onboarded;
+
+  if (isSignedOutState) {
+    return (
+      <section className="section">
+        <div className="container" style={{ maxWidth: 520 }}>
+          <div className="panel" style={{ textAlign: 'center', padding: '32px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <span className="eyebrow" style={{ alignSelf: 'center' }}>Welcome to TRENDPLAY</span>
+            <h1 className="hero-title" style={{ fontSize: 'clamp(1.7rem, 4vw, 2.3rem)', margin: 0 }}>
+              Sign In or Play as Guest
+            </h1>
+            <p className="muted" style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.6 }}>
+              Save your streaks, avatar, and global leaderboard ranks across devices with Google, or jump straight in as a Guest.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
+              <button type="button" className="btn btn-primary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()}>
+                Continue with Google
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={startGuestFlow}>
+                Play as Guest
+              </button>
+            </div>
+            {notice && <p style={{ color: 'var(--lime)', margin: 0, fontSize: '0.88rem' }}>{notice}</p>}
+          </div>
+        </div>
+        {showGuestModal && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 120,
+              background: 'rgba(7, 6, 11, 0.82)',
+              backdropFilter: 'blur(6px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 20
+            }}
+          >
+            <div className="panel" style={{ maxWidth: 440, width: '100%', borderColor: 'var(--amber)' }}>
+              <div style={{ color: 'var(--amber)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
+                Guest Mode Warning
+              </div>
+              <h2 style={{ fontSize: '1.35rem', margin: '0 0 10px' }}>Your Guest Progress May Be Lost</h2>
+              <p className="muted" style={{ fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
+                We assigned you a guest username <strong style={{ color: 'var(--cyan)' }}>@{pendingGuestUsername}</strong>. Guest scores and streaks are stored only in this browser and can be lost if you clear browser data or switch phones.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <button type="button" className="btn btn-primary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()}>
+                  Continue with Google (Save Forever)
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={confirmGuestPlay}>
+                  Continue as Guest Anyway (@{pendingGuestUsername})
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="section">
