@@ -251,7 +251,7 @@ export default function ProfilePage() {
           <div className="stat-box"><div className="stat-value">{progress?.totalScore ?? 0}</div><div className="stat-label">Total Score</div></div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>
           <div className="panel">
             <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Customize Player Profile</h2>
             <p className="muted" style={{ fontSize: '0.86rem', marginBottom: 14 }}>
@@ -317,20 +317,32 @@ export default function ProfilePage() {
 
           <div className="panel">
             <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Account Sync &amp; Backup</h2>
-            <p className="muted" style={{ fontSize: '0.88rem', lineHeight: 1.55, marginBottom: 14 }}>
-              {authUser && !authUser.is_anonymous
-                ? `Your account (${authUser.email || 'Google'}) is synced across devices.${cloudStats.length > 0 ? ` ${cloudStats.length} game(s) synced.` : ''}`
-                : 'Link Google or Email so your streaks, leaderboard ranks, and stats never get lost when clearing browser data or switching devices.'}
-            </p>
-            {(!authUser || authUser.is_anonymous) && (
-              <button type="button" className="btn btn-secondary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()} style={{ width: '100%', marginBottom: 14 }}>
-                Continue with Google (Recommended)
-              </button>
+            {authUser && !authUser.is_anonymous ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(197,243,106,0.08)', border: '1px solid rgba(197,243,106,0.3)' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--lime)', fontSize: '0.92rem' }}>Connected &amp; Synced</div>
+                  <div className="muted" style={{ fontSize: '0.84rem', marginTop: 4 }}>
+                    {authUser.email || 'Google Account'} · {cloudStats.length} game(s) synced to cloud.
+                  </div>
+                </div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleSignOut} style={{ alignSelf: 'flex-start' }}>
+                  Sign Out
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="muted" style={{ fontSize: '0.88rem', lineHeight: 1.55, marginBottom: 14 }}>
+                  Link Google or Email so your streaks, leaderboard ranks, and stats never get lost when clearing browser data or switching devices.
+                </p>
+                <button type="button" className="btn btn-primary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()} style={{ width: '100%', marginBottom: 14 }}>
+                  Continue with Google (Recommended)
+                </button>
+                <form onSubmit={handleLinkEmail} style={{ display: 'flex', gap: 10 }}>
+                  <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Link via email..." aria-label="Email for account linking" />
+                  <button type="submit" className="btn btn-secondary" disabled={!isSupabaseEnabled()}>Link</button>
+                </form>
+              </>
             )}
-            <form onSubmit={handleLinkEmail} style={{ display: 'flex', gap: 10 }}>
-              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Link via email..." aria-label="Email for account linking" />
-              <button type="submit" className="btn btn-secondary" disabled={!isSupabaseEnabled()}>Link</button>
-            </form>
           </div>
         </div>
 

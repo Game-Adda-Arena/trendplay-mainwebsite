@@ -6,7 +6,12 @@ import GameCard from './GameCard';
 
 export default function GameCatalog({ initialCategory = 'all', showHeader = false, compactGrid = false }) {
   const [active, setActive] = useState(initialCategory);
-  const filtered = active === 'all' ? GAMES : GAMES.filter((g) => g.category === active);
+  const filtered =
+    active === 'all'
+      ? GAMES
+      : active === 'trending'
+      ? GAMES.filter((g) => g.trending)
+      : GAMES.filter((g) => g.category === active);
 
   return (
     <div>

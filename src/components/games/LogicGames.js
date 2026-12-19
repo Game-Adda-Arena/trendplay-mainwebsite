@@ -97,10 +97,10 @@ export function LockCodeGame() {
       if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
       if (e.key === 'Backspace') {
         setInput((prev) => prev.slice(0, -1));
-      } else if (/^[0-9+\-*=]$/.test(e.key)) {
+      } else if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
-        setInput((prev) => (prev.length < 8 ? prev + e.key : prev));
-      } else if (e.key === 'Enter' && input.length === 8 && !submitting) {
+        setInput((prev) => (prev.length < 4 ? prev + e.key : prev));
+      } else if (e.key === 'Enter' && input.length === 4 && !submitting) {
         e.preventDefault();
         submit(e);
       }
@@ -196,14 +196,15 @@ export function LockCodeGame() {
                     key={di}
                     className={`tile ${m ? `tile-${m}` : ''}`}
                     style={{ width: 38, height: 42, fontSize: '1.1rem' }}
+                    title={m === 'correct' ? 'Exact digit & spot' : m === 'present' ? 'In code, wrong spot' : 'Not in code'}
                   >
                     {digit}
                   </div>
                 );
               })}
             </div>
-            <span style={{ fontSize: '0.84rem' }}>
-              <strong style={{ color: 'var(--lime)' }}>{row.exact} exact</strong>, <strong style={{ color: 'var(--amber)' }}>{row.present} misplaced</strong>
+            <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+              {row.exact === 4 ? 'Unlocked!' : `${row.exact} right spot · ${row.present} wrong spot`}
             </span>
           </div>
         ))}
@@ -648,10 +649,10 @@ export function NumberWordleGame() {
       if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
       if (e.key === 'Backspace') {
         setInput((prev) => prev.slice(0, -1));
-      } else if (/^[0-9+\-*=]$/.test(e.key)) {
+      } else if (/^[0-9]$/.test(e.key)) {
         e.preventDefault();
-        setInput((prev) => (prev.length < 8 ? prev + e.key : prev));
-      } else if (e.key === 'Enter' && input.length === 8 && !submitting) {
+        setInput((prev) => (prev.length < 4 ? prev + e.key : prev));
+      } else if (e.key === 'Enter' && input.length === 4 && !submitting) {
         e.preventDefault();
         submit(e);
       }

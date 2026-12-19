@@ -24,12 +24,23 @@ const EMOJI_MOVIES = [
   { emojis: '👻🏚️💃', answer: 'Bhool Bhulaiyaa', aliases: ['bhool bhulaiya'], year: 2007, industry: 'Bollywood', hint: 'Haunted palace & Manjulika.', options: ['Bhool Bhulaiyaa', 'Stree', 'Tumbbad', 'Roohi'] },
   { emojis: '❄️👸⛄', answer: 'Frozen', aliases: [], year: 2013, industry: 'Hollywood', hint: 'Let It Go in Arendelle.', options: ['Frozen', 'Tangled', 'Moana', 'Brave'] },
   { emojis: '🏴‍☠️⛵💀', answer: 'Pirates of the Caribbean', aliases: ['pirates'], year: 2003, industry: 'Hollywood', hint: 'Captain Jack Sparrow sails the Black Pearl.', options: ['Pirates of the Caribbean', 'Treasure Planet', 'Peter Pan', 'Hook'] },
-  { emojis: '🕺🚂🇮🇳', answer: 'Chennai Express', aliases: [], year: 2013, industry: 'Bollywood', hint: 'A wild train journey to Rameswaram.', options: ['Chennai Express', 'Dilwale', 'Happy New Year', 'Raees'] }
+  { emojis: '🕺🚂🇮🇳', answer: 'Chennai Express', aliases: [], year: 2013, industry: 'Bollywood', hint: 'A wild train journey to Rameswaram.', options: ['Chennai Express', 'Dilwale', 'Happy New Year', 'Raees'] },
+  { emojis: '🎈🏠👴', answer: 'Up', aliases: [], year: 2009, industry: 'Hollywood', hint: 'A house lifted by thousands of balloons.', options: ['Up', 'Coco', 'Inside Out', 'Wall-E'] },
+  { emojis: '🚗⚡🏁', answer: 'Cars', aliases: [], year: 2006, industry: 'Hollywood', hint: 'Lightning McQueen races for the Piston Cup.', options: ['Cars', 'Turbo', 'Rush', 'Ford v Ferrari'] },
+  { emojis: '🎭🔫🕶️', answer: 'Don', aliases: [], year: 2006, industry: 'Bollywood', hint: 'Shah Rukh Khan as an underworld kingpin.', options: ['Don', 'Raees', 'Fan', 'Baazigar'] },
+  { emojis: '🔥⛏️👑', answer: 'KGF', aliases: ['kgf chapter 1'], year: 2018, industry: 'Sandalwood', hint: 'Rocky rises in the Kolar Gold Fields.', options: ['KGF', 'Salaar', 'Pushpa', 'Vikram'] }
 ];
+
+const ROUND_SIZE = 10;
+const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
 export function EmojiFilmGame() {
   const [idx, setIdx] = useState(0);
-  const [mode, setMode] = useState('easy'); // easy (4 options) | normal (typed + 3 progressive hints)
+  const [roundNum, setRoundNum] = useState(1);
+  const [roundStep, setRoundStep] = useState(0); // 0..9 within a 10-emoji round
+  const [roundScore, setRoundScore] = useState(0);
+  const [roundSolved, setRoundSolved] = useState(0);
+  const [mode, setMode] = useState('easy'); // easy (A/B/C/D options) | normal (typed)
   const localItem = EMOJI_MOVIES[idx % EMOJI_MOVIES.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [sessionId, setSessionId] = useState(null);
@@ -37,9 +48,10 @@ export function EmojiFilmGame() {
   const [tries, setTries] = useState(0);
   const [typedGuess, setTypedGuess] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [selectedState, setSelectedState] = useState(null); // { option, status: 'correct' | 'wrong' }
   const [finished, setFinished] = useState(null);
 
-  const isLive = Boolean(liveDaily && idx === 0 && liveDaily.puzzle?.public_payload?.emojis);
+  const isLive = Boolean(liveDaily && idx === 0 && roundNum === 1 && liveDaily.puzzle?.public_payload?.emojis);
   const emojis = isLive ? liveDaily.puzzle.public_payload.emojis : localItem.emojis;
   const options = isLive ? (liveDaily.puzzle.public_payload.options || []) : localItem.options;
   const hint = isLive ? (liveDaily.puzzle.public_payload.hint || '') : localItem.hint;
@@ -58,8 +70,34 @@ export function EmojiFilmGame() {
     return () => { mounted = false; };
   }, []);
 
+  function advanceQuestion(addedScore = 0, wasCorrect = false) {
+    const nextTotalScore = roundScore + addedScore;
+    const nextSolved = roundSolved + (wasCorrect ? 1 : 0);
+    setRoundScore(nextTotalScore);
+    setRoundSolved(nextSolved);
+
+    if (roundStep + 1 >= ROUND_SIZE) {
+      recordLocalGameResult({ slug: 'emoji-film', won: nextSolved >= 5, score: nextTotalScore });
+      setFinished({
+        won: nextSolved >= 5,
+        score: nextTotalScore,
+        answer: `Round ${roundNum} Complete: ${nextSolved}/${ROUND_SIZE} solved`
+      });
+      return;
+    }
+
+    setRoundStep((s) => s + 1);
+    setIdx((i) => i + 1);
+    setTries(0);
+    setTypedGuess('');
+    setFeedback('');
+    setSelectedState(null);
+  }
+
   async function submitChoice(choice) {
     if (finished || submitting || !choice.trim()) return;
+    if (selectedState?.status === 'correct') return;
+
     if (isLive) {
       setSubmitting(true);
       setFeedback('');
@@ -69,9 +107,11 @@ export function EmojiFilmGame() {
         setTries(res.attemptNumber ?? tries + 1);
         setTypedGuess('');
         if (res.completed) {
+          setSelectedState({ option: choice, status: res.won ? 'correct' : 'wrong' });
           recordLocalGameResult({ slug: 'emoji-film', won: res.won, score: res.score || 0 });
           setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
         } else {
+          setSelectedState({ option: choice, status: 'wrong' });
           setFeedback(`Not quite (${res.attemptsRemaining} tries left).`);
         }
       } catch (err) {
@@ -87,51 +127,107 @@ export function EmojiFilmGame() {
     const nextTries = tries + 1;
     setTries(nextTries);
     setTypedGuess('');
+
     if (accepted.includes(norm)) {
-      const bonus = mode === 'normal' ? 200 : 0;
-      const score = Math.max(300, 1000 + bonus - (nextTries - 1) * 250);
-      recordLocalGameResult({ slug: 'emoji-film', won: true, score });
-      setFinished({ won: true, score, answer: localItem.answer });
-    } else if (nextTries >= MAX_MOVIE_TRIES) {
-      recordLocalGameResult({ slug: 'emoji-film', won: false, score: 0 });
-      setFinished({ won: false, score: 0, answer: localItem.answer });
+      const pts = nextTries === 1 ? 100 : 50;
+      setSelectedState({ option: choice, status: 'correct', pts });
+      setFeedback(`Correct! +${pts} pts`);
     } else {
-      setFeedback(`Not quite — ${MAX_MOVIE_TRIES - nextTries} ${MAX_MOVIE_TRIES - nextTries === 1 ? 'try' : 'tries'} left.`);
+      setSelectedState({ option: choice, status: 'wrong' });
+      setFeedback('Wrong! Tap Retry to try again or Pass to skip.');
     }
+  }
+
+  function startNextRound() {
+    setRoundNum((r) => r + 1);
+    setRoundStep(0);
+    setRoundScore(0);
+    setRoundSolved(0);
+    setIdx((i) => i + 1);
+    setTries(0);
+    setTypedGuess('');
+    setFeedback('');
+    setSelectedState(null);
+    setFinished(null);
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span className="badge badge-lime">{isLive ? 'Daily Challenge' : `Round ${roundNum} · ${roundStep + 1}/${ROUND_SIZE}`}</span>
+          {!isLive && <span style={{ color: 'var(--cyan)', fontWeight: 700 }}>Points: {roundScore}</span>}
+        </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button type="button" className={`pill${mode === 'easy' ? ' active' : ''}`} style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => setMode('easy')}>
-            Easy (Options)
+            A/B/C/D Options
           </button>
           <button type="button" className={`pill${mode === 'normal' ? ' active' : ''}`} style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => setMode('normal')}>
-            Normal (Typed)
+            Typed
           </button>
         </div>
       </div>
       <div style={{ fontSize: '3.2rem', letterSpacing: '0.18em', padding: '18px 0' }}>{emojis}</div>
       {tries >= 1 && (
         <p className="muted" style={{ marginBottom: 8, fontSize: '0.88rem' }}>
-          Hint 1: {!isLive ? `${localItem.year} · ${localItem.industry} · ${hint}` : hint}
-        </p>
-      )}
-      {tries >= 2 && !isLive && (
-        <p style={{ color: 'var(--lime)', marginBottom: 14, fontSize: '0.88rem' }}>
-          Hint 2: Starts with &ldquo;{localItem.answer[0]}&rdquo; ({localItem.answer.replace(/\s+/g, '').length} letters)
+          Hint: {!isLive ? `${localItem.year} · ${localItem.industry} · ${hint}` : hint}
         </p>
       )}
       {mode === 'easy' ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-          {options.map((opt) => (
-            <button key={opt} type="button" className="btn btn-secondary" onClick={() => submitChoice(opt)} disabled={Boolean(finished) || submitting}>
-              {opt}
-            </button>
-          ))}
-        </div>
+        <>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
+            {options.map((opt, oi) => {
+              const isPicked = selectedState?.option === opt;
+              const isCorrect = isPicked && selectedState.status === 'correct';
+              const isWrong = isPicked && selectedState.status === 'wrong';
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{
+                    justifyContent: 'flex-start',
+                    gap: 10,
+                    background: isCorrect ? 'rgba(197,243,106,0.2)' : isWrong ? 'rgba(255,92,122,0.2)' : undefined,
+                    borderColor: isCorrect ? 'var(--lime)' : isWrong ? '#FF5C7A' : undefined,
+                    color: isCorrect ? 'var(--lime)' : isWrong ? '#FF8FA3' : undefined
+                  }}
+                  onClick={() => submitChoice(opt)}
+                  disabled={Boolean(finished) || submitting || selectedState?.status === 'correct'}
+                >
+                  <span className="badge" style={{ minWidth: 26, justifyContent: 'center' }}>{OPTION_LABELS[oi] || oi + 1}</span>
+                  <span>{opt}</span>
+                </button>
+              );
+            })}
+          </div>
+          {!isLive && !finished && selectedState && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+              {selectedState.status === 'wrong' && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setSelectedState(null);
+                      setFeedback('');
+                    }}
+                  >
+                    Retry
+                  </button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => advanceQuestion(0, false)}>
+                    Pass →
+                  </button>
+                </>
+              )}
+              {selectedState.status === 'correct' && (
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => advanceQuestion(selectedState.pts || 100, true)}>
+                  {roundStep + 1 >= ROUND_SIZE ? 'Finish Round →' : 'Next Emoji →'}
+                </button>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         !finished && (
           <form onSubmit={(e) => { e.preventDefault(); submitChoice(typedGuess); }} style={{ display: 'flex', gap: 10, maxWidth: 420, margin: '0 auto' }}>
@@ -140,14 +236,25 @@ export function EmojiFilmGame() {
           </form>
         )
       )}
-      {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
+      {feedback && (
+        <p style={{ color: selectedState?.status === 'correct' ? 'var(--lime)' : 'var(--amber)', marginTop: 10, fontWeight: 600 }}>
+          {feedback}
+        </p>
+      )}
       {finished && (
-        <GameResultBanner
-          won={finished.won}
-          score={finished.score}
-          answer={finished.answer}
-          onRestart={() => { setIdx((i) => i + 1); setTries(0); setTypedGuess(''); setFeedback(''); setFinished(null); }}
-        />
+        <div style={{ marginTop: 12 }}>
+          <GameResultBanner
+            won={finished.won}
+            score={finished.score}
+            answer={finished.answer}
+            onRestart={startNextRound}
+          />
+          {!isLive && (
+            <button type="button" className="btn btn-primary" style={{ marginTop: 10 }} onClick={startNextRound}>
+              Play Round {roundNum + 1} (10 More) →
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

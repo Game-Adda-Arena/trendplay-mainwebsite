@@ -233,5 +233,20 @@ export const GAME_GUIDES = {
       'Controls: Use Reset Poll anytime to clear your session tally.'
     ],
     replay: 'Cycle through dilemmas with Next Dilemma or Reset Poll to debate with friends.'
+  },
+  'word-blanks': {
+    overview:
+      'Word Blanks is a fast-paced letter-by-letter word deduction duel. Whether playing solo against the Word Bank or passing one phone between friends, your goal is to fill every blank slot before your lives run out.',
+    steps: [
+      'Check the blank letter slots for the secret word (for example, _ _ _ _ for a 4-letter word).',
+      'Tap or type any letter A–Z. If the letter is in the word, every matching position lights up immediately.',
+      'Wrong guesses cost 1 life (6 lives total). Solve the full word before running out of lives.',
+      'In Pass & Play (1 Phone), Player 1 secretly types a word behind a privacy screen, hands the phone to Player 2 to solve, and then both players swap roles.'
+    ],
+    bullets: [
+      'Modes: Solo Practice, Pass & Play (1 Phone), and Online Friend PvP / Live Players.',
+      'Scoring: Fewer wrong guesses award higher points (up to 1,200 pts per round).'
+    ],
+    replay: 'Tap New Word in Practice or Play Rematch in Pass & Play to start a fresh duel immediately.'
   }
 };

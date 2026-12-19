@@ -9,6 +9,12 @@ const VsComputerArena = dynamic(() => import('./VsComputerArena'), {
   loading: () => <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: 48 }}>Loading Computer AI...</div>
 });
 
+const PassAndPlayArena = dynamic(() => import('./PassAndPlayArena'), {
+  loading: () => <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: 48 }}>Loading Pass &amp; Play...</div>
+});
+
+const PASS_AND_PLAY_SLUGS = new Set(['shabd-guess', 'lock-code', 'word-blanks']);
+
 const VS_COMPUTER_SLUGS = new Set([
   'emoji-film',
   'flag-guess',
@@ -20,6 +26,9 @@ export function getSupportedModes(slug) {
   if (!game) return ['play'];
   const modes = [];
   modes.push({ id: 'play', label: game.hasDaily ? 'Daily / Practice' : 'Practice' });
+  if (PASS_AND_PLAY_SLUGS.has(slug)) {
+    modes.push({ id: 'passplay', label: 'Pass & Play (1 Phone)' });
+  }
   if (VS_COMPUTER_SLUGS.has(slug)) {
     modes.push({ id: 'computer', label: 'Play vs Computer' });
   }
@@ -74,7 +83,13 @@ export default function ModeRunner({ slug, children }) {
         )}
       </div>
 
-      {active === 'computer' ? <VsComputerArena slug={slug} /> : children}
+      {active === 'computer' ? (
+        <VsComputerArena slug={slug} />
+      ) : active === 'passplay' ? (
+        <PassAndPlayArena slug={slug} />
+      ) : (
+        children
+      )}
     </div>
   );
 }

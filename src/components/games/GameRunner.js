@@ -25,7 +25,8 @@ const GAME_MAP = {
   'higher-or-lower': dynamic(() => import('./WorldGames').then((m) => m.HigherOrLowerGame), { loading: Loading }),
   'memory-match': dynamic(() => import('./QuickGames').then((m) => m.MemoryMatchGame), { loading: Loading }),
   'reaction-speed': dynamic(() => import('./QuickGames').then((m) => m.ReactionSpeedGame), { loading: Loading }),
-  'would-you-rather': dynamic(() => import('./QuickGames').then((m) => m.WouldYouRatherGame), { loading: Loading })
+  'would-you-rather': dynamic(() => import('./QuickGames').then((m) => m.WouldYouRatherGame), { loading: Loading }),
+  'word-blanks': dynamic(() => import('./WordBlanksGame').then((m) => m.WordBlanksGame), { loading: Loading })
 };
 
 export default function GameRunner({ slug }) {

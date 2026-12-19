@@ -4,6 +4,7 @@ import { getStorageAssetUrl } from '@/lib/assets';
 import DailyCountdown from '@/components/DailyCountdown';
 import DailyMissionsStrip from '@/components/DailyMissionsStrip';
 import RecentlyPlayedStrip from '@/components/RecentlyPlayedStrip';
+import TrendingGamesStrip from '@/components/TrendingGamesStrip';
 import GameCatalog from '@/components/GameCatalog';
 import HomeStatsSidebar from '@/components/HomeStatsSidebar';
 
@@ -38,7 +39,7 @@ export default function HomePage() {
               OWN THE GAME.
             </h1>
             <p className="hero-v2-sub">
-              16 games. Daily challenges.<br />
+              17 games. Daily challenges.<br />
               One place to prove yourself.
             </p>
             <div className="hero-actions">
@@ -61,6 +62,7 @@ export default function HomePage() {
       <section className="section" style={{ paddingTop: 28, paddingBottom: 24 }}>
         <div className="container">
           <RecentlyPlayedStrip />
+          <TrendingGamesStrip />
           <DailyMissionsStrip />
         </div>
       </section>

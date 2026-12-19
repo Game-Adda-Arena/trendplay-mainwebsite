@@ -1476,3 +1476,27 @@ button {
     font-size: 1.1rem;
   }
 }
+
+.trending-rail {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 1024px) {
+  .trending-rail {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 12px;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .trending-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .trending-rail > .game-card-v2 {
+    flex: 0 0 185px;
+    scroll-snap-align: start;
+  }
+}

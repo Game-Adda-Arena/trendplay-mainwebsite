@@ -73,7 +73,12 @@ export default function HomeStatsSidebar() {
       </div>
 
       <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14, marginTop: 14 }}>
-        <div className="muted" style={{ fontSize: '0.68rem', letterSpacing: '0.09em', marginBottom: 8 }}>RECENT ACTIVITY</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <span className="muted" style={{ fontSize: '0.68rem', letterSpacing: '0.09em' }}>RECENT ACTIVITY</span>
+          <Link href="/leaderboards" style={{ fontSize: '0.72rem', color: 'var(--cyan)', fontWeight: 600 }}>
+            Rankings →
+          </Link>
+        </div>
         <Link href="/profile" className="sidebar-achievement">
           <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>
             {latestTitle ? `${latestTitle} (${stats.latest.won ? 'Won' : 'Played'})` : 'Play your first game'}
@@ -82,6 +87,20 @@ export default function HomeStatsSidebar() {
             {latestTitle ? `Score ${stats.latest.score} · View dashboard` : 'Local stats save automatically'}
           </div>
         </Link>
+      </div>
+
+      <div style={{ borderTop: '1px solid var(--border)', paddingTop: 14, marginTop: 14 }}>
+        <div className="muted" style={{ fontSize: '0.68rem', letterSpacing: '0.09em', marginBottom: 8 }}>ARENA MODES</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <Link href="/multiplayer" className="sidebar-achievement" style={{ padding: '10px 12px' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--magenta)' }}>Live Players &amp; Friend Rooms</div>
+            <div className="muted" style={{ fontSize: '0.72rem' }}>Challenge friends or match online</div>
+          </Link>
+          <Link href="/games/word-blanks" className="sidebar-achievement" style={{ padding: '10px 12px' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--cyan)' }}>New: Word Blanks</div>
+            <div className="muted" style={{ fontSize: '0.72rem' }}>Solo or 1-Phone Pass &amp; Play</div>
+          </Link>
+        </div>
       </div>
     </aside>
   );

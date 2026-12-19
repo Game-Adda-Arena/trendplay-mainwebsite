@@ -1,5 +1,6 @@
 export const CATEGORIES = [
   { id: 'all', label: 'All Games' },
+  { id: 'trending', label: 'Trending Games' },
   { id: 'word', label: 'Word & Language' },
   { id: 'logic', label: 'Logic & Numbers' },
   { id: 'movies', label: 'Movies & Entertainment' },
@@ -14,6 +15,7 @@ export const GAMES = [
     tagline: 'Crack the 5-letter Hindi-English fusion word.',
     category: 'word',
     categoryLabel: 'Word & Language',
+    trending: true,
     accent: '#FF2EA6',
     hasDaily: true,
     multiplayer: true,
@@ -49,6 +51,7 @@ export const GAMES = [
     tagline: 'Bridge two words one letter at a time.',
     category: 'word',
     categoryLabel: 'Word & Language',
+    trending: true,
     accent: '#A6E22E',
     hasDaily: true,
     multiplayer: false,
@@ -66,6 +69,7 @@ export const GAMES = [
     tagline: 'Break the 4-digit vault cipher.',
     category: 'logic',
     categoryLabel: 'Logic & Numbers',
+    trending: true,
     accent: '#F5D042',
     hasDaily: true,
     multiplayer: true,
@@ -133,6 +137,7 @@ export const GAMES = [
     tagline: 'Connect cinema dots in the fewest hops.',
     category: 'movies',
     categoryLabel: 'Movies & Entertainment',
+    trending: true,
     accent: '#FB7185',
     hasDaily: true,
     multiplayer: false,
@@ -273,6 +278,24 @@ export const GAMES = [
       'Pick whichever option you stand behind.',
       'See how your choice compares.',
       'Share your verdict with friends.'
+    ]
+  },
+  {
+    slug: 'word-blanks',
+    title: 'Word Blanks',
+    tagline: 'Fill in the missing letters before lives run out.',
+    category: 'word',
+    categoryLabel: 'Word & Language',
+    trending: true,
+    accent: '#00E5FF',
+    hasDaily: false,
+    multiplayer: true,
+    maxAttempts: 6,
+    description: 'Guess hidden letters to reveal the secret word blank-by-blank, solo or Pass & Play with friends.',
+    instructions: [
+      'See the blank slots for the secret word (e.g. _ _ _ _).',
+      'Guess one letter at a time — correct letters snap into all matching positions.',
+      'In Pass & Play, Player 1 sets a secret word and Player 2 guesses it, then swap!'
     ]
   }
 ];

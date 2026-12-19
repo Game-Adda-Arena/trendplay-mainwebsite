@@ -42,8 +42,7 @@ export default function RecentlyPlayedStrip() {
                 <img src={getStorageAssetUrl(`artwork/games/${slug}.webp`)} alt="" width="374" height="246" className="game-card-img" loading="lazy" />
               </div>
               <div className="game-card-body" style={{ padding: '8px 10px' }}>
-                <h3 style={{ fontSize: '0.84rem', margin: 0 }}>{g.title}</h3>
-                <span className="card-arrow" aria-hidden="true">→</span>
+                <h3 style={{ fontSize: '0.84rem', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.title}</h3>
               </div>
             </Link>
           );

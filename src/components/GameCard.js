@@ -18,7 +18,8 @@ const MATCHING_ARTWORK = new Set([
   'higher-or-lower',
   'memory-match',
   'reaction-speed',
-  'would-you-rather'
+  'would-you-rather',
+  'word-blanks'
 ]);
 
 const VS_COMPUTER_SLUGS = new Set(['emoji-film', 'flag-guess', 'reaction-speed']);
@@ -52,11 +53,9 @@ export default function GameCard({ game }) {
         </div>
       </div>
       <div className="game-card-body">
-        <div style={{ minWidth: 0 }}>
-          <h3>{game.title}</h3>
-          <p>{game.tagline}</p>
+        <div style={{ minWidth: 0, width: '100%' }}>
+          <h3 style={{ margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{game.title}</h3>
         </div>
-        <span className="card-arrow" aria-hidden="true">→</span>
       </div>
     </Link>
   );
