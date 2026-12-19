@@ -6,21 +6,36 @@ import { apiFetch } from '@/lib/api';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
 
+const MAX_MOVIE_TRIES = 3;
+
 const EMOJI_MOVIES = [
-  { emojis: '🦁👑🌅', answer: 'The Lion King', hint: 'Animated Disney classic in the Pride Lands.', options: ['The Lion King', 'Madagascar', 'Jungle Book', 'Tarzan'] },
-  { emojis: '🚢🧊💔', answer: 'Titanic', hint: '1997 James Cameron disaster romance.', options: ['Cast Away', 'Titanic', 'Life of Pi', 'Dunkirk'] },
-  { emojis: '3️⃣🎓🤪', answer: '3 Idiots', hint: 'Engineering college friendships & All Is Well.', options: ['Chhichhore', '3 Idiots', 'Taare Zameen Par', 'Munna Bhai'] },
-  { emojis: '🕷️🧑🏙️', answer: 'Spider-Man', hint: 'Queens teenager bitten in a lab.', options: ['Batman', 'Spider-Man', 'Ant-Man', 'Iron Man'] }
+  { emojis: '🦁👑🌅', answer: 'The Lion King', aliases: ['lion king'], year: 1994, industry: 'Hollywood', hint: 'Animated Disney classic in the Pride Lands.', options: ['The Lion King', 'Madagascar', 'Jungle Book', 'Tarzan'] },
+  { emojis: '🚢🧊💔', answer: 'Titanic', aliases: [], year: 1997, industry: 'Hollywood', hint: 'James Cameron ocean liner romance.', options: ['Cast Away', 'Titanic', 'Life of Pi', 'Dunkirk'] },
+  { emojis: '3️⃣🎓🤪', answer: '3 Idiots', aliases: ['three idiots'], year: 2009, industry: 'Bollywood', hint: 'Engineering college friendships & All Is Well.', options: ['Chhichhore', '3 Idiots', 'Taare Zameen Par', 'Munna Bhai'] },
+  { emojis: '🕷️🧑🏙️', answer: 'Spider-Man', aliases: ['spiderman', 'spider man'], year: 2002, industry: 'Hollywood', hint: 'Queens teenager bitten in a lab.', options: ['Batman', 'Spider-Man', 'Ant-Man', 'Iron Man'] },
+  { emojis: '🚂⚡🪄', answer: 'Harry Potter', aliases: ['harry potter and the sorcerers stone'], year: 2001, industry: 'Hollywood', hint: 'Boy wizard boards Platform 9¾.', options: ['Harry Potter', 'Doctor Strange', 'Narnia', 'Percy Jackson'] },
+  { emojis: '🦖🏝️🚙', answer: 'Jurassic Park', aliases: [], year: 1993, industry: 'Hollywood', hint: 'Dinosaur theme park on Isla Nublar.', options: ['Jurassic Park', 'Godzilla', 'King Kong', 'Avatar'] },
+  { emojis: '🥊🏅🇮🇳', answer: 'Dangal', aliases: [], year: 2016, industry: 'Bollywood', hint: 'Mahavir Phogat trains his daughters in wrestling.', options: ['Dangal', 'Sultan', 'Bhaag Milkha Bhaag', 'Mary Kom'] },
+  { emojis: '🚀🕳️⏳', answer: 'Interstellar', aliases: [], year: 2014, industry: 'Hollywood', hint: 'Wormhole mission to save humanity.', options: ['Interstellar', 'Gravity', 'The Martian', 'Arrival'] },
+  { emojis: '🎸❤️🌧️', answer: 'Aashiqui 2', aliases: ['aashiqui'], year: 2013, industry: 'Bollywood', hint: 'Singer Rahul Jaykar falls for Aarohi.', options: ['Aashiqui 2', 'Rockstar', 'Ae Dil Hai Mushkil', 'Kabir Singh'] },
+  { emojis: '🦇🃏🌃', answer: 'The Dark Knight', aliases: ['dark knight'], year: 2008, industry: 'Hollywood', hint: 'Batman faces the Joker in Gotham.', options: ['The Dark Knight', 'Joker', 'The Batman', 'Inception'] },
+  { emojis: '👑🔥⚔️', answer: 'Baahubali', aliases: ['bahubali'], year: 2015, industry: 'Tollywood', hint: 'Epic kingdom of Mahishmati.', options: ['Baahubali', 'RRR', 'KGF', 'Magadheera'] },
+  { emojis: '🚗💨🔥', answer: 'Dhoom', aliases: [], year: 2004, industry: 'Bollywood', hint: 'Superbike heist gang vs ACP Jai Dixit.', options: ['Dhoom', 'Race', 'War', 'Pathaan'] },
+  { emojis: '👻🏚️💃', answer: 'Bhool Bhulaiyaa', aliases: ['bhool bhulaiya'], year: 2007, industry: 'Bollywood', hint: 'Haunted palace & Manjulika.', options: ['Bhool Bhulaiyaa', 'Stree', 'Tumbbad', 'Roohi'] },
+  { emojis: '❄️👸⛄', answer: 'Frozen', aliases: [], year: 2013, industry: 'Hollywood', hint: 'Let It Go in Arendelle.', options: ['Frozen', 'Tangled', 'Moana', 'Brave'] },
+  { emojis: '🏴‍☠️⛵💀', answer: 'Pirates of the Caribbean', aliases: ['pirates'], year: 2003, industry: 'Hollywood', hint: 'Captain Jack Sparrow sails the Black Pearl.', options: ['Pirates of the Caribbean', 'Treasure Planet', 'Peter Pan', 'Hook'] },
+  { emojis: '🕺🚂🇮🇳', answer: 'Chennai Express', aliases: [], year: 2013, industry: 'Bollywood', hint: 'A wild train journey to Rameswaram.', options: ['Chennai Express', 'Dilwale', 'Happy New Year', 'Raees'] }
 ];
 
 export function EmojiFilmGame() {
   const [idx, setIdx] = useState(0);
+  const [mode, setMode] = useState('easy'); // easy (4 options) | normal (typed + 3 progressive hints)
   const localItem = EMOJI_MOVIES[idx % EMOJI_MOVIES.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [tries, setTries] = useState(0);
-  const [showHint, setShowHint] = useState(false);
+  const [typedGuess, setTypedGuess] = useState('');
   const [feedback, setFeedback] = useState('');
   const [finished, setFinished] = useState(null);
 
@@ -43,20 +58,20 @@ export function EmojiFilmGame() {
     return () => { mounted = false; };
   }, []);
 
-  async function pick(choice) {
-    if (finished || submitting) return;
+  async function submitChoice(choice) {
+    if (finished || submitting || !choice.trim()) return;
     if (isLive) {
       setSubmitting(true);
       setFeedback('');
       try {
-        const res = await submitLiveDailyAttempt('emoji-film', choice, sessionId, { guestAttemptsUsed: tries });
+        const res = await submitLiveDailyAttempt('emoji-film', choice.trim(), sessionId, { guestAttemptsUsed: tries });
         setSessionId(res.sessionId);
-        setTries(res.attemptNumber);
+        setTries(res.attemptNumber ?? tries + 1);
+        setTypedGuess('');
         if (res.completed) {
           recordLocalGameResult({ slug: 'emoji-film', won: res.won, score: res.score || 0 });
           setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
         } else {
-          setShowHint(true);
           setFeedback(`Not quite (${res.attemptsRemaining} tries left).`);
         }
       } catch (err) {
@@ -67,163 +82,238 @@ export function EmojiFilmGame() {
       return;
     }
 
+    const norm = choice.trim().toLowerCase();
+    const accepted = [localItem.answer.toLowerCase(), ...(localItem.aliases || []).map((a) => a.toLowerCase())];
     const nextTries = tries + 1;
     setTries(nextTries);
-    if (choice === localItem.answer) {
-      const score = Math.max(250, 1000 - (nextTries - 1) * 200 - (showHint ? 150 : 0));
+    setTypedGuess('');
+    if (accepted.includes(norm)) {
+      const bonus = mode === 'normal' ? 200 : 0;
+      const score = Math.max(300, 1000 + bonus - (nextTries - 1) * 250);
       recordLocalGameResult({ slug: 'emoji-film', won: true, score });
       setFinished({ won: true, score, answer: localItem.answer });
-    } else if (nextTries >= 2) {
+    } else if (nextTries >= MAX_MOVIE_TRIES) {
       recordLocalGameResult({ slug: 'emoji-film', won: false, score: 0 });
       setFinished({ won: false, score: 0, answer: localItem.answer });
     } else {
-      setShowHint(true);
+      setFeedback(`Not quite — ${MAX_MOVIE_TRIES - nextTries} ${MAX_MOVIE_TRIES - nextTries === 1 ? 'try' : 'tries'} left.`);
     }
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
-      </div>
-      <div style={{ fontSize: '3.2rem', letterSpacing: '0.18em', padding: '20px 0' }}>{emojis}</div>
-      {showHint && hint && <p style={{ color: 'var(--lime)', marginBottom: 16 }}>Hint: {hint}</p>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-        {options.map((opt) => (
-          <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished) || submitting}>
-            {opt}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button type="button" className={`pill${mode === 'easy' ? ' active' : ''}`} style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => setMode('easy')}>
+            Easy (Options)
           </button>
-        ))}
+          <button type="button" className={`pill${mode === 'normal' ? ' active' : ''}`} style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => setMode('normal')}>
+            Normal (Typed)
+          </button>
+        </div>
       </div>
+      <div style={{ fontSize: '3.2rem', letterSpacing: '0.18em', padding: '18px 0' }}>{emojis}</div>
+      {tries >= 1 && (
+        <p className="muted" style={{ marginBottom: 8, fontSize: '0.88rem' }}>
+          Hint 1: {!isLive ? `${localItem.year} · ${localItem.industry} · ${hint}` : hint}
+        </p>
+      )}
+      {tries >= 2 && !isLive && (
+        <p style={{ color: 'var(--lime)', marginBottom: 14, fontSize: '0.88rem' }}>
+          Hint 2: Starts with &ldquo;{localItem.answer[0]}&rdquo; ({localItem.answer.replace(/\s+/g, '').length} letters)
+        </p>
+      )}
+      {mode === 'easy' ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+          {options.map((opt) => (
+            <button key={opt} type="button" className="btn btn-secondary" onClick={() => submitChoice(opt)} disabled={Boolean(finished) || submitting}>
+              {opt}
+            </button>
+          ))}
+        </div>
+      ) : (
+        !finished && (
+          <form onSubmit={(e) => { e.preventDefault(); submitChoice(typedGuess); }} style={{ display: 'flex', gap: 10, maxWidth: 420, margin: '0 auto' }}>
+            <input className="input" value={typedGuess} onChange={(e) => setTypedGuess(e.target.value)} placeholder="Type the movie title..." aria-label="Movie title" />
+            <button type="submit" className="btn btn-primary" disabled={submitting}>{submitting ? 'Checking…' : 'Guess'}</button>
+          </form>
+        )
+      )}
       {feedback && <p style={{ color: 'var(--amber)', marginTop: 10 }}>{feedback}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
-          onRestart={() => { setIdx((i) => i + 1); setTries(0); setShowHint(false); setFeedback(''); setFinished(null); }}
+          onRestart={() => { setIdx((i) => i + 1); setTries(0); setTypedGuess(''); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>
   );
 }
 
-const FILM_LINKS = [
-  {
-    start: 'Zindagi Na Milegi Dobara',
-    target: 'Don 2',
-    steps: [
-      { prompt: 'Which actor starred in Zindagi Na Milegi Dobara AND directed Don 2?', options: ['Farhan Akhtar', 'Ranbir Kapoor', 'Saif Ali Khan', 'John Abraham'], correct: 'Farhan Akhtar' },
-      { prompt: 'Who played the lead in Don 2?', options: ['Shah Rukh Khan', 'Aamir Khan', 'Ajay Devgn', 'Akshay Kumar'], correct: 'Shah Rukh Khan' }
-    ]
-  },
-  {
-    start: 'Inception',
-    target: 'Interstellar',
-    steps: [
-      { prompt: 'Who directed both Inception and Interstellar?', options: ['Christopher Nolan', 'Denis Villeneuve', 'David Fincher', 'Ridley Scott'], correct: 'Christopher Nolan' },
-      { prompt: 'Who played Murph’s father in Interstellar?', options: ['Matthew McConaughey', 'Matt Damon', 'Tom Hardy', 'Cillian Murphy'], correct: 'Matthew McConaughey' }
-    ]
-  }
+const FILM_LINK_PAIRS = [
+  { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 2 },
+  { start: { id: 155, title: 'The Dark Knight', year: '2008' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 2 },
+  { start: { id: 24428, title: 'The Avengers', year: '2012' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 }
 ];
 
+const FALLBACK_CAST = {
+  27205: [{ id: 2037, name: 'Cillian Murphy' }, { id: 2524, name: 'Tom Hardy' }, { id: 3895, name: 'Michael Caine' }],
+  157336: [{ id: 10297, name: 'Matthew McConaughey' }, { id: 3895, name: 'Michael Caine' }, { id: 1813, name: 'Anne Hathaway' }],
+  155: [{ id: 3894, name: 'Christian Bale' }, { id: 3895, name: 'Michael Caine' }, { id: 2037, name: 'Cillian Murphy' }],
+  24428: [{ id: 3223, name: 'Robert Downey Jr.' }, { id: 16828, name: 'Chris Evans' }, { id: 1245, name: 'Scarlett Johansson' }],
+  1726: [{ id: 3223, name: 'Robert Downey Jr.' }, { id: 12052, name: 'Gwyneth Paltrow' }]
+};
+
+const FALLBACK_CREDITS = {
+  3895: [{ id: 157336, title: 'Interstellar', year: '2014' }, { id: 27205, title: 'Inception', year: '2010' }, { id: 155, title: 'The Dark Knight', year: '2008' }],
+  2037: [{ id: 27205, title: 'Inception', year: '2010' }, { id: 155, title: 'The Dark Knight', year: '2008' }],
+  3223: [{ id: 1726, title: 'Iron Man', year: '2008' }, { id: 24428, title: 'The Avengers', year: '2012' }]
+};
+
 export function FilmLinkGame() {
-  const [idx, setIdx] = useState(0);
-  const puzzle = FILM_LINKS[idx % FILM_LINKS.length];
-  const [step, setStep] = useState(0);
-  const [score, setScore] = useState(0);
-  const [tmdbQuery, setTmdbQuery] = useState('');
-  const [tmdbResults, setTmdbResults] = useState([]);
-  const [tmdbCredits, setTmdbCredits] = useState(null);
-  const [tmdbNote, setTmdbNote] = useState('');
+  const [pairIdx, setPairIdx] = useState(0);
+  const pair = FILM_LINK_PAIRS[pairIdx % FILM_LINK_PAIRS.length];
+  const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
+  const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
+  const [cast, setCast] = useState([]);
+  const [credits, setCredits] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [note, setNote] = useState('');
   const [finished, setFinished] = useState(null);
 
-  function answer(opt) {
-    const cur = puzzle.steps[step];
-    const ok = opt === cur.correct;
-    const nextScore = ok ? score + 500 : score;
-    setScore(nextScore);
-    if (step + 1 >= puzzle.steps.length) {
-      const won = nextScore >= 500;
-      recordLocalGameResult({ slug: 'film-link', won, score: nextScore });
-      setFinished({ won, score: nextScore });
-    } else {
-      setStep((s) => s + 1);
+  const currentNode = path[path.length - 1];
+  const hops = Math.floor((path.length - 1) / 2);
+
+  useEffect(() => {
+    setPath([{ type: 'movie', ...pair.start }]);
+    setPhase('pick_actor');
+    setCredits([]);
+    setFinished(null);
+    loadMovieCast(pair.start.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pairIdx]);
+
+  async function loadMovieCast(movieId) {
+    setLoading(true);
+    setNote('');
+    try {
+      const data = await apiFetch(`/api/tmdb/search?type=credits&id=${movieId}`);
+      setCast(data.cast || []);
+    } catch {
+      setCast(FALLBACK_CAST[movieId] || []);
+      setNote('Using offline starter cast list.');
+    } finally {
+      setLoading(false);
     }
   }
 
-  async function searchTmdb(e) {
-    e.preventDefault();
-    if (tmdbQuery.trim().length < 2) return;
-    setTmdbCredits(null);
-    setTmdbNote('Searching TMDB...');
+  async function pickActor(actor) {
+    if (finished || loading) return;
+    setPath((prev) => [...prev, { type: 'person', id: actor.id, title: actor.name }]);
+    setPhase('pick_movie');
+    setLoading(true);
+    setNote('');
     try {
-      const data = await apiFetch(`/api/tmdb/search?q=${encodeURIComponent(tmdbQuery)}`);
-      setTmdbResults(data.results || []);
-      setTmdbNote(data.results?.length ? `Found ${data.results.length} movie(s) on TMDB.` : 'No matching movies found.');
-    } catch (err) {
-      setTmdbResults([]);
-      setTmdbNote(err.message);
+      const data = await apiFetch(`/api/tmdb/search?type=person_credits&id=${actor.id}`);
+      setCredits(data.credits || []);
+    } catch {
+      setCredits(FALLBACK_CREDITS[actor.id] || []);
+      setNote('Using offline starter filmography.');
+    } finally {
+      setLoading(false);
     }
   }
 
-  async function loadCredits(movie) {
-    try {
-      const data = await apiFetch(`/api/tmdb/search?type=credits&id=${movie.id}`);
-      setTmdbCredits({ title: movie.title, ...data });
-    } catch (err) {
-      setTmdbNote(err.message);
+  async function pickMovie(movie) {
+    if (finished || loading) return;
+    const nextPath = [...path, { type: 'movie', id: movie.id, title: movie.title }];
+    setPath(nextPath);
+    const nextHops = Math.floor((nextPath.length - 1) / 2);
+    const reachedTarget =
+      movie.id === pair.target.id ||
+      String(movie.title || '').trim().toLowerCase() === pair.target.title.toLowerCase();
+
+    if (reachedTarget) {
+      let score = Math.max(300, 1400 - Math.max(0, nextHops - pair.par) * 200);
+      try {
+        const verified = await apiFetch('/api/film-link/verify', {
+          method: 'POST',
+          body: {
+            path: nextPath.map((n) => ({ type: n.type, id: n.id, name: n.title })),
+            targetMovieId: pair.target.id
+          }
+        });
+        if (verified?.verified) score = verified.score;
+      } catch {
+        // Keep offline score if TMDB unavailable
+      }
+      recordLocalGameResult({ slug: 'film-link', won: true, score });
+      setFinished({ won: true, score, hops: nextHops });
+      return;
     }
+
+    setPhase('pick_actor');
+    loadMovieCast(movie.id);
   }
 
   return (
     <div className="panel game-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 8, flexWrap: 'wrap' }}>
-        <span className="badge">{puzzle.start}</span>
-        <span style={{ color: 'var(--lime)' }}>── HOP {step + 1}/{puzzle.steps.length} ──▶</span>
-        <span className="badge badge-lime">{puzzle.target}</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
+        <span className="badge">Start: {pair.start.title}</span>
+        <span style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.88rem' }}>Hops: {hops} · Par {pair.par}</span>
+        <span className="badge badge-lime">Target: {pair.target.title}</span>
       </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 16, padding: 10, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: '0.82rem' }}>
+        {path.map((node, i) => (
+          <span key={`${node.type}-${node.id}-${i}`} style={{ color: i === path.length - 1 ? 'var(--cyan)' : 'var(--text)' }}>
+            {i > 0 ? ' → ' : ''}{node.title}
+          </span>
+        ))}
+      </div>
+
       {!finished && (
         <>
-          <h3 style={{ marginBottom: 14 }}>{puzzle.steps[step].prompt}</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-            {puzzle.steps[step].options.map((opt) => (
-              <button key={opt} type="button" className="btn btn-secondary" onClick={() => answer(opt)}>
-                {opt}
-              </button>
-            ))}
+          <div className="muted" style={{ fontSize: '0.86rem', marginBottom: 10 }}>
+            {phase === 'pick_actor'
+              ? `Step ${hops + 1}: Pick an actor from "${currentNode.title}"`
+              : `Pick a film starring ${currentNode.title} (goal: ${pair.target.title})`}
           </div>
+          {loading ? (
+            <p className="muted">Loading credits...</p>
+          ) : phase === 'pick_actor' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+              {cast.map((actor) => (
+                <button key={actor.id} type="button" className="btn btn-secondary btn-sm" onClick={() => pickActor(actor)}>
+                  {actor.name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+              {credits.map((m) => (
+                <button key={m.id} type="button" className="panel" onClick={() => pickMovie(m)} style={{ padding: 8, textAlign: 'left', cursor: 'pointer', borderColor: m.id === pair.target.id ? 'var(--lime)' : undefined }}>
+                  {m.posterUrl && <img src={m.posterUrl} alt={m.title} style={{ width: '100%', borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', marginBottom: 6 }} loading="lazy" />}
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{m.title}</div>
+                  <div className="muted" style={{ fontSize: '0.74rem' }}>{m.year || '—'}</div>
+                </button>
+              ))}
+            </div>
+          )}
         </>
       )}
+
+      {note && <p className="muted" style={{ fontSize: '0.8rem', marginTop: 10 }}>{note}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          onRestart={() => { setIdx((i) => i + 1); setStep(0); setScore(0); setFinished(null); }}
+          answer={`Linked in ${finished.hops} ${finished.hops === 1 ? 'hop' : 'hops'}`}
+          onRestart={() => setPairIdx((i) => i + 1)}
         />
-      )}
-      <form onSubmit={searchTmdb} style={{ display: 'flex', gap: 8, marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--border)', flexWrap: 'wrap' }}>
-        <input className="input" value={tmdbQuery} onChange={(e) => setTmdbQuery(e.target.value)} placeholder="Search TMDB films to inspect cast & posters..." aria-label="TMDB film search" style={{ flex: '1 1 220px' }} />
-        <button type="submit" className="btn btn-secondary btn-sm">TMDB Lookup</button>
-      </form>
-      {tmdbNote && <p className="muted" style={{ fontSize: '0.84rem', marginTop: 8 }}>{tmdbNote}</p>}
-      {tmdbResults.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginTop: 12 }}>
-          {tmdbResults.slice(0, 4).map((m) => (
-            <button key={m.id} type="button" onClick={() => loadCredits(m)} className="panel" style={{ padding: 8, textAlign: 'left', cursor: 'pointer' }}>
-              {m.posterUrl && <img src={m.posterUrl} alt={m.title} style={{ width: '100%', borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', marginBottom: 6 }} loading="lazy" />}
-              <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{m.title}</div>
-              <div className="muted" style={{ fontSize: '0.74rem' }}>{m.releaseYear || '—'} · Credits</div>
-            </button>
-          ))}
-        </div>
-      )}
-      {tmdbCredits && (
-        <div className="panel" style={{ marginTop: 12, padding: 12, fontSize: '0.85rem' }}>
-          <strong>{tmdbCredits.title}</strong>
-          {tmdbCredits.directors?.length > 0 && <div className="muted">Director: {tmdbCredits.directors.join(', ')}</div>}
-          {tmdbCredits.cast?.length > 0 && <div className="muted">Cast: {tmdbCredits.cast.map((c) => c.name).join(', ')}</div>}
-        </div>
       )}
       <p className="muted" style={{ fontSize: '0.74rem', marginTop: 12, marginBottom: 0 }}>
         Film metadata &amp; posters powered by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
@@ -292,16 +382,25 @@ export function DialogueGuessGame() {
       return;
     }
 
-    const won = choice === localItem.answer;
-    const score = won ? (clueShown ? 600 : 1000) : 0;
-    recordLocalGameResult({ slug: 'dialogue-guess', won, score });
-    setFinished({ won, score, answer: localItem.answer });
+    const nextTries = tries + 1;
+    setTries(nextTries);
+    if (choice === localItem.answer) {
+      const score = Math.max(300, 1000 - (nextTries - 1) * 250 - (clueShown ? 150 : 0));
+      recordLocalGameResult({ slug: 'dialogue-guess', won: true, score });
+      setFinished({ won: true, score, answer: localItem.answer });
+    } else if (nextTries >= MAX_MOVIE_TRIES) {
+      recordLocalGameResult({ slug: 'dialogue-guess', won: false, score: 0 });
+      setFinished({ won: false, score: 0, answer: localItem.answer });
+    } else {
+      setClueShown(true);
+      setFeedback(`Try again (${MAX_MOVIE_TRIES - nextTries} left).`);
+    }
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
       </div>
       <blockquote style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.5rem', margin: '12px 0 18px', color: 'var(--lime)' }}>
         {quote}
@@ -326,7 +425,7 @@ export function DialogueGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
-          onRestart={() => { setIdx((i) => i + 1); setClueShown(false); setFeedback(''); setFinished(null); }}
+          onRestart={() => { setIdx((i) => i + 1); setTries(0); setClueShown(false); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>
@@ -392,23 +491,32 @@ export function SongGuessGame() {
       return;
     }
 
-    const won = choice === localItem.answer;
-    const score = won ? (extra ? 650 : 1000) : 0;
-    recordLocalGameResult({ slug: 'song-guess', won, score });
-    setFinished({ won, score, answer: localItem.answer });
+    const nextTries = tries + 1;
+    setTries(nextTries);
+    if (choice === localItem.answer) {
+      const score = Math.max(300, 1000 - (nextTries - 1) * 250 - (extra ? 150 : 0));
+      recordLocalGameResult({ slug: 'song-guess', won: true, score });
+      setFinished({ won: true, score, answer: localItem.answer });
+    } else if (nextTries >= MAX_MOVIE_TRIES) {
+      recordLocalGameResult({ slug: 'song-guess', won: false, score: 0 });
+      setFinished({ won: false, score: 0, answer: localItem.answer });
+    } else {
+      setExtra(true);
+      setFeedback(`Try again (${MAX_MOVIE_TRIES - nextTries} left).`);
+    }
   }
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
       </div>
       <p style={{ fontSize: '1.25rem', fontStyle: 'italic', marginBottom: 10 }}>{lines[0]}</p>
       {extra && lines[1] ? (
         <p className="muted" style={{ marginBottom: 16 }}>{lines[1]}</p>
       ) : lines[1] ? (
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => setExtra(true)} style={{ marginBottom: 16 }}>
-          Reveal Era & Mood
+          Reveal Era &amp; Mood
         </button>
       ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
@@ -424,7 +532,7 @@ export function SongGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
-          onRestart={() => { setIdx((i) => i + 1); setExtra(false); setFeedback(''); setFinished(null); }}
+          onRestart={() => { setIdx((i) => i + 1); setTries(0); setExtra(false); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>

@@ -105,6 +105,7 @@ export function ReactionSpeedGame() {
   }
 
   function handleTap() {
+    if (finished) return;
     if (phase === 'idle' || phase === 'early') {
       arm();
       return;
@@ -140,15 +141,18 @@ export function ReactionSpeedGame() {
         ? 'HOLD... WAIT FOR NEON'
         : phase === 'early'
           ? 'TOO EARLY — TAP TO RETRY'
-          : times.length > 0 && !finished
-            ? `${lastMs} ms — TAP FOR ROUND ${times.length + 1}/5`
-            : 'TAP TO START (5 ROUNDS)';
+          : finished
+            ? `5 ROUNDS COMPLETE · AVG ${finished.avg} ms`
+            : times.length > 0
+              ? `${lastMs} ms — TAP FOR ROUND ${times.length + 1}/5`
+              : 'TAP TO START (5 ROUNDS)';
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <button
         type="button"
         onClick={handleTap}
+        disabled={Boolean(finished)}
         style={{
           width: '100%',
           minHeight: 210,
@@ -214,7 +218,7 @@ export function WouldYouRatherGame() {
           style={{ textAlign: 'left', borderColor: picked === 'a' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'a' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.a}</div>
-          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitA}% starter poll split{picked === 'a' ? ' · Your pick' : ''}</div>}
+          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitA}% sample poll split (demo){picked === 'a' ? ' · Your pick' : ''}</div>}
         </button>
         <button
           type="button"
@@ -223,7 +227,7 @@ export function WouldYouRatherGame() {
           style={{ textAlign: 'left', borderColor: picked === 'b' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'b' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.b}</div>
-          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitB}% starter poll split{picked === 'b' ? ' · Your pick' : ''}</div>}
+          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitB}% sample poll split (demo){picked === 'b' ? ' · Your pick' : ''}</div>}
         </button>
       </div>
       {picked && (

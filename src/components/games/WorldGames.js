@@ -1,16 +1,155 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
 
 const FLAGS = [
-  { name: 'India', stripes: ['#FF9933', '#FFFFFF', '#138808'], dir: 'h', options: ['India', 'Ireland', 'Italy', 'Hungary'] },
-  { name: 'France', stripes: ['#0055A4', '#FFFFFF', '#EF4135'], dir: 'v', options: ['France', 'Netherlands', 'Belgium', 'Romania'] },
-  { name: 'Germany', stripes: ['#000000', '#DD0000', '#FFCE00'], dir: 'h', options: ['Germany', 'Belgium', 'Spain', 'Austria'] },
-  { name: 'Ireland', stripes: ['#169B62', '#FFFFFF', '#FF883E'], dir: 'v', options: ['Italy', 'Ireland', 'Nigeria', 'Mexico'] }
+  { code: 'IN', name: 'India', options: ['India', 'Ireland', 'Italy', 'Japan'] },
+  { code: 'JP', name: 'Japan', options: ['Japan', 'South Korea', 'Canada', 'Brazil'] },
+  { code: 'FR', name: 'France', options: ['France', 'Italy', 'Germany', 'United Kingdom'] },
+  { code: 'DE', name: 'Germany', options: ['Germany', 'Brazil', 'Canada', 'Australia'] },
+  { code: 'BR', name: 'Brazil', options: ['Brazil', 'India', 'Australia', 'Italy'] },
+  { code: 'CA', name: 'Canada', options: ['Canada', 'Japan', 'United Kingdom', 'France'] },
+  { code: 'IT', name: 'Italy', options: ['Italy', 'Ireland', 'France', 'India'] },
+  { code: 'IE', name: 'Ireland', options: ['Ireland', 'India', 'Italy', 'Germany'] },
+  { code: 'GB', name: 'United Kingdom', options: ['United Kingdom', 'Australia', 'United States', 'France'] },
+  { code: 'US', name: 'United States', options: ['United States', 'United Kingdom', 'Canada', 'Australia'] },
+  { code: 'KR', name: 'South Korea', options: ['South Korea', 'Japan', 'Canada', 'Brazil'] },
+  { code: 'AU', name: 'Australia', options: ['Australia', 'United Kingdom', 'United States', 'Brazil'] }
 ];
+
+const CODE_BY_ANSWER = Object.fromEntries(FLAGS.map((f) => [f.name.toLowerCase(), f.code]));
+
+function FlagSvg({ code, stripes, dir }) {
+  const c = String(code || '').toUpperCase();
+  if (c === 'IN') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="300" height="66.7" y="0" fill="#FF9933" />
+        <rect width="300" height="66.7" y="66.7" fill="#FFFFFF" />
+        <rect width="300" height="66.7" y="133.3" fill="#138808" />
+        <circle cx="150" cy="100" r="22" fill="none" stroke="#000080" strokeWidth="3.5" />
+        <circle cx="150" cy="100" r="4" fill="#000080" />
+      </svg>
+    );
+  }
+  if (c === 'JP') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="300" height="200" fill="#FFFFFF" />
+        <circle cx="150" cy="100" r="56" fill="#BC002D" />
+      </svg>
+    );
+  }
+  if (c === 'FR') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="100" height="200" x="0" fill="#0055A4" />
+        <rect width="100" height="200" x="100" fill="#FFFFFF" />
+        <rect width="100" height="200" x="200" fill="#EF4135" />
+      </svg>
+    );
+  }
+  if (c === 'DE') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="300" height="66.7" y="0" fill="#000000" />
+        <rect width="300" height="66.7" y="66.7" fill="#DD0000" />
+        <rect width="300" height="66.7" y="133.3" fill="#FFCE00" />
+      </svg>
+    );
+  }
+  if (c === 'IT') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="100" height="200" x="0" fill="#009246" />
+        <rect width="100" height="200" x="100" fill="#FFFFFF" />
+        <rect width="100" height="200" x="200" fill="#CE2B37" />
+      </svg>
+    );
+  }
+  if (c === 'IE') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="100" height="200" x="0" fill="#169B62" />
+        <rect width="100" height="200" x="100" fill="#FFFFFF" />
+        <rect width="100" height="200" x="200" fill="#FF883E" />
+      </svg>
+    );
+  }
+  if (c === 'BR') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="300" height="200" fill="#009C3B" />
+        <polygon points="150,24 274,100 150,176 26,100" fill="#FFDF00" />
+        <circle cx="150" cy="100" r="42" fill="#002776" />
+      </svg>
+    );
+  }
+  if (c === 'CA') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="75" height="200" x="0" fill="#FF0000" />
+        <rect width="150" height="200" x="75" fill="#FFFFFF" />
+        <rect width="75" height="200" x="225" fill="#FF0000" />
+        <polygon points="150,45 162,82 198,74 176,104 195,126 158,124 150,155 142,124 105,126 124,104 102,74 138,82" fill="#FF0000" />
+      </svg>
+    );
+  }
+  if (c === 'GB') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="300" height="200" fill="#012169" />
+        <path d="M0,0 L300,200 M300,0 L0,200" stroke="#FFFFFF" strokeWidth="36" />
+        <path d="M0,0 L300,200 M300,0 L0,200" stroke="#C8102E" strokeWidth="18" />
+        <path d="M150,0 V200 M0,100 H300" stroke="#FFFFFF" strokeWidth="52" />
+        <path d="M150,0 V200 M0,100 H300" stroke="#C8102E" strokeWidth="30" />
+      </svg>
+    );
+  }
+  if (c === 'US') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        {Array.from({ length: 13 }).map((_, i) => (
+          <rect key={i} width="300" height={200 / 13} y={(i * 200) / 13} fill={i % 2 === 0 ? '#B22234' : '#FFFFFF'} />
+        ))}
+        <rect width="125" height={(200 * 7) / 13} fill="#3C3B6E" />
+      </svg>
+    );
+  }
+  if (c === 'KR') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="300" height="200" fill="#FFFFFF" />
+        <circle cx="150" cy="100" r="46" fill="#C60C30" />
+        <path d="M104,100 A46,46 0 0,0 196,100 A23,23 0 0,0 150,100 A23,23 0 0,1 104,100 Z" fill="#003478" />
+      </svg>
+    );
+  }
+  if (c === 'AU') {
+    return (
+      <svg viewBox="0 0 300 200" width="220" height="146" role="img" aria-label="Flag clue">
+        <rect width="300" height="200" fill="#00008B" />
+        <rect width="140" height="90" fill="#012169" />
+        <path d="M0,0 L140,90 M140,0 L0,90" stroke="#FFFFFF" strokeWidth="14" />
+        <path d="M70,0 V90 M0,45 H140" stroke="#FFFFFF" strokeWidth="22" />
+        <path d="M70,0 V90 M0,45 H140" stroke="#C8102E" strokeWidth="12" />
+        <circle cx="225" cy="55" r="9" fill="#FFFFFF" />
+        <circle cx="255" cy="95" r="9" fill="#FFFFFF" />
+        <circle cx="215" cy="145" r="10" fill="#FFFFFF" />
+        <circle cx="70" cy="145" r="14" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+  const s = Array.isArray(stripes) ? stripes : ['#333', '#666', '#999'];
+  return (
+    <div style={{ width: 220, height: 146, display: 'flex', flexDirection: dir === 'h' ? 'column' : 'row' }}>
+      {s.map((col, i) => <div key={i} style={{ flex: 1, background: col }} />)}
+    </div>
+  );
+}
 
 export function FlagGuessGame() {
   const [idx, setIdx] = useState(0);
@@ -23,15 +162,19 @@ export function FlagGuessGame() {
   const [finished, setFinished] = useState(null);
   const localItem = FLAGS[idx % FLAGS.length];
 
-  const isLive = Boolean(liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.stripes));
-  const stripes = isLive ? liveDaily.puzzle.public_payload.stripes : localItem.stripes;
-  const dir = isLive ? (liveDaily.puzzle.public_payload.dir || 'h') : localItem.dir;
+  const isLive = Boolean(liveDaily && idx === 0 && (liveDaily.puzzle?.public_payload?.countryCode || Array.isArray(liveDaily.puzzle?.public_payload?.stripes)));
+  const flagCode = isLive
+    ? (liveDaily.puzzle.public_payload.countryCode || CODE_BY_ANSWER[String(liveDaily.puzzle.public_payload.options?.[0] || '').toLowerCase()])
+    : localItem.code;
+  const stripes = isLive ? liveDaily.puzzle.public_payload.stripes : null;
+  const dir = isLive ? (liveDaily.puzzle.public_payload.dir || 'h') : 'h';
   const options = isLive ? (liveDaily.puzzle.public_payload.options || []) : localItem.options;
 
   useEffect(() => {
     let mounted = true;
     fetchLiveDailyPuzzle('flag-guess').then((res) => {
-      if (!mounted || !Array.isArray(res?.puzzle?.public_payload?.stripes)) return;
+      if (!mounted || !res?.puzzle?.public_payload) return;
+      if (!res.puzzle.public_payload.countryCode && !Array.isArray(res.puzzle.public_payload.stripes)) return;
       setLiveDaily(res);
       if (res.session) {
         setSessionId(res.session.sessionId);
@@ -82,29 +225,14 @@ export function FlagGuessGame() {
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
-        {!isLive && <span className="muted">Streak: <strong style={{ color: 'var(--lime)' }}>{streak}</strong></span>}
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
+        {!isLive && <span className="muted">Streak: {streak}</span>}
       </div>
-      <div
-        style={{
-          width: 240,
-          height: 150,
-          margin: '0 auto 22px',
-          borderRadius: 10,
-          overflow: 'hidden',
-          border: '1px solid var(--border-strong)',
-          display: 'flex',
-          flexDirection: dir === 'h' ? 'column' : 'row'
-        }}
-        role="img"
-        aria-label="Flag clue"
-      >
-        {stripes.map((c, i) => (
-          <div key={i} style={{ flex: 1, background: c }} />
-        ))}
+      <div style={{ width: 220, height: 146, margin: '0 auto 20px', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
+        <FlagSvg code={flagCode} stripes={stripes} dir={dir} />
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
         {options.map((opt) => (
           <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished) || submitting}>
             {opt}
@@ -117,17 +245,37 @@ export function FlagGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
-          onRestart={() => { setIdx((i) => (isLive ? 1 : 0)); setStreak(0); setFeedback(''); setFinished(null); }}
+          onRestart={() => { setIdx((i) => i + 1); setStreak(0); setTries(0); setFeedback(''); setFinished(null); }}
         />
       )}
     </div>
   );
 }
 
+function normalizeCountry(val) {
+  return String(val || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 const COUNTRIES = [
-  { name: 'Japan', clues: ['Region: East Asia', 'Capital: Tokyo', 'Known for Shinkansen bullet trains & Mount Fuji'] },
-  { name: 'Brazil', clues: ['Region: South America', 'Capital: Brasília', 'Home to the largest share of the Amazon rainforest'] },
-  { name: 'India', clues: ['Region: South Asia', 'Capital: New Delhi', 'World’s largest democracy with 28 states'] }
+  { name: 'India', aliases: ['bharat', 'republic of india'], clues: ['Continent: Asia', 'Capital: New Delhi', 'Famous for: The Taj Mahal & Himalayas', 'Currency: Rupee'] },
+  { name: 'Japan', aliases: ['nippon'], clues: ['Continent: Asia', 'Capital: Tokyo', 'Famous for: Mount Fuji & Bullet Trains', 'Currency: Yen'] },
+  { name: 'Brazil', aliases: ['brasil'], clues: ['Continent: South America', 'Capital: Brasília', 'Famous for: Amazon Rainforest & Carnival', 'Currency: Real'] },
+  { name: 'France', aliases: [], clues: ['Continent: Europe', 'Capital: Paris', 'Famous for: Eiffel Tower & Louvre', 'Currency: Euro'] },
+  { name: 'Germany', aliases: ['deutschland'], clues: ['Continent: Europe', 'Capital: Berlin', 'Famous for: Brandenburg Gate & Autobahn', 'Currency: Euro'] },
+  { name: 'Italy', aliases: ['italia'], clues: ['Continent: Europe', 'Capital: Rome', 'Famous for: Colosseum & Venice Canals', 'Currency: Euro'] },
+  { name: 'Canada', aliases: [], clues: ['Continent: North America', 'Capital: Ottawa', 'Famous for: Maple Leaf & Niagara Falls', 'Currency: Canadian Dollar'] },
+  { name: 'Australia', aliases: [], clues: ['Continent: Oceania', 'Capital: Canberra', 'Famous for: Great Barrier Reef & Sydney Opera House', 'Currency: Australian Dollar'] },
+  { name: 'Egypt', aliases: ['misr'], clues: ['Continent: Africa', 'Capital: Cairo', 'Famous for: Great Pyramids of Giza & Nile', 'Currency: Egyptian Pound'] },
+  { name: 'Mexico', aliases: ['méxico'], clues: ['Continent: North America', 'Capital: Mexico City', 'Famous for: Chichen Itza & Mariachi', 'Currency: Peso'] },
+  { name: 'South Korea', aliases: ['korea', 'republic of korea'], clues: ['Continent: Asia', 'Capital: Seoul', 'Famous for: Gyeongbokgung Palace & K-Pop', 'Currency: Won'] },
+  { name: 'United Kingdom', aliases: ['uk', 'britain', 'great britain', 'england'], clues: ['Continent: Europe', 'Capital: London', 'Famous for: Big Ben & Stonehenge', 'Currency: Pound Sterling'] },
+  { name: 'Spain', aliases: ['espana', 'españa'], clues: ['Continent: Europe', 'Capital: Madrid', 'Famous for: Sagrada Família & Flamenco', 'Currency: Euro'] },
+  { name: 'Argentina', aliases: [], clues: ['Continent: South America', 'Capital: Buenos Aires', 'Famous for: Patagonia & Tango', 'Currency: Argentine Peso'] },
+  { name: 'Thailand', aliases: ['siam'], clues: ['Continent: Asia', 'Capital: Bangkok', 'Famous for: Grand Palace & Phuket', 'Currency: Baht'] }
 ];
 
 export function CountryGuessGame() {
@@ -185,7 +333,9 @@ export function CountryGuessGame() {
       return;
     }
 
-    if (g.toLowerCase() === localCountry.name.toLowerCase()) {
+    const norm = normalizeCountry(g);
+    const accepted = [localCountry.name, ...localCountry.aliases].map(normalizeCountry);
+    if (accepted.includes(norm)) {
       const score = Math.max(300, 1200 - (revealed - 1) * 300);
       recordLocalGameResult({ slug: 'country-guess', won: true, score });
       setFinished({ won: true, score, answer: localCountry.name });
@@ -201,7 +351,7 @@ export function CountryGuessGame() {
   return (
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
         {clues.slice(0, revealed).map((c, i) => (
@@ -212,7 +362,17 @@ export function CountryGuessGame() {
       </div>
       {!finished && (
         <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
-          <input className="input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Type country name..." />
+          <input
+            className="input"
+            list="country-suggestions"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="Type country name..."
+            aria-label="Country name"
+          />
+          <datalist id="country-suggestions">
+            {COUNTRIES.map((c) => <option key={c.name} value={c.name} />)}
+          </datalist>
           <button type="submit" className="btn btn-primary" disabled={submitting}>{submitting ? 'Checking…' : 'Guess'}</button>
         </form>
       )}
@@ -230,52 +390,79 @@ export function CountryGuessGame() {
 }
 
 const STATS = [
-  { label: 'India Population', value: 1428, unit: 'M' },
-  { label: 'Japan Population', value: 123, unit: 'M' },
-  { label: 'Brazil Population', value: 216, unit: 'M' },
-  { label: 'United States Population', value: 335, unit: 'M' },
-  { label: 'Australia Population', value: 27, unit: 'M' },
-  { label: 'Indonesia Population', value: 277, unit: 'M' }
+  { category: 'Population', label: 'India Population', value: 1428, unit: 'M' },
+  { category: 'Population', label: 'China Population', value: 1410, unit: 'M' },
+  { category: 'Population', label: 'United States Population', value: 335, unit: 'M' },
+  { category: 'Population', label: 'Indonesia Population', value: 277, unit: 'M' },
+  { category: 'Population', label: 'Brazil Population', value: 216, unit: 'M' },
+  { category: 'Population', label: 'Japan Population', value: 123, unit: 'M' },
+  { category: 'Population', label: 'Germany Population', value: 84, unit: 'M' },
+  { category: 'Population', label: 'Australia Population', value: 27, unit: 'M' },
+  { category: 'Box Office', label: 'Avatar (2009) Box Office', value: 2923, unit: 'M USD' },
+  { category: 'Box Office', label: 'Avengers: Endgame Box Office', value: 2799, unit: 'M USD' },
+  { category: 'Box Office', label: 'Titanic (1997) Box Office', value: 2264, unit: 'M USD' },
+  { category: 'Box Office', label: 'Dangal Worldwide Gross', value: 311, unit: 'M USD' },
+  { category: 'Box Office', label: 'RRR Worldwide Gross', value: 160, unit: 'M USD' },
+  { category: 'Land Area', label: 'Russia Land Area', value: 17.1, unit: 'M km²' },
+  { category: 'Land Area', label: 'Canada Land Area', value: 9.98, unit: 'M km²' },
+  { category: 'Land Area', label: 'India Land Area', value: 3.29, unit: 'M km²' },
+  { category: 'Land Area', label: 'Japan Land Area', value: 0.38, unit: 'M km²' },
+  { category: 'Followers', label: 'Cristiano Ronaldo IG Followers', value: 640, unit: 'M' },
+  { category: 'Followers', label: 'Lionel Messi IG Followers', value: 504, unit: 'M' },
+  { category: 'Followers', label: 'Virat Kohli IG Followers', value: 270, unit: 'M' }
 ];
 
+function pickRandomIndex(excludeIdx, categoryFilter) {
+  const candidates = STATS.map((s, i) => ({ s, i })).filter(({ s, i }) => i !== excludeIdx && (!categoryFilter || s.category === categoryFilter));
+  const pool = candidates.length > 0 ? candidates : STATS.map((s, i) => ({ s, i })).filter(({ i }) => i !== excludeIdx);
+  return pool[Math.floor(Math.random() * pool.length)].i;
+}
+
 export function HigherOrLowerGame() {
-  const [idx, setIdx] = useState(0);
+  const [pair, setPair] = useState([0, 1]);
   const [streak, setStreak] = useState(0);
   const [finished, setFinished] = useState(null);
 
-  const a = STATS[idx % STATS.length];
-  const b = STATS[(idx + 1) % STATS.length];
+  const a = STATS[pair[0]];
+  const b = STATS[pair[1]];
 
   function call(choice) {
+    // Ties count as correct for both Higher and Lower
     const ok = (choice === 'higher' && b.value >= a.value) || (choice === 'lower' && b.value <= a.value);
     if (ok) {
       const nextStreak = streak + 1;
       setStreak(nextStreak);
-      setIdx((i) => i + 1);
+      const nextIdx = pickRandomIndex(pair[1], b.category);
+      setPair([pair[1], nextIdx]);
     } else {
       const score = streak * 250;
       recordLocalGameResult({ slug: 'higher-or-lower', won: streak > 0, score });
-      setFinished({ won: streak > 0, score, revealed: `${b.label}: ${b.value}${b.unit}` });
+      setFinished({ won: streak > 0, score, revealed: `${b.label}: ${b.value} ${b.unit}` });
     }
   }
 
+  const nextCategory = useMemo(() => b.category, [b.category]);
+
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <div className="muted" style={{ marginBottom: 14 }}>Streak: <strong style={{ color: 'var(--lime)' }}>{streak}</strong></div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 18 }}>
-        <div className="stat-box">
-          <div className="stat-label">{a.label}</div>
-          <div className="stat-value">{a.value}{a.unit}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+        <span className="badge badge-lime">Category: {nextCategory}</span>
+        <span className="muted">Streak: <strong style={{ color: 'var(--lime)' }}>{streak}</strong> · Ties count as correct</span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 18 }}>
+        <div className="panel" style={{ background: 'var(--bg)' }}>
+          <div className="muted" style={{ fontSize: '0.84rem' }}>{a.label}</div>
+          <div className="stat-value" style={{ marginTop: 6 }}>{a.value} {a.unit}</div>
         </div>
-        <div className="stat-box">
-          <div className="stat-label">{b.label}</div>
-          <div className="stat-value">{finished ? `${b.value}${b.unit}` : '???'}</div>
+        <div className="panel" style={{ background: 'var(--bg)' }}>
+          <div className="muted" style={{ fontSize: '0.84rem' }}>{b.label}</div>
+          <div className="stat-value" style={{ marginTop: 6, color: 'var(--text)' }}>???</div>
         </div>
       </div>
       {!finished && (
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-          <button type="button" className="btn btn-primary" onClick={() => call('higher')}>Higher ▲</button>
-          <button type="button" className="btn btn-secondary" onClick={() => call('lower')}>Lower ▼</button>
+          <button type="button" className="btn btn-primary" onClick={() => call('higher')}>Higher ↑</button>
+          <button type="button" className="btn btn-secondary" onClick={() => call('lower')}>Lower ↓</button>
         </div>
       )}
       {finished && (
@@ -283,7 +470,13 @@ export function HigherOrLowerGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.revealed}
-          onRestart={() => { setIdx(0); setStreak(0); setFinished(null); }}
+          onRestart={() => {
+            const first = Math.floor(Math.random() * STATS.length);
+            const second = pickRandomIndex(first, STATS[first].category);
+            setPair([first, second]);
+            setStreak(0);
+            setFinished(null);
+          }}
         />
       )}
     </div>

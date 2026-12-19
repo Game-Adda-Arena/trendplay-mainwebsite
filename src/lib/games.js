@@ -119,7 +119,7 @@ export const GAMES = [
     accent: '#F97316',
     hasDaily: true,
     multiplayer: true,
-    maxAttempts: 4,
+    maxAttempts: 3,
     description: 'Read emoji storyboards and identify blockbuster Indian and world films.',
     instructions: [
       'Study the emoji clue sequence.',
@@ -153,7 +153,7 @@ export const GAMES = [
     accent: '#E879F9',
     hasDaily: true,
     multiplayer: false,
-    maxAttempts: 4,
+    maxAttempts: 3,
     description: 'Test your movie recall with iconic lines and escalating clues.',
     instructions: [
       'Read the featured dialogue.',
@@ -170,7 +170,7 @@ export const GAMES = [
     accent: '#38BDF8',
     hasDaily: true,
     multiplayer: false,
-    maxAttempts: 4,
+    maxAttempts: 3,
     description: 'Identify hit soundtracks from short lyric fragments and mood hints.',
     instructions: [
       'Read the opening lyric cue.',

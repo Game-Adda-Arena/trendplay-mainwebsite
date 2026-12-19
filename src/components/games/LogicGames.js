@@ -79,10 +79,10 @@ export function LockCodeGame() {
       if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
       if (e.key === 'Backspace') {
         setInput((prev) => prev.slice(0, -1));
-      } else if (/^[0-9]$/.test(e.key)) {
+      } else if (/^[0-9+\-*=]$/.test(e.key)) {
         e.preventDefault();
-        setInput((prev) => (prev.length < 4 ? prev + e.key : prev));
-      } else if (e.key === 'Enter' && input.length === 4 && !submitting) {
+        setInput((prev) => (prev.length < 8 ? prev + e.key : prev));
+      } else if (e.key === 'Enter' && input.length === 8 && !submitting) {
         e.preventDefault();
         submit(e);
       }
@@ -522,10 +522,10 @@ export function NumberWordleGame() {
       if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
       if (e.key === 'Backspace') {
         setInput((prev) => prev.slice(0, -1));
-      } else if (/^[0-9]$/.test(e.key)) {
+      } else if (/^[0-9+\-*=]$/.test(e.key)) {
         e.preventDefault();
-        setInput((prev) => (prev.length < 4 ? prev + e.key : prev));
-      } else if (e.key === 'Enter' && input.length === 4 && !submitting) {
+        setInput((prev) => (prev.length < 8 ? prev + e.key : prev));
+      } else if (e.key === 'Enter' && input.length === 8 && !submitting) {
         e.preventDefault();
         submit(e);
       }
@@ -587,21 +587,44 @@ export function NumberWordleGame() {
     }
   }
 
+  const keyColors = useMemo(() => {
+    const rank = { absent: 1, present: 2, correct: 3 };
+    const map = {};
+    for (const g of guesses) {
+      for (let i = 0; i < g.eq.length; i++) {
+        const ch = g.eq[i];
+        const m = g.marks[i];
+        if (!map[ch] || rank[m] > rank[map[ch]]) map[ch] = m;
+      }
+    }
+    return map;
+  }, [guesses]);
+
   return (
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {liveDaily && idx === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+          {liveDaily && idx === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}
         </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
         {Array.from({ length: 6 }).map((_, r) => {
           const entry = guesses[r];
+          const isCurrent = !finished && r === guesses.length;
           return (
-            <div key={r} className="tile-row">
+            <div key={r} className="tile-row" style={{ gap: 'min(6px, 1.2vw)' }}>
               {Array.from({ length: 8 }).map((__, c) => (
-                <div key={c} className={`tile ${entry ? `tile-${entry.marks[c]}` : ''}`} style={{ width: 38, height: 44, fontSize: '1.05rem' }}>
-                  {entry ? entry.eq[c] : ''}
+                <div
+                  key={c}
+                  className={`tile ${entry ? `tile-${entry.marks[c]}` : ''}`}
+                  style={{
+                    width: 'clamp(30px, 9.2vw, 42px)',
+                    height: 'clamp(36px, 10.5vw, 46px)',
+                    fontSize: 'clamp(0.9rem, 3.2vw, 1.08rem)',
+                    borderColor: isCurrent && input[c] ? 'var(--cyan)' : undefined
+                  }}
+                >
+                  {entry ? entry.eq[c] : isCurrent ? (input[c] || '') : ''}
                 </div>
               ))}
             </div>
@@ -609,12 +632,32 @@ export function NumberWordleGame() {
         })}
       </div>
       {!finished && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
-          <input className="input" maxLength={8} value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. 10+22=32" aria-label="8 character equation" />
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? 'Checking…' : 'Check'}
-          </button>
-        </form>
+        <div className="qwerty-board" style={{ maxWidth: 420 }}>
+          {[['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'], ['+', '-', '*', '=', '⌫', 'ENTER']].map((row, ri) => (
+            <div key={ri} className="qwerty-row" style={{ gap: 5 }}>
+              {row.map((key) => {
+                const state = keyColors[key];
+                const isAction = key === 'ENTER' || key === '⌫';
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`qwerty-key ${isAction ? 'qwerty-key-wide' : ''} ${state ? `qwerty-key-${state}` : ''} ${key === 'ENTER' ? 'btn-primary' : ''}`}
+                    style={{ maxWidth: isAction ? 76 : 40 }}
+                    disabled={key === 'ENTER' && (submitting || input.length !== 8)}
+                    onClick={() => {
+                      if (key === '⌫') setInput((prev) => prev.slice(0, -1));
+                      else if (key === 'ENTER') submit();
+                      else setInput((prev) => (prev.length < 8 ? prev + key : prev));
+                    }}
+                  >
+                    {key === 'ENTER' && submitting ? '…' : key}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       )}
       {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
       {finished && (

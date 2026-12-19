@@ -450,9 +450,10 @@ export function ConnectionsGame() {
 }
 
 const LADDERS = [
-  { start: 'COLD', target: 'WARM', par: 4, hint: 'Try changing one letter at a time (e.g., CORD → CARD → WARD → WARM).' },
-  { start: 'HEAD', target: 'TAIL', par: 5, hint: 'Example path: HEAL → TEAL → TELL → TALL → TAIL.' },
-  { start: 'GAME', target: 'PLAY', par: 6, hint: 'Bridge G-A-M-E into P-L-A-Y one letter per step.' }
+  { start: 'COLD', target: 'WARM', par: 4, hint: 'First step: change one letter to make a rope or string.' },
+  { start: 'HEAD', target: 'TAIL', par: 5, hint: 'First step: change one letter to get a word meaning to mend.' },
+  { start: 'DARK', target: 'DAWN', par: 2, hint: 'First step: swap one letter near the end for a mild expletive.' },
+  { start: 'LOVE', target: 'HATE', par: 4, hint: 'First step: change one letter to make a small coastal bay.' }
 ];
 
 function diffCount(a, b) {
