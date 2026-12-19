@@ -31,9 +31,9 @@ export default function SiteFooter() {
               <Link href="/games/shabd-guess">Shabd Guess</Link>
               <Link href="/games/lock-code">Lock Code</Link>
               <Link href="/games/film-link">Film Link</Link>
+              <Link href="/games/word-ladder">Word Ladder</Link>
+              <Link href="/games/word-blanks">Word Blanks</Link>
               <Link href="/games/emoji-film">Emoji Film</Link>
-              <Link href="/games/higher-or-lower">Higher or Lower</Link>
-              <Link href="/games/sudoku-mini">Sudoku Mini</Link>
             </div>
           </div>
 
@@ -42,7 +42,7 @@ export default function SiteFooter() {
               Arena &amp; Modes
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: '0.88rem' }}>
-              <Link href="/games">All 16 Games</Link>
+              <Link href="/games">All 17 Games</Link>
               <Link href="/#daily-missions">Daily Challenges</Link>
               <Link href="/multiplayer">Play with Friends &amp; Live PvP</Link>
               <Link href="/leaderboards">Global Leaderboards</Link>
@@ -59,8 +59,7 @@ export default function SiteFooter() {
               <Link href="/about">About TRENDPLAY</Link>
               <Link href="/contact">Contact Support</Link>
               <Link href="/privacy">Privacy Policy</Link>
-              <Link href="/terms">Terms &amp; Conditions</Link>
-              <a href="/sitemap.xml">Sitemap</a>
+              <Link href="/terms">Terms of Use</Link>
             </div>
           </div>
         </div>
