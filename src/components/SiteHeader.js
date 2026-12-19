@@ -10,8 +10,9 @@ import { readLocalProgress } from '@/lib/storage';
 export default function SiteHeader() {
   const pathname = usePathname();
   const [streak, setStreak] = useState(0);
-  const [playerName, setPlayerName] = useState('Guest Player');
+  const [playerLabel, setPlayerLabel] = useState('Log in');
   const [playerAvatar, setPlayerAvatar] = useState('🎮');
+  const [hasProfile, setHasProfile] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -19,11 +20,22 @@ export default function SiteHeader() {
   const wrapRef = useRef(null);
 
   useEffect(() => {
-    const p = readLocalProgress();
-    const maxStreak = Object.values(p.byGame || {}).reduce((m, g) => Math.max(m, g.streak || 0), 0);
-    setStreak(maxStreak);
-    setPlayerName(p.username ? `@${p.username}` : (p.displayName || 'Guest Player'));
-    if (p.avatar) setPlayerAvatar(p.avatar);
+    const sync = () => {
+      const p = readLocalProgress();
+      const maxStreak = Object.values(p.byGame || {}).reduce((m, g) => Math.max(m, g.streak || 0), 0);
+      setStreak(maxStreak);
+      if (p.username || p.onboarded) {
+        setHasProfile(true);
+        setPlayerLabel(p.username ? `@${p.username}` : p.displayName);
+      } else {
+        setHasProfile(false);
+        setPlayerLabel('Log in');
+      }
+      if (p.avatar) setPlayerAvatar(p.avatar);
+    };
+    sync();
+    window.addEventListener('trendplay:profile-updated', sync);
+    return () => window.removeEventListener('trendplay:profile-updated', sync);
   }, [pathname]);
 
   useEffect(() => {
@@ -38,7 +50,7 @@ export default function SiteHeader() {
   }, []);
 
   const searchMatches = query.trim()
-    ? GAMES.filter((g) => g.title.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6)
+    ? GAMES.filter((g) => g.title.toLowerCase().includes(query.trim().toLowerCase()) || g.categoryLabel.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6)
     : GAMES.slice(0, 6);
 
   return (
@@ -63,10 +75,6 @@ export default function SiteHeader() {
         </Link>
 
         <nav className={`nav-links${mobileMenu ? ' nav-open' : ''}`} aria-label="Primary">
-          <Link href="/" className={`nav-link${pathname === '/' ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
-            Home
-          </Link>
-
           <div className="nav-dropdown-wrap">
             <button
               type="button"
@@ -90,9 +98,6 @@ export default function SiteHeader() {
             )}
           </div>
 
-          <Link href="/#daily-missions" className="nav-link" onClick={() => setMobileMenu(false)}>
-            Daily Challenge
-          </Link>
           <Link href="/multiplayer" className={`nav-link${pathname.startsWith('/multiplayer') ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
             Multiplayer
           </Link>
@@ -104,48 +109,49 @@ export default function SiteHeader() {
           </Link>
         </nav>
 
-        <div className="header-actions">
-          <div className="nav-dropdown-wrap">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Search games"
-              onClick={() => { setSearchOpen((o) => !o); setGamesOpen(false); }}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="20" y1="20" x2="16.2" y2="16.2" />
-              </svg>
-            </button>
-            {searchOpen && (
-              <div className="nav-dropdown search-dropdown">
-                <input
-                  className="input"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search 16 games..."
-                  aria-label="Search games"
-                  autoFocus
-                  style={{ minHeight: 40, marginBottom: 8 }}
-                />
-                {searchMatches.map((g) => (
-                  <Link key={g.slug} href={`/games/${g.slug}`} className="dropdown-item" onClick={() => setSearchOpen(false)}>
-                    <span>{g.title}</span>
-                    <span className="muted" style={{ fontSize: '0.75rem' }}>{g.categoryLabel}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
+        {/* CrazyGames-style Centered Pill Search */}
+        <div className="header-search-wrap nav-dropdown-wrap">
+          <div className="header-search-box">
+            <input
+              className="header-search-input"
+              value={query}
+              onFocus={() => { setSearchOpen(true); setGamesOpen(false); }}
+              onChange={(e) => { setQuery(e.target.value); setSearchOpen(true); }}
+              placeholder="Search games and categories..."
+              aria-label="Search games and categories"
+            />
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--muted)', flexShrink: 0 }}>
+              <circle cx="11" cy="11" r="7" />
+              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+            </svg>
           </div>
+          {searchOpen && (
+            <div className="nav-dropdown search-dropdown" style={{ width: '100%', minWidth: 260 }}>
+              {searchMatches.map((g) => (
+                <Link key={g.slug} href={`/games/${g.slug}`} className="dropdown-item" onClick={() => { setSearchOpen(false); setQuery(''); }}>
+                  <span>{g.title}</span>
+                  <span className="muted" style={{ fontSize: '0.74rem' }}>{g.categoryLabel}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
 
-          <Link href="/profile" className="streak-pill" title="Set Guest Username, Google Login & View Stats">
-            <span>{playerAvatar} {playerName}</span>
-          </Link>
-          <Link href="/profile" className="streak-pill" data-streak={streak} title="View your stats and streaks">
+        <div className="header-actions">
+          <Link href="/profile" className="streak-pill" data-streak={streak} title="Your Daily Streak">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">
               <path d="M13.5 2s.5 3.5-2 6c-1.5 1.5-1.5 3-1.5 3s-2-1.5-2-4C5 9.5 4 13 4 15a8 8 0 0 0 16 0c0-5-3.5-9-6.5-13z" />
             </svg>
-            <span>{streak} DAY STREAK</span>
+            <span>{streak}</span>
+          </Link>
+
+          <Link
+            href="/profile"
+            className={hasProfile ? 'streak-pill' : 'btn btn-primary btn-sm'}
+            style={{ minHeight: 38, padding: '0 14px', borderRadius: 999, fontSize: '0.82rem' }}
+            title="Profile & Sign In"
+          >
+            {hasProfile ? `${playerAvatar} ${playerLabel}` : 'Log in'}
           </Link>
         </div>
       </div>

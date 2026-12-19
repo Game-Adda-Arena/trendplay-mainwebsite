@@ -1,6 +1,7 @@
 import { Space_Grotesk, Inter } from 'next/font/google';
 import './globals.css';
 import SiteHeader from '@/components/SiteHeader';
+import SidebarNav from '@/components/SidebarNav';
 import SiteFooter from '@/components/SiteFooter';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
@@ -111,8 +112,13 @@ export default function RootLayout({ children }) {
       <body>
         <ServiceWorkerRegister />
         <SiteHeader />
-        <main>{children}</main>
-        <SiteFooter />
+        <div className="tp-app-frame">
+          <SidebarNav />
+          <div className="tp-main-col">
+            <main>{children}</main>
+            <SiteFooter />
+          </div>
+        </div>
         <MobileBottomNav />
       </body>
     </html>

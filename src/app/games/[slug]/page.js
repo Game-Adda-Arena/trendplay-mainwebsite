@@ -95,7 +95,6 @@ export default async function GameDetailPage({ params }) {
             <Link href="/games" className="muted" style={{ fontSize: '0.88rem' }}>← Back to All Games</Link>
             <div className="game-badges" style={{ marginTop: 12 }}>
               <span className="badge" style={{ borderColor: game.accent, color: game.accent }}>{game.categoryLabel}</span>
-              {game.hasDaily && <span className="badge badge-lime">Daily Challenge</span>}
               {game.multiplayer && <span className="badge">Multiplayer</span>}
             </div>
             <h1 style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.8rem)', marginTop: 4 }}>{game.title}</h1>

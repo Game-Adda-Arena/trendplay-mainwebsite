@@ -49,13 +49,13 @@ export default function LeaderboardsPage() {
                 <option key={g.slug} value={g.slug}>{g.title}</option>
               ))}
             </select>
-            <button type="button" className={`pill${scope === 'daily' ? ' active' : ''}`} onClick={() => setScope('daily')}>Daily (IST)</button>
+            <button type="button" className={`pill${scope === 'daily' ? ' active' : ''}`} onClick={() => setScope('daily')}>Daily</button>
             <button type="button" className={`pill${scope === 'all' ? ' active' : ''}`} onClick={() => setScope('all')}>All-Time</button>
           </div>
         </div>
 
         <div className="panel table-wrap">
-          {status === 'loading' && <p className="muted">Fetching verified rankings from backend...</p>}
+          {status === 'loading' && <p className="muted">Fetching records from server...</p>}
           {status === 'error' && (
             <p className="muted">
               Live backend rankings unavailable right now ({error}). Connect <code>NEXT_PUBLIC_API_URL</code> and Supabase credentials to display global rankings.

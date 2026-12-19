@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import {
   PRESET_AVATARS,
+  clearLocalProgress,
   generateRandomGuestUsername,
   readLocalProgress,
   updateLocalProfileDetails
@@ -185,10 +186,20 @@ export default function ProfilePage() {
 
   async function handleSignOut() {
     const sb = getBrowserSupabase();
-    if (!sb) return;
-    await sb.auth.signOut();
+    if (sb) {
+      await sb.auth.signOut();
+    }
+    const fresh = clearLocalProgress();
     setAuthUser(null);
-    setNotice('Signed out. Local progress remains in this browser.');
+    setCloudProfile(null);
+    setCloudStats([]);
+    setProgress(fresh);
+    setNameInput('Guest Player');
+    setUsernameInput('');
+    setAgeInput('');
+    setGenderInput('');
+    setAvatarInput('🎮');
+    setNotice('Signed out cleanly.');
   }
 
   const winRate = progress?.totalGames

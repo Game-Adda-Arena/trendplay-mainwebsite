@@ -48,6 +48,21 @@ export function LockCodeGame() {
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
 
+  const digitColors = useMemo(() => {
+    const rank = { absent: 1, present: 2, correct: 3 };
+    const map = {};
+    for (const g of guesses) {
+      const code = String(g.code || '');
+      const marks = g.marks || [];
+      for (let i = 0; i < code.length; i++) {
+        const d = code[i];
+        const m = marks[i];
+        if (!map[d] || rank[m] > rank[map[d]]) map[d] = m;
+      }
+    }
+    return map;
+  }, [guesses]);
+
   useEffect(() => {
     let mounted = true;
     fetchLiveDailyPuzzle('lock-code').then((res) => {
@@ -216,22 +231,32 @@ export function LockCodeGame() {
         <div className="qwerty-board" style={{ maxWidth: 320 }}>
           {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['⌫', '0', 'ENTER']].map((row, ri) => (
             <div key={ri} className="qwerty-row" style={{ gap: 8 }}>
-              {row.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`qwerty-key ${key === 'ENTER' ? 'btn-primary' : ''}`}
-                  style={{ maxWidth: 'none', minHeight: 46, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
-                  disabled={key === 'ENTER' && (submitting || input.length !== 4)}
-                  onClick={() => {
-                    if (key === '⌫') setInput((prev) => prev.slice(0, -1));
-                    else if (key === 'ENTER') submit();
-                    else setInput((prev) => (prev.length < 4 ? prev + key : prev));
-                  }}
-                >
-                  {key === 'ENTER' && submitting ? '…' : key}
-                </button>
-              ))}
+              {row.map((key) => {
+                const state = digitColors[key];
+                const isAbsent = state === 'absent';
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`qwerty-key ${state ? `qwerty-key-${state}` : ''} ${key === 'ENTER' ? 'btn-primary' : ''}`}
+                    style={{
+                      maxWidth: 'none',
+                      minHeight: 46,
+                      fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem',
+                      ...(isAbsent ? { opacity: 0.14, color: 'transparent', cursor: 'default' } : {})
+                    }}
+                    disabled={isAbsent || (key === 'ENTER' && (submitting || input.length !== 4))}
+                    onClick={() => {
+                      if (isAbsent) return;
+                      if (key === '⌫') setInput((prev) => prev.slice(0, -1));
+                      else if (key === 'ENTER') submit();
+                      else setInput((prev) => (prev.length < 4 ? prev + key : prev));
+                    }}
+                  >
+                    {isAbsent ? '·' : key === 'ENTER' && submitting ? '…' : key}
+                  </button>
+                );
+              })}
             </div>
           ))}
         </div>

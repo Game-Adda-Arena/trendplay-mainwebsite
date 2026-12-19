@@ -10,8 +10,6 @@ const VsComputerArena = dynamic(() => import('./VsComputerArena'), {
 });
 
 const VS_COMPUTER_SLUGS = new Set([
-  'shabd-guess',
-  'lock-code',
   'emoji-film',
   'flag-guess',
   'reaction-speed'

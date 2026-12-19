@@ -219,14 +219,17 @@ export function ShabdGuessGame() {
               )}
               {row.split('').map((ch) => {
                 const state = keyColors[ch];
+                const isAbsent = state === 'absent';
                 return (
                   <button
                     key={ch}
                     type="button"
+                    disabled={isAbsent}
                     className={`qwerty-key ${state ? `qwerty-key-${state}` : ''}`}
-                    onClick={() => setInput((prev) => (prev.length < 5 ? prev + ch : prev))}
+                    style={isAbsent ? { opacity: 0.14, color: 'transparent', cursor: 'default' } : undefined}
+                    onClick={() => !isAbsent && setInput((prev) => (prev.length < 5 ? prev + ch : prev))}
                   >
-                    {ch}
+                    {isAbsent ? '·' : ch}
                   </button>
                 );
               })}

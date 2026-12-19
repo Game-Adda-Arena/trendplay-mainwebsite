@@ -21,7 +21,7 @@ const MATCHING_ARTWORK = new Set([
   'would-you-rather'
 ]);
 
-const VS_COMPUTER_SLUGS = new Set(['shabd-guess', 'lock-code', 'emoji-film', 'flag-guess', 'reaction-speed']);
+const VS_COMPUTER_SLUGS = new Set(['emoji-film', 'flag-guess', 'reaction-speed']);
 
 export default function GameCard({ game }) {
   const hasArt = MATCHING_ARTWORK.has(game.slug);

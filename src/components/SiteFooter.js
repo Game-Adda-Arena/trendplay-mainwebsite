@@ -19,7 +19,7 @@ export default function SiteFooter() {
               <BrandMark size={38} showWordmark />
             </Link>
             <p className="muted" style={{ fontSize: '0.85rem', lineHeight: 1.6, margin: '6px 0 0' }}>
-              THINK FAST. PLAY SMART. OWN THE GAME. 16 free browser mini-games &amp; daily challenges resetting at 00:00 IST.
+              THINK FAST. PLAY SMART. OWN THE GAME.
             </p>
           </div>
 

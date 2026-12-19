@@ -153,10 +153,31 @@ export function EmojiFilmGame() {
   );
 }
 
-const FILM_LINK_PAIRS = [
-  { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 2 },
-  { start: { id: 155, title: 'The Dark Knight', year: '2008' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 2 },
-  { start: { id: 24428, title: 'The Avengers', year: '2012' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 }
+const FILM_LINK_BANK = {
+  bollywood: [
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 70941, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
+    { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 }
+  ],
+  regional: [
+    { start: { id: 256040, title: 'Baahubali: The Beginning', year: '2015' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
+    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 3 }
+  ],
+  hollywood: [
+    { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 2 },
+    { start: { id: 155, title: 'The Dark Knight', year: '2008' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 2 },
+    { start: { id: 24428, title: 'The Avengers', year: '2012' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 }
+  ],
+  mix: [
+    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 24428, title: 'The Avengers', year: '2012' }, par: 3 },
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 3 }
+  ]
+};
+
+const FILM_INDUSTRIES = [
+  { id: 'bollywood', label: 'Bollywood' },
+  { id: 'regional', label: 'Regional' },
+  { id: 'hollywood', label: 'Hollywood' },
+  { id: 'mix', label: 'Mix' }
 ];
 
 const FALLBACK_CAST = {
@@ -164,21 +185,27 @@ const FALLBACK_CAST = {
   157336: [{ id: 10297, name: 'Matthew McConaughey' }, { id: 3895, name: 'Michael Caine' }, { id: 1813, name: 'Anne Hathaway' }],
   155: [{ id: 3894, name: 'Christian Bale' }, { id: 3895, name: 'Michael Caine' }, { id: 2037, name: 'Cillian Murphy' }],
   24428: [{ id: 3223, name: 'Robert Downey Jr.' }, { id: 16828, name: 'Chris Evans' }, { id: 1245, name: 'Scarlett Johansson' }],
-  1726: [{ id: 3223, name: 'Robert Downey Jr.' }, { id: 12052, name: 'Gwyneth Paltrow' }]
+  1726: [{ id: 3223, name: 'Robert Downey Jr.' }, { id: 12052, name: 'Gwyneth Paltrow' }],
+  20453: [{ id: 52763, name: 'Aamir Khan' }, { id: 35742, name: 'R. Madhavan' }, { id: 35744, name: 'Sharman Joshi' }]
 };
 
 const FALLBACK_CREDITS = {
-  3895: [{ id: 157336, title: 'Interstellar', year: '2014' }, { id: 27205, title: 'Inception', year: '2010' }, { id: 155, title: 'The Dark Knight', year: '2008' }],
-  2037: [{ id: 27205, title: 'Inception', year: '2010' }, { id: 155, title: 'The Dark Knight', year: '2008' }],
-  3223: [{ id: 1726, title: 'Iron Man', year: '2008' }, { id: 24428, title: 'The Avengers', year: '2012' }]
+  3895: [{ id: 157336, title: 'Interstellar', year: '2014', role: 'Actor' }, { id: 27205, title: 'Inception', year: '2010', role: 'Actor' }],
+  2037: [{ id: 27205, title: 'Inception', year: '2010', role: 'Actor' }, { id: 155, title: 'The Dark Knight', year: '2008', role: 'Actor' }],
+  3223: [{ id: 1726, title: 'Iron Man', year: '2008', role: 'Actor' }, { id: 24428, title: 'The Avengers', year: '2012', role: 'Actor' }],
+  52763: [{ id: 19666, title: 'Lagaan', year: '2001', role: 'Actor' }, { id: 20453, title: '3 Idiots', year: '2009', role: 'Actor' }]
 };
 
 export function FilmLinkGame() {
+  const [industry, setIndustry] = useState('bollywood');
   const [pairIdx, setPairIdx] = useState(0);
-  const pair = FILM_LINK_PAIRS[pairIdx % FILM_LINK_PAIRS.length];
+  const pool = FILM_LINK_BANK[industry] || FILM_LINK_BANK.bollywood;
+  const pair = pool[pairIdx % pool.length];
   const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
   const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
   const [cast, setCast] = useState([]);
+  const [directors, setDirectors] = useState([]);
+  const [currentMovieInfo, setCurrentMovieInfo] = useState(null);
   const [credits, setCredits] = useState([]);
   const [startInfo, setStartInfo] = useState(null);
   const [targetInfo, setTargetInfo] = useState(null);
@@ -196,12 +223,13 @@ export function FilmLinkGame() {
     setFinished(null);
     setStartInfo(null);
     setTargetInfo(null);
+    setCurrentMovieInfo(null);
     loadMovieCast(pair.start.id, true);
     apiFetch(`/api/tmdb/search?type=credits&id=${pair.target.id}`)
       .then((d) => { if (d?.movie) setTargetInfo(d.movie); })
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pairIdx]);
+  }, [pairIdx, industry]);
 
   async function loadMovieCast(movieId, isStart = false) {
     setLoading(true);
@@ -209,9 +237,14 @@ export function FilmLinkGame() {
     try {
       const data = await apiFetch(`/api/tmdb/search?type=credits&id=${movieId}`);
       setCast(data.cast || []);
-      if (isStart && data?.movie) setStartInfo(data.movie);
+      setDirectors(data.directors || []);
+      if (data?.movie) {
+        setCurrentMovieInfo(data.movie);
+        if (isStart) setStartInfo(data.movie);
+      }
     } catch {
       setCast(FALLBACK_CAST[movieId] || []);
+      setDirectors([]);
       setNote('Using offline starter cast list.');
     } finally {
       setLoading(false);
@@ -269,6 +302,20 @@ export function FilmLinkGame() {
 
   return (
     <div className="panel game-stage">
+      <div className="pills" style={{ justifyContent: 'center', marginBottom: 14 }}>
+        {FILM_INDUSTRIES.map((ind) => (
+          <button
+            key={ind.id}
+            type="button"
+            className={`pill${industry === ind.id ? ' active' : ''}`}
+            style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
+            onClick={() => { setIndustry(ind.id); setPairIdx(0); }}
+          >
+            {ind.label}
+          </button>
+        ))}
+      </div>
+
       <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center', marginBottom: 16 }}>
         <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', gap: 10, alignItems: 'center' }}>
           {startInfo?.posterUrl && (
@@ -312,22 +359,48 @@ export function FilmLinkGame() {
               : `Pick a film starring ${currentNode.title} (goal: ${pair.target.title})`}
           </div>
           {loading ? (
-            <p className="muted">Loading credits...</p>
+            <p className="muted">Fetching records from server...</p>
           ) : phase === 'pick_actor' ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-              {cast.map((actor) => (
-                <button key={actor.id} type="button" className="btn btn-secondary btn-sm" onClick={() => pickActor(actor)}>
-                  {actor.name}
-                </button>
-              ))}
+            <div>
+              {currentMovieInfo && (
+                <div className="panel" style={{ background: 'var(--bg)', padding: 12, marginBottom: 12, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  {currentMovieInfo.posterUrl && (
+                    <img src={currentMovieInfo.posterUrl} alt={currentMovieInfo.title} style={{ width: 64, height: 96, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, fontSize: '1rem' }}>{currentMovieInfo.title} ({currentMovieInfo.year})</div>
+                    {currentMovieInfo.overview && <p className="muted" style={{ fontSize: '0.8rem', margin: '4px 0 0', lineHeight: 1.4 }}>{currentMovieInfo.overview}</p>}
+                  </div>
+                </div>
+              )}
+              {directors.length > 0 && (
+                <div style={{ marginBottom: 10 }}>
+                  <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Director(s)</div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {directors.map((d) => (
+                      <button key={d.id || d.name} type="button" className="btn btn-secondary btn-sm" style={{ borderColor: 'var(--cyan)' }} onClick={() => pickActor({ id: d.id, name: d.name })}>
+                        🎬 {d.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Cast</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
+                {cast.map((actor) => (
+                  <button key={actor.id} type="button" className="btn btn-secondary btn-sm" onClick={() => pickActor(actor)}>
+                    {actor.name}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
               {credits.map((m) => (
-                <button key={m.id} type="button" className="panel" onClick={() => pickMovie(m)} style={{ padding: 8, textAlign: 'left', cursor: 'pointer', borderColor: m.id === pair.target.id ? 'var(--lime)' : undefined }}>
+                <button key={m.id} type="button" className="panel" onClick={() => pickMovie(m)} style={{ padding: 8, textAlign: 'left', color: 'var(--text)', cursor: 'pointer', borderColor: m.id === pair.target.id ? 'var(--lime)' : undefined }}>
                   {m.posterUrl && <img src={m.posterUrl} alt={m.title} style={{ width: '100%', borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', marginBottom: 6 }} loading="lazy" />}
                   <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{m.title}</div>
-                  <div className="muted" style={{ fontSize: '0.74rem' }}>{m.year || '—'}</div>
+                  <div className="muted" style={{ fontSize: '0.74rem' }}>{m.year || '—'}{m.role ? ` · ${m.role}` : ''}</div>
                 </button>
               ))}
             </div>

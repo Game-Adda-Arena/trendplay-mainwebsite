@@ -98,8 +98,21 @@ export function updateLocalProfileDetails({ displayName, username, age, gender, 
   };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event('trendplay:profile-updated'));
   } catch {
     // ignore
   }
   return next;
+}
+
+export function clearLocalProgress() {
+  if (typeof window === 'undefined') return DEFAULT_STATE;
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+    window.dispatchEvent(new Event('trendplay:profile-updated'));
+  } catch {
+    // ignore
+  }
+  return DEFAULT_STATE;
 }
