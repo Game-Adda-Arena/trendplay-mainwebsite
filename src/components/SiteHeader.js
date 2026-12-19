@@ -104,6 +104,9 @@ export default function SiteHeader() {
             )}
           </div>
 
+          <Link href="/daily" className={`nav-link${pathname.startsWith('/daily') ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
+            Daily
+          </Link>
           <Link href="/multiplayer" className={`nav-link${pathname.startsWith('/multiplayer') ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
             Multiplayer
           </Link>
