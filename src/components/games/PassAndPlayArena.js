@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { SHABD_MAX_ATTEMPTS, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
+import { checkWordWithBackendFallback } from '@/lib/wordFallbackClient';
 
 function scoreWord(guess, target) {
   const marks = Array(target.length).fill('absent');
@@ -41,7 +42,7 @@ export default function PassAndPlayArena({ slug }) {
   const setterLabel = round === 1 ? 'Player 1' : 'Player 2';
   const guesserLabel = round === 1 ? 'Player 2' : 'Player 1';
 
-  function lockSecret(e) {
+  async function lockSecret(e) {
     e.preventDefault();
     const clean = secretInput.trim().toUpperCase();
     if (slug === 'shabd-guess') {
@@ -49,7 +50,7 @@ export default function PassAndPlayArena({ slug }) {
         setError('Enter an exact 5-letter word (A–Z).');
         return;
       }
-      if (!isValidFiveLetterWord(clean)) {
+      if (!isValidFiveLetterWord(clean) && !(await checkWordWithBackendFallback(clean))) {
         setError('Please enter a valid 5-letter English/Hinglish word.');
         return;
       }
@@ -84,7 +85,7 @@ export default function PassAndPlayArena({ slug }) {
     setPhase('roundEnd');
   }
 
-  function submitGuess(e) {
+  async function submitGuess(e) {
     if (e?.preventDefault) e.preventDefault();
     if (slug === 'shabd-guess') {
       const g = guessInput.trim().toUpperCase();
@@ -92,7 +93,7 @@ export default function PassAndPlayArena({ slug }) {
         setError('Enter exactly 5 letters.');
         return;
       }
-      if (!isValidFiveLetterWord(g)) {
+      if (!isValidFiveLetterWord(g) && !(await checkWordWithBackendFallback(g))) {
         setError('Not in word list.');
         return;
       }

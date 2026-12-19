@@ -43,6 +43,7 @@ export function EmojiFilmGame() {
   const [mode, setMode] = useState('easy'); // easy (A/B/C/D options) | normal (typed)
   const localItem = EMOJI_MOVIES[idx % EMOJI_MOVIES.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [tries, setTries] = useState(0);
@@ -66,7 +67,7 @@ export function EmojiFilmGame() {
         setTries(res.session.attemptsUsed || 0);
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -149,6 +150,14 @@ export function EmojiFilmGame() {
     setFeedback('');
     setSelectedState(null);
     setFinished(null);
+  }
+
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
   }
 
   return (
@@ -544,6 +553,7 @@ export function DialogueGuessGame() {
   const [idx, setIdx] = useState(0);
   const localItem = DIALOGUES[idx % DIALOGUES.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [clueShown, setClueShown] = useState(false);
@@ -566,7 +576,7 @@ export function DialogueGuessGame() {
         setTries(res.session.attemptsUsed || 0);
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -607,6 +617,14 @@ export function DialogueGuessGame() {
       setClueShown(true);
       setFeedback(`Try again (${MAX_MOVIE_TRIES - nextTries} left).`);
     }
+  }
+
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
   }
 
   return (
@@ -654,6 +672,7 @@ export function SongGuessGame() {
   const [idx, setIdx] = useState(0);
   const localItem = SONGS[idx % SONGS.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [extra, setExtra] = useState(false);
@@ -675,7 +694,7 @@ export function SongGuessGame() {
         setTries(res.session.attemptsUsed || 0);
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -716,6 +735,14 @@ export function SongGuessGame() {
       setExtra(true);
       setFeedback(`Try again (${MAX_MOVIE_TRIES - nextTries} left).`);
     }
+  }
+
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
   }
 
   return (

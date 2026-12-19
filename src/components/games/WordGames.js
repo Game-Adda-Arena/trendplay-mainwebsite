@@ -6,6 +6,7 @@ import { getIstDateString } from '@/lib/games';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } from '@/lib/dailyClient';
 import { isValidLadderWord } from '@/lib/wordDictionary';
 import { SHABD_MAX_ATTEMPTS, SHABD_WORD_LIST, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
+import { checkWordWithBackendFallback } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 
 function dailyPick(list, offset = 0) {
@@ -100,8 +101,11 @@ export function ShabdGuessGame() {
       return;
     }
     if (!isValidFiveLetterWord(g)) {
-      triggerShake('Not in word list.');
-      return;
+      const apiValid = await checkWordWithBackendFallback(g);
+      if (!apiValid) {
+        triggerShake('Not in word list.');
+        return;
+      }
     }
     setError('');
 
@@ -538,8 +542,11 @@ export function WordLadderGame() {
       return;
     }
     if (startWord.length === 4 && !isValidLadderWord(w)) {
-      setError(`${w} is not in the Word Ladder dictionary.`);
-      return;
+      const apiValid = await checkWordWithBackendFallback(w);
+      if (!apiValid) {
+        setError(`${w} is not in the Word Ladder dictionary.`);
+        return;
+      }
     }
     if (diffCount(prev, w) !== 1) {
       setError(`Change exactly ONE letter from ${prev}.`);

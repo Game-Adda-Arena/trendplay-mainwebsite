@@ -289,7 +289,7 @@ export const GAMES = [
     trending: true,
     accent: '#00E5FF',
     hasDaily: false,
-    multiplayer: true,
+    multiplayer: false,
     maxAttempts: 6,
     description: 'Guess hidden letters to reveal the secret word blank-by-blank, solo or Pass & Play with friends.',
     instructions: [
