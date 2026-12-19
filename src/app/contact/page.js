@@ -1,3 +1,5 @@
+import ContactForm from '@/components/ContactForm';
+
 export const metadata = {
   title: 'Contact TrendPlay',
   description: 'Contact TrendPlay for support, bug reports, feedback, or privacy inquiries.',
@@ -14,21 +16,16 @@ export default function ContactPage() {
         </p>
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 14, lineHeight: 1.7 }}>
-          <p>
-            TrendPlay is an independently operated individual project based in India. For gameplay support, bug reports,
-            content feedback, or privacy requests, please reach out via email:
+          <p style={{ margin: 0 }}>
+            TrendPlay is an independently operated individual project based in India. Send us a message below or email{' '}
+            <a href="mailto:gamepuzzleadda@gmail.com" style={{ color: 'var(--cyan)' }}>
+              gamepuzzleadda@gmail.com
+            </a>{' '}
+            directly.
           </p>
-          <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)' }}>
-            <li>
-              <strong>Email:</strong>{' '}
-              <a href="mailto:gamepuzzleadda@gmail.com" style={{ color: 'var(--cyan)' }}>
-                gamepuzzleadda@gmail.com
-              </a>
-            </li>
-            <li><strong>Website:</strong> https://trendplay.online</li>
-          </ul>
-          <p className="muted" style={{ fontSize: '0.88rem', marginTop: 8, marginBottom: 0 }}>
-            Please include the game name and your browser/device type when reporting a bug so we can reproduce it quickly.
+          <ContactForm />
+          <p className="muted" style={{ fontSize: '0.84rem', marginTop: 4, marginBottom: 0 }}>
+            Website: https://trendplay.online · Please include the game name and your browser/device when reporting a bug.
           </p>
         </div>
       </div>

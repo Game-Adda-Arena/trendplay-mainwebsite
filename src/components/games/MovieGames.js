@@ -133,6 +133,8 @@ export function FilmLinkGame() {
   const [step, setStep] = useState(0);
   const [score, setScore] = useState(0);
   const [tmdbQuery, setTmdbQuery] = useState('');
+  const [tmdbResults, setTmdbResults] = useState([]);
+  const [tmdbCredits, setTmdbCredits] = useState(null);
   const [tmdbNote, setTmdbNote] = useState('');
   const [finished, setFinished] = useState(null);
 
@@ -153,9 +155,22 @@ export function FilmLinkGame() {
   async function searchTmdb(e) {
     e.preventDefault();
     if (tmdbQuery.trim().length < 2) return;
+    setTmdbCredits(null);
+    setTmdbNote('Searching TMDB...');
     try {
       const data = await apiFetch(`/api/tmdb/search?q=${encodeURIComponent(tmdbQuery)}`);
-      setTmdbNote(`TMDB connected: ${data.results.slice(0, 3).map((m) => m.title).join(', ') || 'no results'}`);
+      setTmdbResults(data.results || []);
+      setTmdbNote(data.results?.length ? `Found ${data.results.length} movie(s) on TMDB.` : 'No matching movies found.');
+    } catch (err) {
+      setTmdbResults([]);
+      setTmdbNote(err.message);
+    }
+  }
+
+  async function loadCredits(movie) {
+    try {
+      const data = await apiFetch(`/api/tmdb/search?type=credits&id=${movie.id}`);
+      setTmdbCredits({ title: movie.title, ...data });
     } catch (err) {
       setTmdbNote(err.message);
     }
@@ -187,11 +202,32 @@ export function FilmLinkGame() {
           onRestart={() => { setIdx((i) => i + 1); setStep(0); setScore(0); setFinished(null); }}
         />
       )}
-      <form onSubmit={searchTmdb} style={{ display: 'flex', gap: 8, marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--border)' }}>
-        <input className="input" value={tmdbQuery} onChange={(e) => setTmdbQuery(e.target.value)} placeholder="Optional: lookup movie via backend TMDB API" />
-        <button type="submit" className="btn btn-secondary btn-sm">Lookup</button>
+      <form onSubmit={searchTmdb} style={{ display: 'flex', gap: 8, marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--border)', flexWrap: 'wrap' }}>
+        <input className="input" value={tmdbQuery} onChange={(e) => setTmdbQuery(e.target.value)} placeholder="Search TMDB films to inspect cast & posters..." aria-label="TMDB film search" style={{ flex: '1 1 220px' }} />
+        <button type="submit" className="btn btn-secondary btn-sm">TMDB Lookup</button>
       </form>
       {tmdbNote && <p className="muted" style={{ fontSize: '0.84rem', marginTop: 8 }}>{tmdbNote}</p>}
+      {tmdbResults.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10, marginTop: 12 }}>
+          {tmdbResults.slice(0, 4).map((m) => (
+            <button key={m.id} type="button" onClick={() => loadCredits(m)} className="panel" style={{ padding: 8, textAlign: 'left', cursor: 'pointer' }}>
+              {m.posterUrl && <img src={m.posterUrl} alt={m.title} style={{ width: '100%', borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', marginBottom: 6 }} loading="lazy" />}
+              <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{m.title}</div>
+              <div className="muted" style={{ fontSize: '0.74rem' }}>{m.releaseYear || '—'} · Credits</div>
+            </button>
+          ))}
+        </div>
+      )}
+      {tmdbCredits && (
+        <div className="panel" style={{ marginTop: 12, padding: 12, fontSize: '0.85rem' }}>
+          <strong>{tmdbCredits.title}</strong>
+          {tmdbCredits.directors?.length > 0 && <div className="muted">Director: {tmdbCredits.directors.join(', ')}</div>}
+          {tmdbCredits.cast?.length > 0 && <div className="muted">Cast: {tmdbCredits.cast.map((c) => c.name).join(', ')}</div>}
+        </div>
+      )}
+      <p className="muted" style={{ fontSize: '0.74rem', marginTop: 12, marginBottom: 0 }}>
+        Film metadata &amp; posters powered by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
+      </p>
     </div>
   );
 }
