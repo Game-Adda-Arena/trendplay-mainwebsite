@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { readLocalProgress, updateLocalDisplayName } from '@/lib/storage';
+import {
+  PRESET_AVATARS,
+  generateRandomGuestUsername,
+  readLocalProgress,
+  updateLocalProfileDetails
+} from '@/lib/storage';
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 import { getGameBySlug } from '@/lib/games';
@@ -11,8 +16,14 @@ export default function ProfilePage() {
   const [cloudProfile, setCloudProfile] = useState(null);
   const [cloudStats, setCloudStats] = useState([]);
   const [nameInput, setNameInput] = useState('');
+  const [usernameInput, setUsernameInput] = useState('');
+  const [ageInput, setAgeInput] = useState('');
+  const [genderInput, setGenderInput] = useState('');
+  const [avatarInput, setAvatarInput] = useState('🎮');
   const [email, setEmail] = useState('');
   const [authUser, setAuthUser] = useState(null);
+  const [showGuestModal, setShowGuestModal] = useState(false);
+  const [pendingGuestUsername, setPendingGuestUsername] = useState('');
   const [notice, setNotice] = useState('');
 
   const syncCloudProfile = useCallback(async (session) => {
@@ -23,7 +34,12 @@ export default function ProfilePage() {
     }
     try {
       const res = await apiFetch('/api/profile', { token: session.access_token });
-      if (res?.profile) setCloudProfile(res.profile);
+      if (res?.profile) {
+        setCloudProfile(res.profile);
+        if (res.profile.display_name) setNameInput(res.profile.display_name);
+        if (res.profile.username) setUsernameInput(res.profile.username);
+        if (res.profile.avatar_url) setAvatarInput(res.profile.avatar_url);
+      }
       if (Array.isArray(res?.stats)) setCloudStats(res.stats);
     } catch {
       // Backend optional in local-only mode
@@ -33,13 +49,21 @@ export default function ProfilePage() {
   useEffect(() => {
     const local = readLocalProgress();
     setProgress(local);
-    setNameInput(local.displayName);
+    setNameInput(local.displayName || 'Guest Player');
+    setUsernameInput(local.username || '');
+    setAgeInput(local.age || '');
+    setGenderInput(local.gender || '');
+    setAvatarInput(local.avatar || '🎮');
 
     const sb = getBrowserSupabase();
     if (!sb) return;
     sb.auth.getSession().then(({ data }) => {
       const s = data?.session || null;
       setAuthUser(s?.user || null);
+      if (s?.user?.user_metadata) {
+        if (s.user.user_metadata.age) setAgeInput(String(s.user.user_metadata.age));
+        if (s.user.user_metadata.gender) setGenderInput(String(s.user.user_metadata.gender));
+      }
       if (s) syncCloudProfile(s);
     });
     const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
@@ -49,45 +73,87 @@ export default function ProfilePage() {
     return () => sub?.subscription?.unsubscribe();
   }, [syncCloudProfile]);
 
-  async function saveName(e) {
+  async function saveProfile(e) {
     e.preventDefault();
-    const updated = updateLocalDisplayName(nameInput);
+    const cleanedUsername = usernameInput.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || generateRandomGuestUsername();
+    setUsernameInput(cleanedUsername);
+
+    const updated = updateLocalProfileDetails({
+      displayName: nameInput,
+      username: cleanedUsername,
+      age: ageInput,
+      gender: genderInput,
+      avatar: avatarInput,
+      onboarded: true
+    });
     setProgress(updated);
+
     const sb = getBrowserSupabase();
     if (sb) {
       const { data: { session } } = await sb.auth.getSession();
       if (session?.access_token) {
         try {
+          await sb.auth.updateUser({
+            data: {
+              full_name: updated.displayName,
+              age: updated.age || null,
+              gender: updated.gender || null
+            }
+          });
           const res = await apiFetch('/api/profile', {
             token: session.access_token,
             method: 'PATCH',
-            body: { display_name: updated.displayName }
+            body: {
+              display_name: updated.displayName,
+              ...(cleanedUsername.length >= 3 ? { username: cleanedUsername } : {}),
+              avatar_url: avatarInput
+            }
           });
           if (res?.profile) setCloudProfile(res.profile);
-          setNotice('Display name updated locally and synced to cloud profile.');
+          setNotice('Profile saved and synced to your cloud account!');
           return;
         } catch (err) {
-          setNotice(`Saved locally (cloud sync skipped: ${err.message}).`);
+          setNotice(`Saved locally (${err.message}).`);
           return;
         }
       }
     }
-    setNotice('Display name updated locally.');
+    setNotice('Profile saved locally in this browser.');
   }
 
-  async function handleGuestCloud() {
+  function startGuestFlow() {
+    const generated = usernameInput || generateRandomGuestUsername();
+    setPendingGuestUsername(generated);
+    setShowGuestModal(true);
+  }
+
+  async function confirmGuestPlay() {
+    setShowGuestModal(false);
+    const chosenUsername = pendingGuestUsername || generateRandomGuestUsername();
+    setUsernameInput(chosenUsername);
+    const updated = updateLocalProfileDetails({
+      displayName: nameInput === 'Guest Player' ? chosenUsername : nameInput,
+      username: chosenUsername,
+      avatar: avatarInput,
+      onboarded: true
+    });
+    setProgress(updated);
+    setNameInput(updated.displayName);
+
     const sb = getBrowserSupabase();
-    if (!sb) {
-      setNotice('Configure Supabase env variables to enable cloud sync.');
-      return;
+    if (sb) {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) {
+        const { data, error } = await sb.auth.signInAnonymously();
+        if (!error && data?.session) {
+          setAuthUser(data.user);
+          syncCloudProfile(data.session);
+          setNotice(`Playing as Guest (@${chosenUsername}). You can link Google anytime to protect your progress!`);
+          return;
+        }
+      }
     }
-    const { data, error } = await sb.auth.signInAnonymously();
-    if (error) setNotice(error.message);
-    else {
-      setAuthUser(data.user);
-      if (data.session) syncCloudProfile(data.session);
-      setNotice('Anonymous cloud identity created. You can link an email or Google account later to keep progress across devices.');
-    }
+    setNotice(`Playing as Guest (@${chosenUsername}). Save your Name, Age & Gender below!`);
   }
 
   async function handleLinkEmail(e) {
@@ -96,7 +162,7 @@ export default function ProfilePage() {
     if (!cleaned) return;
     const sb = getBrowserSupabase();
     if (!sb) {
-      setNotice('Configure Supabase env variables to link an account.');
+      setNotice('Cloud sync is not configured.');
       return;
     }
     const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/profile` : undefined;
@@ -107,6 +173,7 @@ export default function ProfilePage() {
   }
 
   async function handleGoogleLink() {
+    setShowGuestModal(false);
     const sb = getBrowserSupabase();
     if (!sb) return;
     const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/profile` : undefined;
@@ -121,7 +188,7 @@ export default function ProfilePage() {
     if (!sb) return;
     await sb.auth.signOut();
     setAuthUser(null);
-    setNotice('Signed out. Local guest progress remains in this browser.');
+    setNotice('Signed out. Local progress remains in this browser.');
   }
 
   const winRate = progress?.totalGames
@@ -131,53 +198,126 @@ export default function ProfilePage() {
   return (
     <section className="section">
       <div className="container">
-        <span className="eyebrow">Guest-First Identity</span>
-        <h1 className="hero-title" style={{ fontSize: 'clamp(2rem, 3.8vw, 2.8rem)', marginTop: 12 }}>
-          Player Dashboard
-        </h1>
+        <span className="eyebrow">Player Identity</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{ width: 58, height: 58, borderRadius: 16, background: '#191626', border: '2px solid var(--cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem' }}>
+              {avatarInput}
+            </div>
+            <div>
+              <h1 className="hero-title" style={{ fontSize: 'clamp(1.7rem, 3.4vw, 2.5rem)', margin: 0 }}>
+                {nameInput || 'Player Dashboard'}
+              </h1>
+              <div className="muted" style={{ fontSize: '0.88rem' }}>
+                {usernameInput ? `@${usernameInput}` : 'Choose Google or Guest below'}
+                {authUser ? (authUser.is_anonymous ? ' · Guest Cloud Session' : ' · Google / Linked Account') : ''}
+              </div>
+            </div>
+          </div>
+
+          {!authUser || authUser.is_anonymous ? (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-primary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()}>
+                Continue with Google
+              </button>
+              {!authUser && (
+                <button type="button" className="btn btn-secondary" onClick={startGuestFlow}>
+                  Play as Guest
+                </button>
+              )}
+            </div>
+          ) : (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleSignOut}>
+              Sign Out
+            </button>
+          )}
+        </div>
 
         <div className="stats-row" style={{ marginTop: 22, marginBottom: 24 }}>
           <div className="stat-box"><div className="stat-value">{progress?.totalGames ?? 0}</div><div className="stat-label">Games Played</div></div>
           <div className="stat-box"><div className="stat-value">{progress?.totalWins ?? 0}</div><div className="stat-label">Wins</div></div>
           <div className="stat-box"><div className="stat-value">{winRate}%</div><div className="stat-label">Win Rate</div></div>
-          <div className="stat-box"><div className="stat-value">{progress?.totalScore ?? 0}</div><div className="stat-label">Local Score</div></div>
+          <div className="stat-box"><div className="stat-value">{progress?.totalScore ?? 0}</div><div className="stat-label">Total Score</div></div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18 }}>
           <div className="panel">
-            <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Local Guest Profile</h2>
-            <p className="muted" style={{ fontSize: '0.88rem', lineHeight: 1.5 }}>
-              Guest progress is stored in this browser’s <code>localStorage</code>. Clearing browser data resets local-only stats until linked to a cloud account.
+            <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Customize Player Profile</h2>
+            <p className="muted" style={{ fontSize: '0.86rem', marginBottom: 14 }}>
+              Set your name, username, age, gender, and avatar. You can update your username or avatar anytime.
             </p>
-            <form onSubmit={saveName} style={{ display: 'flex', gap: 10, marginTop: 12 }}>
-              <input className="input" maxLength={32} value={nameInput} onChange={(e) => setNameInput(e.target.value)} aria-label="Display name" />
-              <button type="submit" className="btn btn-secondary">Save</button>
+            <form onSubmit={saveProfile} style={{ display: 'grid', gap: 12 }}>
+              <div>
+                <div className="muted" style={{ fontSize: '0.78rem', marginBottom: 6 }}>Choose Avatar</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {PRESET_AVATARS.map((av) => (
+                    <button
+                      key={av.id}
+                      type="button"
+                      title={av.label}
+                      onClick={() => setAvatarInput(av.emoji)}
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 10,
+                        border: avatarInput === av.emoji ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
+                        background: avatarInput === av.emoji ? 'var(--lime-dim)' : 'var(--bg)',
+                        fontSize: '1.35rem',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {av.emoji}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Name</label>
+                  <input className="input" maxLength={32} value={nameInput} onChange={(e) => setNameInput(e.target.value)} placeholder="Your Name" />
+                </div>
+                <div>
+                  <label className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Username</label>
+                  <input className="input" maxLength={24} value={usernameInput} onChange={(e) => setUsernameInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} placeholder="player_1234" />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Age</label>
+                  <input className="input" inputMode="numeric" maxLength={3} value={ageInput} onChange={(e) => setAgeInput(e.target.value.replace(/\D/g, ''))} placeholder="Age" />
+                </div>
+                <div>
+                  <label className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Gender</label>
+                  <select className="input" value={genderInput} onChange={(e) => setGenderInput(e.target.value)}>
+                    <option value="">Select gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Non-binary">Non-binary</option>
+                    <option value="Prefer not to say">Prefer not to say</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit" className="btn btn-primary">Save Profile</button>
             </form>
           </div>
 
           <div className="panel">
-            <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Optional Cloud Sync</h2>
-            {authUser ? (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-                <p className="muted" style={{ fontSize: '0.9rem', margin: 0 }}>
-                  Signed in as <strong>{cloudProfile?.display_name || authUser.email || `Guest (${authUser.id.slice(0, 8)})`}</strong>
-                  {authUser.is_anonymous ? ' (Anonymous)' : ' (Linked)'}
-                  {cloudStats.length > 0 ? ` · ${cloudStats.length} cloud game(s) synced` : ''}
-                </p>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleSignOut}>Sign Out</button>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-                <button type="button" className="btn btn-primary btn-sm" onClick={handleGuestCloud}>
-                  Enable Anonymous Cloud Identity
-                </button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()}>
-                  Continue with Google
-                </button>
-              </div>
+            <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Account Sync &amp; Backup</h2>
+            <p className="muted" style={{ fontSize: '0.88rem', lineHeight: 1.55, marginBottom: 14 }}>
+              {authUser && !authUser.is_anonymous
+                ? `Your account (${authUser.email || 'Google'}) is synced across devices.${cloudStats.length > 0 ? ` ${cloudStats.length} game(s) synced.` : ''}`
+                : 'Link Google or Email so your streaks, leaderboard ranks, and stats never get lost when clearing browser data or switching devices.'}
+            </p>
+            {(!authUser || authUser.is_anonymous) && (
+              <button type="button" className="btn btn-secondary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()} style={{ width: '100%', marginBottom: 14 }}>
+                Continue with Google (Recommended)
+              </button>
             )}
-            <form onSubmit={handleLinkEmail} style={{ display: 'flex', gap: 10, marginTop: 8 }}>
-              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" aria-label="Email for account linking" />
+            <form onSubmit={handleLinkEmail} style={{ display: 'flex', gap: 10 }}>
+              <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Link via email..." aria-label="Email for account linking" />
               <button type="submit" className="btn btn-secondary" disabled={!isSupabaseEnabled()}>Link</button>
             </form>
           </div>
@@ -186,7 +326,7 @@ export default function ProfilePage() {
         {notice && <p style={{ color: 'var(--lime)', marginTop: 14 }}>{notice}</p>}
 
         <div className="panel table-wrap" style={{ marginTop: 22 }}>
-          <h2 style={{ fontSize: '1.2rem', marginBottom: 12 }}>Recent Local Activity</h2>
+          <h2 style={{ fontSize: '1.2rem', marginBottom: 12 }}>Recent Activity</h2>
           {progress?.history?.length ? (
             <table className="data-table">
               <thead>
@@ -208,6 +348,43 @@ export default function ProfilePage() {
           )}
         </div>
       </div>
+
+      {/* Guest Progress Loss Warning Popup */}
+      {showGuestModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 120,
+            background: 'rgba(7, 6, 11, 0.82)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20
+          }}
+        >
+          <div className="panel" style={{ maxWidth: 440, width: '100%', borderColor: 'var(--amber)' }}>
+            <div style={{ color: 'var(--amber)', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>
+              Guest Mode Warning
+            </div>
+            <h2 style={{ fontSize: '1.35rem', margin: '0 0 10px' }}>Your Guest Progress May Be Lost</h2>
+            <p className="muted" style={{ fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
+              We assigned you a guest username <strong style={{ color: 'var(--cyan)' }}>@{pendingGuestUsername}</strong>. Guest scores and streaks are stored only in this browser and can be lost if you clear browser data or switch phones.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <button type="button" className="btn btn-primary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()}>
+                Continue with Google (Save Forever)
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={confirmGuestPlay}>
+                Continue as Guest Anyway (@{pendingGuestUsername})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

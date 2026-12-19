@@ -1,8 +1,29 @@
 const STORAGE_KEY = 'trendplay_local_v1';
 const LEGACY_STORAGE_KEY = 'gameadda_arena_local_v1';
 
+export const PRESET_AVATARS = [
+  { id: 'neon-fox', emoji: '🦊', label: 'Neon Fox' },
+  { id: 'cyber-bolt', emoji: '⚡', label: 'Cyber Bolt' },
+  { id: 'arena-crown', emoji: '👑', label: 'Arena Crown' },
+  { id: 'pixel-dragon', emoji: '🐉', label: 'Pixel Dragon' },
+  { id: 'rocket-ace', emoji: '🚀', label: 'Rocket Ace' },
+  { id: 'shadow-ninja', emoji: '🥷', label: 'Shadow Ninja' },
+  { id: 'cosmic-star', emoji: '🌟', label: 'Cosmic Star' },
+  { id: 'game-pad', emoji: '🎮', label: 'Arcade Pro' }
+];
+
+export function generateRandomGuestUsername() {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `player_${num}`;
+}
+
 const DEFAULT_STATE = {
   displayName: 'Guest Player',
+  username: '',
+  age: '',
+  gender: '',
+  avatar: '🎮',
+  onboarded: false,
   totalGames: 0,
   totalWins: 0,
   totalScore: 0,
@@ -60,10 +81,21 @@ export function recordLocalGameResult({ slug, won, score, meta = {} }) {
 }
 
 export function updateLocalDisplayName(name) {
+  return updateLocalProfileDetails({ displayName: name });
+}
+
+export function updateLocalProfileDetails({ displayName, username, age, gender, avatar, onboarded }) {
   if (typeof window === 'undefined') return DEFAULT_STATE;
   const current = readLocalProgress();
-  const cleaned = String(name || '').trim().slice(0, 32) || 'Guest Player';
-  const next = { ...current, displayName: cleaned };
+  const next = {
+    ...current,
+    ...(displayName !== undefined ? { displayName: String(displayName || '').trim().slice(0, 32) || 'Guest Player' } : {}),
+    ...(username !== undefined ? { username: String(username || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24) } : {}),
+    ...(age !== undefined ? { age: String(age || '').replace(/\D/g, '').slice(0, 3) } : {}),
+    ...(gender !== undefined ? { gender: String(gender || '').slice(0, 24) } : {}),
+    ...(avatar !== undefined ? { avatar: String(avatar || '🎮') } : {}),
+    ...(onboarded !== undefined ? { onboarded: Boolean(onboarded) } : {})
+  };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {

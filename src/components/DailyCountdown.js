@@ -22,7 +22,7 @@ export default function DailyCountdown() {
 
   return (
     <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--lime)', fontWeight: 700 }}>
-      {label} IST
+      {label}
     </span>
   );
 }

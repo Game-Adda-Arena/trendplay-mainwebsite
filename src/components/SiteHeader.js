@@ -11,6 +11,7 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const [streak, setStreak] = useState(0);
   const [playerName, setPlayerName] = useState('Guest Player');
+  const [playerAvatar, setPlayerAvatar] = useState('🎮');
   const [gamesOpen, setGamesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -21,7 +22,8 @@ export default function SiteHeader() {
     const p = readLocalProgress();
     const maxStreak = Object.values(p.byGame || {}).reduce((m, g) => Math.max(m, g.streak || 0), 0);
     setStreak(maxStreak);
-    if (p.displayName) setPlayerName(p.displayName);
+    setPlayerName(p.username ? `@${p.username}` : (p.displayName || 'Guest Player'));
+    if (p.avatar) setPlayerAvatar(p.avatar);
   }, [pathname]);
 
   useEffect(() => {
@@ -57,8 +59,7 @@ export default function SiteHeader() {
         </button>
 
         <Link href="/" className="brand-link" aria-label="TRENDPLAY Home">
-          <BrandMark size={30} />
-          <span className="brand-wordmark">TREND<span style={{ color: 'var(--cyan)' }}>PLAY</span></span>
+          <BrandMark size={36} showWordmark />
         </Link>
 
         <nav className={`nav-links${mobileMenu ? ' nav-open' : ''}`} aria-label="Primary">
@@ -98,7 +99,7 @@ export default function SiteHeader() {
           <Link href="/leaderboards" className={`nav-link${pathname.startsWith('/leaderboards') ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
             Leaderboard
           </Link>
-          <Link href="/#how-to-play" className="nav-link" onClick={() => setMobileMenu(false)}>
+          <Link href="/how-to-play" className={`nav-link${pathname.startsWith('/how-to-play') ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
             How to Play
           </Link>
         </nav>
@@ -138,7 +139,7 @@ export default function SiteHeader() {
           </div>
 
           <Link href="/profile" className="streak-pill" title="Set Guest Username, Google Login & View Stats">
-            <span>{playerName}</span>
+            <span>{playerAvatar} {playerName}</span>
           </Link>
           <Link href="/profile" className="streak-pill" data-streak={streak} title="View your stats and streaks">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">

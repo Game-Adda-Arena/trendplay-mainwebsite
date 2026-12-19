@@ -1,16 +1,19 @@
-export default function BrandMark({ size = 30 }) {
+import { getStorageAssetUrl } from '@/lib/assets';
+
+export default function BrandMark({ size = 34, showWordmark = false }) {
+  const logoSrc = getStorageAssetUrl('brand/trendplay-logo.png');
   return (
     <img
-      src="/icons/icon-192.png"
+      src={logoSrc}
       alt="TRENDPLAY"
-      width={size}
+      width={showWordmark ? 136 : size}
       height={size}
       style={{
-        width: size,
         height: size,
-        borderRadius: Math.round(size * 0.22),
+        width: 'auto',
+        borderRadius: Math.round(size * 0.2),
         display: 'block',
-        objectFit: 'cover'
+        objectFit: 'contain'
       }}
     />
   );

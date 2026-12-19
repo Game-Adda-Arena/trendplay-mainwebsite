@@ -108,13 +108,7 @@ button {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.nav-links::-webkit-scrollbar {
-  display: none;
+  overflow: visible;
 }
 
 .nav-link {

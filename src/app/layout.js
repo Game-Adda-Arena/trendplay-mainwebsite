@@ -28,7 +28,21 @@ export const metadata = {
     default: 'TRENDPLAY — Think Fast. Play Smart. Own the Game.',
     template: '%s | TRENDPLAY'
   },
-  description: 'Play 16 cinematic daily, logic, movie, world, and multiplayer mini-games instantly on TRENDPLAY.',
+  description: 'Play 16 viral Instagram-trending reel games & daily browser puzzles: Shabd Guess, Lock Code, Film Link, Emoji Film, Connections, Sudoku Mini, Higher or Lower & Multiplayer.',
+  keywords: [
+    'TRENDPLAY',
+    'Instagram trending games',
+    'viral reel games online',
+    'Shabd Guess',
+    'Hindi English Wordle',
+    'Lock Code 4 digit game',
+    'Film Link movie game',
+    'Emoji Film quiz',
+    'Higher or Lower game',
+    'Sudoku Mini 4x4',
+    'Connections word game',
+    'daily puzzle games India'
+  ],
   alternates: {
     canonical: '/'
   },
@@ -68,6 +82,31 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preload" as="image" href={getStorageAssetUrl('artwork/hero-banner-mobile.webp')} media="(max-width: 768px)" fetchPriority="high" />
         <link rel="preload" as="image" href={getStorageAssetUrl('artwork/hero-banner.webp')} media="(min-width: 769px)" fetchPriority="high" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify([
+              {
+                '@context': 'https://schema.org',
+                '@type': 'Organization',
+                name: 'TRENDPLAY',
+                url: SITE_URL,
+                logo: getStorageAssetUrl('brand/trendplay-logo.png')
+              },
+              {
+                '@context': 'https://schema.org',
+                '@type': 'WebSite',
+                name: 'TRENDPLAY',
+                url: SITE_URL,
+                potentialAction: {
+                  '@type': 'SearchAction',
+                  target: `${SITE_URL}/games?q={search_term_string}`,
+                  'query-input': 'required name=search_term_string'
+                }
+              }
+            ])
+          }}
+        />
       </head>
       <body>
         <ServiceWorkerRegister />

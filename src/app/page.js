@@ -50,7 +50,7 @@ export default function HomePage() {
             </div>
             <div className="hero-footnote">
               <span>NO DOWNLOAD. NO SIGN-UP. JUST PLAY.</span>
-              <span className="muted">· {istDate} · <DailyCountdown /></span>
+              <span className="muted">· Daily Challenge resets in <DailyCountdown /></span>
             </div>
           </div>
           <div aria-hidden="true" />
