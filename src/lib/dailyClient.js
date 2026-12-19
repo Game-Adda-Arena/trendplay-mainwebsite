@@ -50,7 +50,7 @@ export async function ensureGuestAccessToken() {
  * Works both for authenticated sessions and guest-first players without cloud sign-in.
  */
 export async function submitLiveDailyAttempt(slug, guess, sessionId, guestContext = {}) {
-  const token = await ensureGuestAccessToken();
+  const token = await getExistingAccessToken();
   return apiFetch(`/api/daily/${slug}/attempt`, {
     ...(token ? { token } : {}),
     method: 'POST',

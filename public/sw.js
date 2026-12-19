@@ -1,4 +1,4 @@
-const CACHE_NAME = 'trendplay-shell-v2';
+const CACHE_NAME = 'trendplay-shell-v3';
 const STATIC_ASSETS = ['/', '/games', '/offline', '/manifest.json', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -32,7 +32,10 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(request).then((r) => r || caches.match('/offline')))
+      fetch(request).catch(async () => {
+        const cached = (await caches.match(request)) || (await caches.match('/offline'));
+        return cached || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
+      })
     );
     return;
   }
@@ -47,7 +50,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || network;
     })
   );
