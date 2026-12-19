@@ -5,11 +5,11 @@
 export const GAME_GUIDES = {
   'shabd-guess': {
     overview:
-      'Shabd Guess is a 5-letter Hindi-English fusion word deduction game. Your objective is to uncover the hidden 5-letter word within six attempts using colour-coded tile clues.',
+      'Shabd Guess is a 5-letter Hindi-English fusion word deduction game. Your objective is to uncover the hidden 5-letter word within five attempts using colour-coded tile clues.',
     steps: [
       'Type a 5-letter word on your physical or on-screen keyboard and press Enter to submit.',
       'Read the tile feedback: Neon Magenta means the letter is in the exact slot, Warm Amber means it belongs elsewhere in the word, and charcoal means it is absent.',
-      'Refine your next guess using eliminated and discovered letters until you solve the word or exhaust six rows.'
+      'Refine your next guess using eliminated and discovered letters until you solve the word or exhaust five rows.'
     ],
     bullets: [
       'Scoring & Modes: Fewer attempts earn a higher Arena score. Play today’s shared Daily Challenge (00:00 IST reset), offline Practice Mode, Easy/Medium/Hard Computer AI, or 5-word Friend PvP.',

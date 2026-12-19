@@ -5,12 +5,8 @@ import { recordLocalGameResult } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import { isValidLadderWord } from '@/lib/wordDictionary';
+import { SHABD_MAX_ATTEMPTS, SHABD_WORD_LIST, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
 import GameResultBanner from './GameResultBanner';
-
-const SHABD_WORDS = [
-  'ARENA', 'CROWN', 'BLAST', 'DRIFT', 'FLAME', 'GHOST', 'JOKER', 'KARMA',
-  'MANGO', 'NEXUS', 'PULSE', 'RALLY', 'SABER', 'TEMPO', 'VALOR', 'CHILL'
-];
 
 function dailyPick(list, offset = 0) {
   const istStr = getIstDateString();
@@ -38,14 +34,38 @@ function scoreWord(guess, target) {
 
 export function ShabdGuessGame() {
   const [roundOffset, setRoundOffset] = useState(0);
-  const target = useMemo(() => dailyPick(SHABD_WORDS, roundOffset), [roundOffset]);
+  const [randomWord, setRandomWord] = useState(null);
+  const target = useMemo(
+    () => randomWord || dailyPick(SHABD_WORD_LIST, roundOffset),
+    [randomWord, roundOffset]
+  );
   const [liveDaily, setLiveDaily] = useState(null);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
   const [input, setInput] = useState('');
+  const [shake, setShake] = useState(false);
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
+
+  const keyColors = useMemo(() => {
+    const rank = { absent: 1, present: 2, correct: 3 };
+    const map = {};
+    for (const g of guesses) {
+      for (let i = 0; i < g.word.length; i++) {
+        const ch = g.word[i];
+        const m = g.marks[i];
+        if (!map[ch] || rank[m] > rank[map[ch]]) map[ch] = m;
+      }
+    }
+    return map;
+  }, [guesses]);
+
+  function triggerShake(msg) {
+    setError(msg);
+    setShake(true);
+    setTimeout(() => setShake(false), 380);
+  }
 
   useEffect(() => {
     let mounted = true;
@@ -68,15 +88,20 @@ export function ShabdGuessGame() {
   }, []);
 
   async function submit(e) {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
+    if (finished || submitting) return;
     const g = input.trim().toUpperCase();
     if (!/^[A-Z]{5}$/.test(g)) {
-      setError('Enter exactly 5 letters (A–Z).');
+      triggerShake('Enter exactly 5 letters.');
+      return;
+    }
+    if (!isValidFiveLetterWord(g)) {
+      triggerShake('Not in word list.');
       return;
     }
     setError('');
 
-    if (liveDaily && roundOffset === 0) {
+    if (liveDaily && roundOffset === 0 && !randomWord) {
       setSubmitting(true);
       try {
         const res = await submitLiveDailyAttempt('shabd-guess', g, sessionId, { guestAttemptsUsed: guesses.length });
@@ -89,7 +114,7 @@ export function ShabdGuessGame() {
           setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
         }
       } catch (err) {
-        setError(err.message);
+        triggerShake(err.message);
       } finally {
         setSubmitting(false);
       }
@@ -101,8 +126,8 @@ export function ShabdGuessGame() {
     setGuesses(next);
     setInput('');
     const won = g === target;
-    if (won || next.length >= 6) {
-      const score = won ? (7 - next.length) * 200 : 0;
+    if (won || next.length >= SHABD_MAX_ATTEMPTS) {
+      const score = won ? (SHABD_MAX_ATTEMPTS + 1 - next.length) * 200 : 0;
       recordLocalGameResult({ slug: 'shabd-guess', won, score });
       setFinished({ won, score, answer: target });
     }
@@ -132,7 +157,9 @@ export function ShabdGuessGame() {
   });
 
   function reset() {
+    const pick = SHABD_WORD_LIST[Math.floor(Math.random() * SHABD_WORD_LIST.length)];
     setRoundOffset((v) => v + 1);
+    setRandomWord(pick);
     setGuesses([]);
     setInput('');
     setError('');
@@ -141,20 +168,20 @@ export function ShabdGuessGame() {
 
   return (
     <div className="panel game-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {liveDaily && roundOffset === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+          {liveDaily && roundOffset === 0 && !randomWord ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}
         </span>
-        {liveDaily?.puzzle?.public_payload?.hint && roundOffset === 0 && (
+        {liveDaily?.puzzle?.public_payload?.hint && roundOffset === 0 && !randomWord && (
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
         )}
       </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-        {Array.from({ length: 6 }).map((_, r) => {
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+        {Array.from({ length: SHABD_MAX_ATTEMPTS }).map((_, r) => {
           const entry = guesses[r];
           const isCurrent = !finished && r === guesses.length;
           return (
-            <div key={r} className="tile-row">
+            <div key={r} className={`tile-row ${isCurrent && shake ? 'tile-row-shake' : ''}`}>
               {Array.from({ length: 5 }).map((__, c) => (
                 <div
                   key={c}
@@ -170,67 +197,54 @@ export function ShabdGuessGame() {
       </div>
 
       {!finished && (
-        <>
-          <form onSubmit={submit} style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
-            <input
-              className="input"
-              maxLength={5}
-              value={input}
-              onChange={(e) => setInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
-              placeholder="TYPE 5-LETTER WORD"
-              aria-label="5 letter word guess"
-            />
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Checking…' : 'Submit'}
-            </button>
-          </form>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, rowIdx) => (
-              <div key={row} style={{ display: 'flex', justifyContent: 'center', gap: 4 }}>
-                {rowIdx === 2 && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '8px 10px', fontSize: '0.72rem' }}
-                    onClick={() => submit({ preventDefault: () => {} })}
-                    disabled={submitting || input.length !== 5}
-                  >
-                    ENTER
-                  </button>
-                )}
-                {row.split('').map((ch) => (
+        <div className="qwerty-board">
+          {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, rowIdx) => (
+            <div key={row} className="qwerty-row">
+              {rowIdx === 2 && (
+                <button
+                  type="button"
+                  className="qwerty-key qwerty-key-wide"
+                  onClick={() => submit()}
+                  disabled={submitting}
+                >
+                  ENTER
+                </button>
+              )}
+              {row.split('').map((ch) => {
+                const state = keyColors[ch];
+                return (
                   <button
                     key={ch}
                     type="button"
-                    className="btn btn-secondary btn-sm"
-                    style={{ minWidth: 28, padding: '8px 6px', fontSize: '0.78rem' }}
+                    className={`qwerty-key ${state ? `qwerty-key-${state}` : ''}`}
                     onClick={() => setInput((prev) => (prev.length < 5 ? prev + ch : prev))}
                   >
                     {ch}
                   </button>
-                ))}
-                {rowIdx === 2 && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    style={{ padding: '8px 10px', fontSize: '0.72rem' }}
-                    onClick={() => setInput((prev) => prev.slice(0, -1))}
-                  >
-                    ⌫
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </>
+                );
+              })}
+              {rowIdx === 2 && (
+                <button
+                  type="button"
+                  className="qwerty-key qwerty-key-wide"
+                  onClick={() => setInput((prev) => prev.slice(0, -1))}
+                  aria-label="Backspace"
+                >
+                  ⌫
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
       )}
-      {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
+      {error && <p style={{ color: 'var(--danger)', marginTop: 10, textAlign: 'center', fontWeight: 600 }}>{error}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
           answer={finished.answer || target}
-          shareText={`TRENDPLAY · Shabd Guess\n${guesses.map((g) => g.marks.map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
+          shareText={`TRENDPLAY · Shabd Guess ${finished.won ? `${guesses.length}/${SHABD_MAX_ATTEMPTS}` : `X/${SHABD_MAX_ATTEMPTS}`}\n${guesses.map((g) => g.marks.map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
+          restartLabel="New word"
           onRestart={reset}
         />
       )}

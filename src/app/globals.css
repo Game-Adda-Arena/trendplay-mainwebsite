@@ -474,6 +474,63 @@ button {
 .tile-present { background: var(--amber); color: #080909; border-color: var(--amber); }
 .tile-absent { background: #262929; color: var(--muted); border-color: #262929; }
 
+@keyframes tileRowShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.tile-row-shake {
+  animation: tileRowShake 0.35s ease;
+}
+
+.qwerty-board {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.qwerty-row {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+}
+
+.qwerty-key {
+  min-height: 44px;
+  flex: 1 1 0;
+  max-width: 42px;
+  padding: 0 2px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2, #191626);
+  color: var(--text);
+  font-weight: 700;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.qwerty-key-wide {
+  flex: 1.5 1 0;
+  max-width: 66px;
+  font-size: 0.72rem;
+}
+
+.qwerty-key-correct { background: var(--lime); color: #080909; border-color: var(--lime); }
+.qwerty-key-present { background: var(--amber); color: #080909; border-color: var(--amber); }
+.qwerty-key-absent { background: #262929; color: var(--muted); border-color: #262929; }
+
 .result-banner {
   margin-top: 20px;
   padding: 18px;

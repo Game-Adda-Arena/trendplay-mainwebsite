@@ -70,8 +70,29 @@ export function LockCodeGame() {
     return () => { mounted = false; };
   }, []);
 
+  useEffect(() => {
+    if (finished) return undefined;
+    function onKeyDown(e) {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
+      if (e.key === 'Backspace') {
+        setInput((prev) => prev.slice(0, -1));
+      } else if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        setInput((prev) => (prev.length < 4 ? prev + e.key : prev));
+      } else if (e.key === 'Enter' && input.length === 4 && !submitting) {
+        e.preventDefault();
+        submit(e);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   async function submit(e) {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     const g = input.trim();
     if (!/^\d{4}$/.test(g)) {
       setError('Enter exactly 4 digits (0–9).');
@@ -134,10 +155,13 @@ export function LockCodeGame() {
 
   return (
     <div className="panel game-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {liveDaily && practiceOffset === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+          {liveDaily && practiceOffset === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}
         </span>
+        {liveDaily?.puzzle?.public_payload?.hint && practiceOffset === 0 && (
+          <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
+        )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {guesses.map((row, idx) => (
@@ -157,32 +181,62 @@ export function LockCodeGame() {
               })}
             </div>
             <span style={{ fontSize: '0.84rem' }}>
-              <strong style={{ color: 'var(--lime)' }}>{row.exact} exact</strong> · <strong style={{ color: 'var(--amber)' }}>{row.present} misplaced</strong>
+              <strong style={{ color: 'var(--lime)' }}>{row.exact} exact</strong>, <strong style={{ color: 'var(--amber)' }}>{row.present} misplaced</strong>
             </span>
           </div>
         ))}
+        {!finished && (
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: '6px 0' }}>
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="tile"
+                style={{ width: 46, height: 50, borderColor: input[i] ? 'var(--cyan)' : undefined }}
+              >
+                {input[i] || ''}
+              </div>
+            ))}
+          </div>
+        )}
         {guesses.length === 0 && (
-          <p className="muted">
-            Crack the 4-digit vault PIN in 8 attempts. Green = exact spot, Amber = right digit wrong spot, Gray = not in code.
+          <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
+            Crack the 4-digit PIN in 8 attempts. Green = exact, Yellow = misplaced, Grey = absent.
           </p>
         )}
       </div>
 
       {!finished && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
-          <input className="input" inputMode="numeric" maxLength={4} value={input} onChange={(e) => setInput(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label="4 digit lock code" />
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? 'Checking…' : 'Unlock'}
-          </button>
-        </form>
+        <div className="qwerty-board" style={{ maxWidth: 320 }}>
+          {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['⌫', '0', 'ENTER']].map((row, ri) => (
+            <div key={ri} className="qwerty-row" style={{ gap: 8 }}>
+              {row.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`qwerty-key ${key === 'ENTER' ? 'btn-primary' : ''}`}
+                  style={{ maxWidth: 'none', minHeight: 46, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
+                  disabled={key === 'ENTER' && (submitting || input.length !== 4)}
+                  onClick={() => {
+                    if (key === '⌫') setInput((prev) => prev.slice(0, -1));
+                    else if (key === 'ENTER') submit();
+                    else setInput((prev) => (prev.length < 4 ? prev + key : prev));
+                  }}
+                >
+                  {key === 'ENTER' && submitting ? '…' : key}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
       )}
-      {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
+      {error && <p style={{ color: 'var(--danger)', marginTop: 10, textAlign: 'center' }}>{error}</p>}
       {finished && (
         <GameResultBanner
           won={finished.won}
           score={finished.score}
           answer={finished.answer || secret}
-          shareText={`TRENDPLAY · Lock Code · ${finished.won ? `${guesses.length}/8` : 'X/8'} · Score ${finished.score}`}
+          shareText={`TRENDPLAY · Lock Code ${finished.won ? `${guesses.length}/8` : 'X/8'}\n${guesses.map((g) => (g.marks || []).map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
+          restartLabel="New code"
           onRestart={() => { setPracticeOffset((r) => r + 1); setGuesses([]); setInput(''); setFinished(null); }}
         />
       )}
@@ -459,8 +513,29 @@ export function NumberWordleGame() {
     return () => { mounted = false; };
   }, []);
 
+  useEffect(() => {
+    if (finished) return undefined;
+    function onKeyDown(e) {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'Backspace') e.preventDefault();
+      if (e.key === 'Backspace') {
+        setInput((prev) => prev.slice(0, -1));
+      } else if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        setInput((prev) => (prev.length < 4 ? prev + e.key : prev));
+      } else if (e.key === 'Enter' && input.length === 4 && !submitting) {
+        e.preventDefault();
+        submit(e);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   async function submit(e) {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
     const eq = input.replace(/\s+/g, '');
     if (!isValidEquation(eq)) {
       setError('Enter a mathematically valid 8-char equation (e.g., 10+22=32).');

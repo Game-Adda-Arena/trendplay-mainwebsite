@@ -104,7 +104,7 @@ async function renderShareCardBlob({ won, score, answer, gameTitle }) {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-export default function GameResultBanner({ won, score, answer, gameTitle, shareText, onRestart }) {
+export default function GameResultBanner({ won, score, answer, gameTitle, shareText, onRestart, restartLabel = 'Play Again' }) {
   const [copied, setCopied] = useState(false);
   const [cardState, setCardState] = useState('idle'); // idle | busy | saved
 
@@ -169,7 +169,7 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
           </button>
           {onRestart && (
             <button type="button" className="btn btn-primary btn-sm" onClick={onRestart}>
-              Play Again
+              {restartLabel}
             </button>
           )}
         </div>

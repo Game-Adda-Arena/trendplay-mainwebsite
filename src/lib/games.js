@@ -18,7 +18,7 @@ export const GAMES = [
     hasDaily: true,
     multiplayer: true,
     featured: true,
-    maxAttempts: 6,
+    maxAttempts: 5,
     description: 'Daily 5-letter word deduction with instant tile feedback and sharable grids.',
     instructions: [
       'Guess the 5-letter target word in 6 attempts.',
