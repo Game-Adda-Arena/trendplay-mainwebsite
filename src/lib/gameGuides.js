@@ -1,38 +1,237 @@
 /**
- * Detailed 100–150 word How to Play guides for every implemented game.
- * Film Link remains intentionally deferred.
+ * Structured, SEO-ready How to Play guides (100–150+ meaningful words each)
+ * matching the actual implementation of all 16 games on TrendPlay.
  */
 export const GAME_GUIDES = {
-  'shabd-guess':
-    'Shabd Guess challenges you to deduce a hidden 5-letter Hindi-English fusion word within six attempts. Type or tap letters on the on-screen keyboard and press Enter to submit a valid word. After each guess, tiles flip to reveal colour signals: Neon Magenta means the letter is in the exact position, Warm Amber means the letter belongs in the word but in a different slot, and dim charcoal means the letter is absent. Solving in fewer guesses earns a higher Arena score. You can play today’s shared Daily Challenge (resetting at 00:00 IST), practice offline anytime, battle the calibrated Computer AI across Easy, Medium, or Hard difficulty, or challenge friends in a synchronized 5-word PvP match.',
-  connections:
-    'Connections asks you to sort 16 seemingly related clue tiles into four distinct hidden groups of four. Tap four tiles that share a common theme, wordplay, or category and press Submit to lock in your guess. Each correct group clears from the board and reveals its category title. You are allowed up to four mistakes across a round, and if three of your four selected tiles belong to the same group, the game warns you that you are one away. Use Shuffle to view the board with fresh eyes before committing. Winning with fewer mistakes maximizes your score, and a new shared Daily Challenge unlocks every day at 00:00 IST alongside unlimited local practice rounds.',
-  'word-ladder':
-    'Word Ladder bridges a starting word to a target destination word by changing exactly one letter per step. Every intermediate word you submit must be a valid dictionary word of the same length, and invalid transitions or gibberish entries are rejected immediately. Study the target word’s letters and plan a shortest-path chain to beat par steps. Each game has a 12-move limit, and completing the bridge in fewer moves earns bonus points on top of the base completion reward. When you finish, share your step count or replay in Practice Mode to sharpen your vocabulary speed. A fresh shared Daily Challenge goes live each day at 00:00 IST.',
-  'lock-code':
-    'Lock Code is a tactical 4-digit vault deduction game where you must crack a secret PIN (digits 0–9) in at most eight attempts. Enter four digits using your keyboard or the vault keypad and submit to inspect the lock signals. Exact tells you how many digits are in the exact right slot, while Present tells you how many digits exist in the PIN but sit in a different position. Use elimination across rows to narrow down every digit before your eight tries run out. Play the shared Daily Challenge (resetting at 00:00 IST), practice unlimited codes, duel the Computer AI, or compete head-to-head in Friend PvP and Live Players rooms.',
-  'sudoku-mini':
-    'Sudoku Mini is a fast 4×4 speed-logic grid built for quick mental focus. Tap any unlocked empty cell and select a digit from 1 to 4 so that every row, every column, and every 2×2 corner box contains each digit exactly once without repetition. Locked starter clues cannot be overwritten, and the built-in timer tracks your solve duration from your first move. A faster clear yields a higher time-adjusted score once all 16 cells pass validation. Use Clear to erase a cell or Reset to restart the current board in Practice Mode. Daily Challenges reset at 00:00 IST and automatically preserve your active board progress across reloads.',
-  'number-wordle':
-    'Number Wordle blends arithmetic with deduction: you have six attempts to uncover a hidden 8-character mathematical equation. Build valid equations using digits 0–9 and operators (+, -, *, =) where the left-hand expression strictly equals the right-hand value. Invalid syntax or mathematically false statements are rejected before consuming a row. After each valid guess, Neon Magenta highlights characters in the exact slot, Warm Amber marks characters present elsewhere, and dark tiles rule out unused symbols. Solving in fewer rows boosts your score. Play the server-validated Daily Challenge resetting at 00:00 IST or launch unlimited equations in Local Practice Mode anytime.',
-  'emoji-film':
-    'Emoji Film turns iconic Indian and international cinema into compact emoji storyboards. Study the sequence of symbols at the top of the stage and select or type the matching movie title within four attempts. Every missed guess unlocks an extra hint, such as release era, genre, or cast clue, helping you narrow down the film without giving away the answer immediately. Locking in the correct movie on your first or second try earns maximum points. Compete on today’s shared Daily Challenge (00:00 IST reset), sharpen your film trivia in Practice Mode, challenge the Computer AI across three difficulty tiers, or race friends in multiplayer.',
-  'film-link':
-    'Film Link is currently deferred while TMDB-powered cast graph puzzles are prepared for a future milestone. When enabled, players will connect two movies or actors across shared credits in the fewest possible hops.',
-  'dialogue-guess':
-    'Dialogue Guess puts your cinema memory to the test with unforgettable lines from blockbuster Indian and international films. Read the featured quote carefully and identify the movie within four attempts. If your opening guess misses, the game reveals progressive clues such as character context, genre, or release decade so you can zero in on the right title. Answering on an earlier clue preserves a higher score multiplier and keeps your round summary sharp. Play today’s shared Daily Challenge resetting at 00:00 IST with server-side answer validation, or switch to Local Practice Mode to cycle through additional iconic quotes anytime without affecting your official daily streak.',
-  'song-guess':
-    'Song Guess challenges music fans to name hit soundtracks from short lyric fragments and mood cues. Inspect the opening lyric lines and submit the exact track title within four attempts using the input field. Each miss unlocks an additional lyric hook or soundtrack hint while lowering the maximum points available for the round. Paying close attention to rhythm, language, and film mood clues helps you lock in the answer on your very first guess. Complete the official Daily Challenge (resetting at 00:00 IST) to build your streak and record a verified score, or play Local Practice Mode for casual rounds anytime.',
-  'flag-guess':
-    'Flag Guess tests your world geography instincts with crisp national flag recognition. Study the displayed flag colours, proportions, and emblems, then choose the matching country from the four options provided. In Daily Challenge mode, you have a single decisive shot per day (resetting at 00:00 IST), rewarding sharp visual memory and careful elimination. In Practice Mode, build an unbroken streak of consecutive flags across rounds, or test your speed against the Computer AI across Easy, Medium, and Hard difficulty levels. You can also take Flag Guess into Friend PvP and Live Players rooms for fast multi-round head-to-head trivia battles anytime.',
-  'country-guess':
-    'Country Guess asks you to deduce a mystery nation within six attempts using geographic clues. Submit any valid country name to receive immediate feedback on continent, hemisphere, or distance hints after each miss, gradually narrowing down the target location on the world map. Solving in fewer guesses awards a higher Arena score and protects your daily streak. Official Daily Challenges reset at 00:00 IST and are validated server-side so everyone plays the same country each day without answer leaks. Switch to Local Practice Mode anytime to explore more countries, practice regional clues, test your recall, and sharpen your world knowledge.',
-  'higher-or-lower':
-    'Higher or Lower is an endless comparison streak challenge built around real-world populations, box office numbers, and geography figures. Each round displays a baseline subject with its known metric alongside a challenger with a hidden value. Decide quickly whether the challenger’s stat is Higher or Lower than the baseline and tap your call. Every correct prediction extends your streak, shifts the challenger into the new baseline slot, and adds points to your run; a single wrong call ends the round and reveals the exact figures. Hit Play Again anytime to chase a higher personal best and share your final streak.',
-  'memory-match':
-    'Memory Match is a clean 4×4 visual recall sprint featuring eight hidden pairs of Arena emblems. Tap any two face-down cards to flip them over: if their symbols match, both cards lock open in neon highlight; if they differ, they flip back after a brief glance. Keep track of positions carefully to clear all eight pairs in as few total moves as possible. Your final score rewards minimal moves above the 8-pair baseline. Tap Play Again after clearing the entire grid to shuffle a fresh board layout, track your progress locally, share your result, and beat your personal move record.',
-  'reaction-speed':
-    'Reaction Speed measures your millisecond trigger discipline across five calibrated rounds. Tap the main panel to arm a round and hold steady while the arena waits through a randomized delay. The instant the panel flashes Neon Magenta, strike as fast as you can. Clicking before the flash triggers a false start and resets that round without counting a time. After five valid strikes, your average reaction time in milliseconds determines your final score. Play solo anytime, duel the Computer AI across Easy, Medium, or Hard reaction profiles, or compete in server-anchored Reaction Speed multiplayer rooms with friends or live players.',
-  'would-you-rather':
-    'Would You Rather is a casual, non-competitive party-poll experience designed for quick debate and sharing with friends. Each card presents two tough gaming or pop-culture dilemmas side by side on the stage. Tap the option you stand behind to lock in your vote and view the starter sample split breakdown for that prompt. Use Next Dilemma to cycle through additional cards or Reset Poll to clear your session tally and start fresh anytime. Because Would You Rather is strictly a social party poll rather than a skill or accuracy contest, choices never award competitive leaderboard points, daily streaks, or ranked wins.'
+  'shabd-guess': {
+    overview:
+      'Shabd Guess is a 5-letter Hindi-English fusion word deduction game. Your objective is to uncover the hidden 5-letter word within six attempts using colour-coded tile clues.',
+    steps: [
+      'Type a 5-letter word on your physical or on-screen keyboard and press Enter to submit.',
+      'Read the tile feedback: Neon Magenta means the letter is in the exact slot, Warm Amber means it belongs elsewhere in the word, and charcoal means it is absent.',
+      'Refine your next guess using eliminated and discovered letters until you solve the word or exhaust six rows.'
+    ],
+    bullets: [
+      'Scoring & Modes: Fewer attempts earn a higher Arena score. Play today’s shared Daily Challenge (00:00 IST reset), offline Practice Mode, Easy/Medium/Hard Computer AI, or 5-word Friend PvP.',
+      'Tip: Open with vowel-rich words containing common consonants to rule out letters quickly.'
+    ],
+    replay: 'Tap Play Again to start a fresh round, or click Share Result / IG Share Card to post your score.'
+  },
+  connections: {
+    overview:
+      'Connections is a 16-tile word-grouping puzzle. Your objective is to sort all 16 clues into four hidden thematic groups of four without making four mistakes.',
+    steps: [
+      'Tap four tiles that share a common category, wordplay, or cultural link.',
+      'Press Submit to test your group; correct groups lock in and reveal their theme.',
+      'Watch for the one-away warning when three of your four selected tiles belong to the same category.'
+    ],
+    bullets: [
+      'Rules & Scoring: You have 4 mistakes allowed per board. Solving with fewer mistakes yields a higher score.',
+      'Tip: Use Shuffle to break visual bias before locking in tricky overlapping clues.',
+      'Modes: Compete on the shared Daily Challenge (00:00 IST reset) or replay in Local Practice Mode.'
+    ],
+    replay: 'Use Play Again after a win or loss to load a new board, and share your score card anytime.'
+  },
+  'word-ladder': {
+    overview:
+      'Word Ladder is a sequential vocabulary puzzle. Your objective is to transform the starting word into the target destination word by changing exactly one letter per move.',
+    steps: [
+      'Inspect the starting word and target word at the top of the board.',
+      'Enter a valid dictionary word that differs from the current word by exactly one letter.',
+      'Continue chaining valid one-letter hops until you reach the target within the 12-step limit.'
+    ],
+    bullets: [
+      'Validation: Invalid words or multi-letter jumps are rejected immediately without advancing the chain.',
+      'Scoring: Reaching the target in fewer steps than par awards bonus points.',
+      'Tip: Work backward mentally from the target’s unusual letters to plan your bridge.'
+    ],
+    replay: 'Click Play Again for a new word pair and use Share Result or IG Share Card to challenge friends.'
+  },
+  'lock-code': {
+    overview:
+      'Lock Code is a 4-digit vault deduction game inspired by classic Mastermind. Your objective is to crack the secret 4-digit PIN (0–9) in eight attempts or fewer.',
+    steps: [
+      'Enter four digits using the on-screen vault keypad or your keyboard and submit your guess.',
+      'Check the Exact count (right digit in the right slot) and Present count (right digit in the wrong slot).',
+      'Use deductive elimination across rows until all four digits match in exact order.'
+    ],
+    bullets: [
+      'Modes: Supports shared Daily Challenges (00:00 IST reset), unlimited Practice Mode, Easy/Medium/Hard Computer AI, and Friend PvP / Live Players.',
+      'Tip: Start with four distinct digits like 1234 or 5678 to map active digits quickly.'
+    ],
+    replay: 'Hit Play Again to generate a new PIN, or share your vault-cracking score card.'
+  },
+  'sudoku-mini': {
+    overview:
+      'Sudoku Mini is a fast 4×4 logic grid designed for sharp speed-solving. Your objective is to fill every cell so each row, column, and 2×2 corner box contains digits 1 through 4 once.',
+    steps: [
+      'Tap any unlocked empty cell on the 4×4 grid to select it.',
+      'Tap a digit (1–4) or press 1–4 on your keyboard to place it; locked starter digits cannot be changed.',
+      'Complete all 16 cells without duplicate digits in any row, column, or 2×2 box.'
+    ],
+    bullets: [
+      'Timer & Scoring: A live timer tracks your solve duration from your first move; faster clears earn higher scores.',
+      'Progress: Daily Challenge progress (00:00 IST reset) saves automatically across browser reloads.',
+      'Tip: Scan rows and boxes that already hold two or three clues first.'
+    ],
+    replay: 'Use Reset to clear unlocked cells, Play Again for a fresh grid, and Share Result to post your time.'
+  },
+  'number-wordle': {
+    overview:
+      'Number Wordle is an 8-character arithmetic deduction puzzle. Your objective is to uncover the hidden mathematical equation within six valid guesses.',
+    steps: [
+      'Build an 8-character equation using digits 0–9 and operators (+, -, *, =) where the left side equals the right side.',
+      'Press Enter to submit; mathematically false or malformed equations are rejected before costing a row.',
+      'Read Neon Magenta (exact slot) and Warm Amber (present elsewhere) cues to deduce the hidden equation.'
+    ],
+    bullets: [
+      'Scoring: Solving in fewer attempts earns a higher Arena score.',
+      'Modes: Play the server-validated Daily Challenge (00:00 IST reset) or practice unlimited equations locally.',
+      'Tip: Place the equals sign (=) in slot 6 or 7 early to test 1-digit vs 2-digit results.'
+    ],
+    replay: 'Tap Play Again after finishing to try a new equation and share your score card.'
+  },
+  'emoji-film': {
+    overview:
+      'Emoji Film is a cinema trivia puzzle where emoji storyboards represent famous Indian and global movies. Your objective is to identify the film title within your allowed attempts.',
+    steps: [
+      'Study the emoji clue strip displayed at the centre of the stage.',
+      'Pick or submit the matching movie title from the options.',
+      'Use unlocked hints after a miss (such as era or genre) to narrow down the answer.'
+    ],
+    bullets: [
+      'Scoring & Modes: Earlier correct guesses earn higher scores. Available in Daily Challenge (00:00 IST), Practice Mode, Easy/Medium/Hard Computer AI, and Multiplayer.',
+      'Tip: Read the emojis literally and phonetically—some clues represent key plot twists or character names.'
+    ],
+    replay: 'Click Play Again for the next emoji puzzle and share your result card with movie buffs.'
+  },
+  'film-link': {
+    overview:
+      'Film Link is a cinema connection challenge where you bridge two movies across shared cast and director hops. Full dynamic TMDB puzzle generation is deferred, while built-in starter chains are playable locally.',
+    steps: [
+      'Check the starting film and target destination film shown at the top of the card.',
+      'Read the hop prompt and choose the linking actor or director from the four options.',
+      'Complete both hops to score points and finish the chain.'
+    ],
+    bullets: [
+      'Scoring: Each correct hop awards 500 points; scoring 500+ counts as a round win.',
+      'TMDB Search: An optional TMDB lookup bar is included and connects when TMDB_API_KEY is configured on the backend.'
+    ],
+    replay: 'Use Play Again to cycle to the next starter chain and share your score locally.'
+  },
+  'dialogue-guess': {
+    overview:
+      'Dialogue Guess tests your cinema recall with unforgettable lines from blockbuster films. Your objective is to name the movie from the featured quote before running out of tries.',
+    steps: [
+      'Read the featured movie dialogue displayed on the stage.',
+      'Select or submit the matching movie title.',
+      'If you miss, inspect the newly revealed context clue and try again.'
+    ],
+    bullets: [
+      'Scoring: Locking in the movie on your first attempt preserves the maximum score multiplier.',
+      'Modes: Play today’s shared Daily Challenge (00:00 IST reset) or practice additional iconic lines locally.',
+      'Tip: Pay attention to character tone and era clues if the quote is unfamiliar.'
+    ],
+    replay: 'Tap Play Again to cycle to another dialogue and share your score card.'
+  },
+  'song-guess': {
+    overview:
+      'Song Guess is a soundtrack recognition game built around short lyric hooks and mood cues. Your objective is to identify the exact song title within four attempts.',
+    steps: [
+      'Read the opening lyric cue shown on the card.',
+      'Type or select the matching song title and submit.',
+      'On a miss, use the newly unlocked lyric line or soundtrack hint to narrow your guess.'
+    ],
+    bullets: [
+      'Scoring: Guessing correctly on earlier clues awards higher points.',
+      'Modes: Compete in the shared Daily Challenge (00:00 IST reset) or play unlimited rounds in Local Practice Mode.',
+      'Tip: Notice recurring chorus words and film mood hints before committing a guess.'
+    ],
+    replay: 'Click Play Again for a new track and share your result via text or IG Share Card.'
+  },
+  'flag-guess': {
+    overview:
+      'Flag Guess is a fast visual geography challenge. Your objective is to identify the displayed national flag by choosing the correct country from four options.',
+    steps: [
+      'Examine the flag’s colours, stripes, emblems, and proportions.',
+      'Tap the matching country name from the four choices.',
+      'Build an unbroken streak in Practice Mode or lock in your single Daily Challenge answer.'
+    ],
+    bullets: [
+      'Modes: Supports Daily Challenge (00:00 IST reset), Practice streaks, Easy/Medium/Hard Computer AI, and Friend PvP / Live Players.',
+      'Tip: Distinguish similar tricolours by checking vertical vs horizontal band order and central crests.'
+    ],
+    replay: 'Select Play Again to continue practicing flags or share your streak score card.'
+  },
+  'country-guess': {
+    overview:
+      'Country Guess challenges you to identify a mystery nation within six attempts using progressive geographic hints. Your objective is to deduce the country in as few guesses as possible.',
+    steps: [
+      'Type or select a starting country name and submit your guess.',
+      'Inspect the revealed continent, hemisphere, or regional clues after each miss.',
+      'Narrow down neighbouring nations until you pinpoint the mystery country.'
+    ],
+    bullets: [
+      'Scoring: Fewer attempts earn a higher Arena score.',
+      'Modes: Play the shared Daily Challenge (00:00 IST reset) with server-side validation, or practice locally anytime.',
+      'Tip: Start with a central country to quickly identify the correct continent.'
+    ],
+    replay: 'Hit Play Again to try a new country and share your solve count.'
+  },
+  'higher-or-lower': {
+    overview:
+      'Higher or Lower is an endless stat-comparison streak game featuring real-world populations, box office figures, and geography metrics. Your objective is to build the longest streak of accurate calls.',
+    steps: [
+      'Compare the left baseline card (with its revealed figure) against the right challenger card.',
+      'Tap Higher or Lower to predict whether the challenger’s stat is bigger or smaller.',
+      'Each correct call extends your streak and promotes the challenger into the baseline slot; one wrong call ends the run.'
+    ],
+    bullets: [
+      'Scoring: Every accurate prediction adds points to your run total.',
+      'Tip: Anchor your estimates around familiar landmarks like national populations or blockbuster gross ranges.'
+    ],
+    replay: 'Click Play Again after a miss to reset and chase a higher personal best, then share your streak card.'
+  },
+  'memory-match': {
+    overview:
+      'Memory Match is a 4×4 visual recall sprint with eight hidden pairs of Arena emblems. Your objective is to match all eight pairs in the fewest possible moves.',
+    steps: [
+      'Tap any face-down tile to reveal its Arena symbol.',
+      'Tap a second tile; matching symbols lock open in neon highlight, while mismatched tiles flip back after 650 ms.',
+      'Continue until all 16 tiles (8 pairs) are matched.'
+    ],
+    bullets: [
+      'Scoring: Base completion rewards minimal moves above the 8-pair minimum (1400 minus 80 per extra move, minimum 200).',
+      'Tip: Reveal corners and edges systematically rather than tapping randomly.'
+    ],
+    replay: 'Tap Play Again after clearing the grid to shuffle a new deck and share your move score.'
+  },
+  'reaction-speed': {
+    overview:
+      'Reaction Speed measures your millisecond trigger discipline across five calibrated rounds. Your objective is to strike as fast as possible the instant the panel flashes Neon Magenta.',
+    steps: [
+      'Tap the main arena panel to arm Round 1 and hold steady during the randomized wait.',
+      'Click or tap immediately when the panel turns Neon Magenta.',
+      'Complete all 5 valid rounds to calculate your average reaction time in milliseconds.'
+    ],
+    bullets: [
+      'Rules & Scoring: Tapping before the flash triggers a false start and resets that round. Lower average milliseconds earn higher scores.',
+      'Modes: Play solo, duel Easy/Medium/Hard Computer AI, or compete in server-anchored Multiplayer rooms.'
+    ],
+    replay: 'Hit Play Again to run a fresh 5-round test and share your millisecond average.'
+  },
+  'would-you-rather': {
+    overview:
+      'Would You Rather is a casual, non-competitive party-poll experience built for quick debate. Your objective is simply to pick your side on tough gaming and pop-culture dilemmas and compare splits.',
+    steps: [
+      'Read the two dilemma cards presented side by side.',
+      'Tap the option you stand behind to lock in your pick.',
+      'View the starter sample split percentage and tap Next Dilemma to continue.'
+    ],
+    bullets: [
+      'Poll-Only Policy: Would You Rather is strictly for entertainment and does not award competitive leaderboard points or ranked wins.',
+      'Controls: Use Reset Poll anytime to clear your session tally.'
+    ],
+    replay: 'Cycle through dilemmas with Next Dilemma or Reset Poll to debate with friends.'
+  }
 };

@@ -78,18 +78,38 @@ export default async function GameDetailPage({ params }) {
         <GameRunner slug={game.slug} />
 
         <div className="panel game-stage" style={{ marginTop: 22 }}>
-          <h2 style={{ fontSize: '1.1rem', marginBottom: 10 }}>How to Play</h2>
-          {guide && (
-            <p style={{ color: 'var(--text)', lineHeight: 1.7, marginTop: 0, marginBottom: 14 }}>
-              {guide}
-            </p>
+          <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>How to Play {game.title}</h2>
+          {guide ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, lineHeight: 1.7 }}>
+              <p style={{ color: 'var(--text)', margin: 0 }}>{guide.overview}</p>
+              <div>
+                <h3 style={{ fontSize: '0.96rem', color: 'var(--cyan)', marginBottom: 6 }}>Step-by-Step Gameplay</h3>
+                <ol style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)' }}>
+                  {guide.steps.map((step, i) => (
+                    <li key={i}>{step}</li>
+                  ))}
+                </ol>
+              </div>
+              <div>
+                <h3 style={{ fontSize: '0.96rem', color: 'var(--lime)', marginBottom: 6 }}>Rules, Scoring &amp; Tips</h3>
+                <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)' }}>
+                  {guide.bullets.map((b, i) => (
+                    <li key={i}>{b}</li>
+                  ))}
+                </ul>
+              </div>
+              <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
+                <strong style={{ color: 'var(--text)' }}>Replay &amp; Share:</strong> {guide.replay}
+              </p>
+            </div>
+          ) : (
+            <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)', lineHeight: 1.7 }}>
+              {game.instructions.map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
           )}
-          <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)', lineHeight: 1.7 }}>
-            {game.instructions.map((line, i) => (
-              <li key={i}>{line}</li>
-            ))}
-          </ul>
-          <p className="muted" style={{ fontSize: '0.82rem', marginTop: 12, marginBottom: 0 }}>
+          <p className="muted" style={{ fontSize: '0.82rem', marginTop: 14, marginBottom: 0 }}>
             Local guest rounds save automatically in this browser. Verified daily leaderboard scores require syncing with the Arena backend.
           </p>
         </div>
