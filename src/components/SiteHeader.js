@@ -10,6 +10,7 @@ import { readLocalProgress } from '@/lib/storage';
 export default function SiteHeader() {
   const pathname = usePathname();
   const [streak, setStreak] = useState(0);
+  const [playerName, setPlayerName] = useState('Guest Player');
   const [gamesOpen, setGamesOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -20,6 +21,7 @@ export default function SiteHeader() {
     const p = readLocalProgress();
     const maxStreak = Object.values(p.byGame || {}).reduce((m, g) => Math.max(m, g.streak || 0), 0);
     setStreak(maxStreak);
+    if (p.displayName) setPlayerName(p.displayName);
   }, [pathname]);
 
   useEffect(() => {
@@ -135,6 +137,9 @@ export default function SiteHeader() {
             )}
           </div>
 
+          <Link href="/profile" className="streak-pill" title="Set Guest Username, Google Login & View Stats">
+            <span>{playerName}</span>
+          </Link>
           <Link href="/profile" className="streak-pill" data-streak={streak} title="View your stats and streaks">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">
               <path d="M13.5 2s.5 3.5-2 6c-1.5 1.5-1.5 3-1.5 3s-2-1.5-2-4C5 9.5 4 13 4 15a8 8 0 0 0 16 0c0-5-3.5-9-6.5-13z" />

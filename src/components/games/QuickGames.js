@@ -215,7 +215,7 @@ export function WouldYouRatherGame() {
           type="button"
           className="panel"
           onClick={() => vote('a')}
-          style={{ textAlign: 'left', borderColor: picked === 'a' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'a' ? 'var(--lime-dim)' : 'var(--bg)' }}
+          style={{ textAlign: 'left', color: 'var(--text)', cursor: 'pointer', borderColor: picked === 'a' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'a' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.a}</div>
           {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitA}% sample poll split (demo){picked === 'a' ? ' · Your pick' : ''}</div>}
@@ -224,7 +224,7 @@ export function WouldYouRatherGame() {
           type="button"
           className="panel"
           onClick={() => vote('b')}
-          style={{ textAlign: 'left', borderColor: picked === 'b' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'b' ? 'var(--lime-dim)' : 'var(--bg)' }}
+          style={{ textAlign: 'left', color: 'var(--text)', cursor: 'pointer', borderColor: picked === 'b' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'b' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.b}</div>
           {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitB}% sample poll split (demo){picked === 'b' ? ' · Your pick' : ''}</div>}

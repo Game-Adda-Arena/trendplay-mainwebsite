@@ -164,7 +164,7 @@ export function LockCodeGame() {
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {liveDaily && practiceOffset === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}
+          {liveDaily && practiceOffset === 0 ? 'Daily Challenge' : 'Practice Mode'}
         </span>
         {liveDaily?.puzzle?.public_payload?.hint && practiceOffset === 0 && (
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
@@ -268,10 +268,50 @@ function formatTimer(seconds) {
   return `${m}:${s}`;
 }
 
+function findSudokuConflicts(board) {
+  const conflicts = new Set();
+  for (let r = 0; r < 4; r++) {
+    const seen = {};
+    for (let c = 0; c < 4; c++) {
+      const idx = r * 4 + c;
+      const v = board[idx];
+      if (!v) continue;
+      if (seen[v] !== undefined) { conflicts.add(idx); conflicts.add(seen[v]); }
+      else seen[v] = idx;
+    }
+  }
+  for (let c = 0; c < 4; c++) {
+    const seen = {};
+    for (let r = 0; r < 4; r++) {
+      const idx = r * 4 + c;
+      const v = board[idx];
+      if (!v) continue;
+      if (seen[v] !== undefined) { conflicts.add(idx); conflicts.add(seen[v]); }
+      else seen[v] = idx;
+    }
+  }
+  for (let br = 0; br < 2; br++) {
+    for (let bc = 0; bc < 2; bc++) {
+      const seen = {};
+      for (let dr = 0; dr < 2; dr++) {
+        for (let dc = 0; dc < 2; dc++) {
+          const idx = (br * 2 + dr) * 4 + (bc * 2 + dc);
+          const v = board[idx];
+          if (!v) continue;
+          if (seen[v] !== undefined) { conflicts.add(idx); conflicts.add(seen[v]); }
+          else seen[v] = idx;
+        }
+      }
+    }
+  }
+  return conflicts;
+}
+
 export function SudokuMiniGame() {
   const [idx, setIdx] = useState(0);
   const localPuzzle = SUDOKU_PUZZLES[idx % SUDOKU_PUZZLES.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [loadingDaily, setLoadingDaily] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState('');
@@ -311,7 +351,9 @@ export function SudokuMiniGame() {
   useEffect(() => {
     let mounted = true;
     fetchLiveDailyPuzzle('sudoku-mini').then((res) => {
-      if (!mounted || !res?.puzzle || !Array.isArray(res.puzzle.public_payload?.given)) return;
+      if (!mounted) return;
+      setLoadingDaily(false);
+      if (!res?.puzzle || !Array.isArray(res.puzzle.public_payload?.given)) return;
       setLiveDaily(res);
       if (res.session) {
         setSessionId(res.session.sessionId);
@@ -369,6 +411,44 @@ export function SudokuMiniGame() {
     }
   }
 
+  useEffect(() => {
+    if (finished) return undefined;
+    function onKeyDown(e) {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        placeDigit(Number(e.key));
+      } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+        e.preventDefault();
+        if (selected !== null && givenBoard[selected] === 0) {
+          const next = [...board];
+          next[selected] = 0;
+          setBoard(next);
+          setFeedback('');
+        }
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSelected((s) => (s === null ? 0 : (s + 1) % 16));
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSelected((s) => (s === null ? 0 : (s + 15) % 16));
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSelected((s) => (s === null ? 0 : (s + 4) % 16));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelected((s) => (s === null ? 0 : (s + 12) % 16));
+      } else if (e.key === 'Enter' && isLive && !submitting) {
+        e.preventDefault();
+        submitLiveBoard();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   function reset() {
     try { window.sessionStorage.removeItem(timerStorageKey); } catch { /* ignore */ }
     const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % SUDOKU_PUZZLES.length;
@@ -380,11 +460,21 @@ export function SudokuMiniGame() {
     setFinished(null);
   }
 
+  const conflicts = findSudokuConflicts(board);
+
+  if (loadingDaily) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', padding: 48 }}>
+        <p className="muted">Loading today&apos;s puzzle...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, fontSize: '0.82rem' }}>
         <span className="badge badge-lime">
-          {isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+          {isLive ? 'Daily Challenge' : 'Practice Mode'}
         </span>
         <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--lime)', fontWeight: 700 }} aria-label="Elapsed time">
           {formatTimer(elapsedSec)}
@@ -394,6 +484,7 @@ export function SudokuMiniGame() {
         {board.map((val, i) => {
           const isGiven = givenBoard[i] !== 0;
           const isSel = selected === i;
+          const isConflict = !isGiven && conflicts.has(i);
           return (
             <button
               key={i}
@@ -403,9 +494,9 @@ export function SudokuMiniGame() {
                 width: 62,
                 height: 62,
                 borderRadius: 10,
-                border: isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
-                background: isGiven ? '#1c1f1f' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
-                color: isGiven ? 'var(--text)' : 'var(--lime)',
+                border: isConflict ? '2px solid var(--danger)' : isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
+                background: isGiven ? '#1c1f1f' : isConflict ? 'rgba(248, 113, 113, 0.16)' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
+                color: isGiven ? 'var(--text)' : isConflict ? 'var(--danger)' : 'var(--lime)',
                 fontSize: '1.35rem',
                 fontWeight: 700
               }}
@@ -614,7 +705,7 @@ export function NumberWordleGame() {
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {liveDaily && idx === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}
+          {liveDaily && idx === 0 ? 'Daily Challenge' : 'Practice Mode'}
         </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>

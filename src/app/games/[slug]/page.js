@@ -34,6 +34,34 @@ export async function generateMetadata({ params }) {
   };
 }
 
+function getPointsBreakdown(game) {
+  if (game.slug === 'would-you-rather') {
+    return ['Party Poll — non-competitive (no ranked points awarded).'];
+  }
+  if (game.slug === 'higher-or-lower') {
+    return ['+250 pts per correct streak pick (ties count as correct).'];
+  }
+  if (game.slug === 'reaction-speed') {
+    return ['Average over 5 rounds: up to 1,000 pts (faster ms = higher score).'];
+  }
+  if (game.slug === 'memory-match') {
+    return ['Base 1,400 pts for 8 moves, minus 80 pts per extra move (min 200 pts).'];
+  }
+  if (game.slug === 'sudoku-mini') {
+    return ['600 base pts + up to 400 speed bonus (faster completion = higher score).'];
+  }
+  if (game.slug === 'word-ladder' || game.slug === 'film-link') {
+    return ['Solve at or under Par for maximum points (up to 1,400 pts); each extra step reduces the bonus.'];
+  }
+  const max = game.maxAttempts || 5;
+  const lines = [];
+  for (let i = 1; i <= Math.min(max, 5); i++) {
+    const pts = Math.min(2000, 300 + Math.max(0, max - i) * 150 + 200);
+    lines.push(`Try ${i}: up to ${pts} pts`);
+  }
+  return lines;
+}
+
 export default async function GameDetailPage({ params }) {
   const { slug } = await params;
   const game = getGameBySlug(slug);
@@ -98,6 +126,14 @@ export default async function GameDetailPage({ params }) {
                     <li key={i}>{b}</li>
                   ))}
                 </ul>
+              </div>
+              <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>
+                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--cyan)', marginBottom: 4 }}>Points by Attempt</div>
+                <div className="muted" style={{ fontSize: '0.84rem', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
+                  {getPointsBreakdown(game).map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </div>
               </div>
               <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
                 <strong style={{ color: 'var(--text)' }}>Replay &amp; Share:</strong> {guide.replay}

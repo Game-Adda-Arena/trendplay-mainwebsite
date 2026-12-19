@@ -103,7 +103,7 @@ export function EmojiFilmGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
         <div style={{ display: 'flex', gap: 6 }}>
           <button type="button" className={`pill${mode === 'easy' ? ' active' : ''}`} style={{ minHeight: 32, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => setMode('easy')}>
             Easy (Options)
@@ -180,6 +180,8 @@ export function FilmLinkGame() {
   const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
   const [cast, setCast] = useState([]);
   const [credits, setCredits] = useState([]);
+  const [startInfo, setStartInfo] = useState(null);
+  const [targetInfo, setTargetInfo] = useState(null);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState('');
   const [finished, setFinished] = useState(null);
@@ -192,16 +194,22 @@ export function FilmLinkGame() {
     setPhase('pick_actor');
     setCredits([]);
     setFinished(null);
-    loadMovieCast(pair.start.id);
+    setStartInfo(null);
+    setTargetInfo(null);
+    loadMovieCast(pair.start.id, true);
+    apiFetch(`/api/tmdb/search?type=credits&id=${pair.target.id}`)
+      .then((d) => { if (d?.movie) setTargetInfo(d.movie); })
+      .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairIdx]);
 
-  async function loadMovieCast(movieId) {
+  async function loadMovieCast(movieId, isStart = false) {
     setLoading(true);
     setNote('');
     try {
       const data = await apiFetch(`/api/tmdb/search?type=credits&id=${movieId}`);
       setCast(data.cast || []);
+      if (isStart && data?.movie) setStartInfo(data.movie);
     } catch {
       setCast(FALLBACK_CAST[movieId] || []);
       setNote('Using offline starter cast list.');
@@ -261,10 +269,31 @@ export function FilmLinkGame() {
 
   return (
     <div className="panel game-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
-        <span className="badge">Start: {pair.start.title}</span>
-        <span style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.88rem' }}>Hops: {hops} · Par {pair.par}</span>
-        <span className="badge badge-lime">Target: {pair.target.title}</span>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center', marginBottom: 16 }}>
+        <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', gap: 10, alignItems: 'center' }}>
+          {startInfo?.posterUrl && (
+            <img src={startInfo.posterUrl} alt={pair.start.title} style={{ width: 54, height: 80, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div className="badge" style={{ marginBottom: 4 }}>START</div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{pair.start.title}</div>
+            <div className="muted" style={{ fontSize: '0.75rem' }}>{startInfo?.year || pair.start.year}</div>
+          </div>
+        </div>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.88rem' }}>Hops: {hops}</div>
+          <div className="muted" style={{ fontSize: '0.74rem' }}>Par {pair.par}</div>
+        </div>
+        <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', gap: 10, alignItems: 'center', borderColor: 'rgba(197, 243, 106, 0.35)' }}>
+          {targetInfo?.posterUrl && (
+            <img src={targetInfo.posterUrl} alt={pair.target.title} style={{ width: 54, height: 80, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
+          )}
+          <div style={{ minWidth: 0 }}>
+            <div className="badge badge-lime" style={{ marginBottom: 4 }}>TARGET</div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{pair.target.title}</div>
+            <div className="muted" style={{ fontSize: '0.75rem' }}>{targetInfo?.year || pair.target.year}</div>
+          </div>
+        </div>
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 16, padding: 10, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: '0.82rem' }}>
@@ -400,7 +429,7 @@ export function DialogueGuessGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
       </div>
       <blockquote style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.5rem', margin: '12px 0 18px', color: 'var(--lime)' }}>
         {quote}
@@ -509,7 +538,7 @@ export function SongGuessGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
       </div>
       <p style={{ fontSize: '1.25rem', fontStyle: 'italic', marginBottom: 10 }}>{lines[0]}</p>
       {extra && lines[1] ? (

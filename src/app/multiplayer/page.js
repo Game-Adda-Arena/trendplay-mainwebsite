@@ -39,6 +39,8 @@ function MultiplayerHubInner() {
 
   // Live Gameplay state
   const [guessInput, setGuessInput] = useState('');
+  const [mpSecretInput, setMpSecretInput] = useState('');
+  const [mpGuesses, setMpGuesses] = useState([]);
   const [moveSeq, setMoveSeq] = useState(1);
   const [roundFeedback, setRoundFeedback] = useState('');
   const [reactionPhase, setReactionPhase] = useState('idle');
@@ -305,11 +307,22 @@ function MultiplayerHubInner() {
       });
       setMoveSeq(seq + 1);
       setGuessInput('');
+      if (res.secretSet) {
+        setMpSecretInput('');
+        setRoundFeedback('Secret locked! Waiting for opponent to guess...');
+        await refreshRoom(roomCode, token);
+        return;
+      }
       const ev = res.evaluation;
-      if (ev?.marks) setRoundFeedback(`Marks: ${ev.marks.join(' · ')} (+${res.scoreDelta} pts)`);
-      else if (typeof ev?.exact === 'number') setRoundFeedback(`${ev.exact} exact · ${ev.present} misplaced (+${res.scoreDelta} pts)`);
-      else if (ev?.reactionMs) setRoundFeedback(`Recorded ${ev.reactionMs} ms (+${res.scoreDelta} pts)`);
+      if (ev?.marks && typeof ev?.exact !== 'number') {
+        setMpGuesses((prev) => [...prev, { guess: String(payload.guess || '').toUpperCase(), marks: ev.marks }]);
+        setRoundFeedback(`+${res.scoreDelta} pts`);
+      } else if (typeof ev?.exact === 'number') {
+        setMpGuesses((prev) => [...prev, { guess: String(payload.guess || ''), marks: ev.marks || [], exact: ev.exact, present: ev.present }]);
+        setRoundFeedback(`${ev.exact} exact · ${ev.present} misplaced (+${res.scoreDelta} pts)`);
+      } else if (ev?.reactionMs) setRoundFeedback(`Recorded ${ev.reactionMs} ms (+${res.scoreDelta} pts)`);
       else setRoundFeedback(res.roundWon ? `Round Won! (+${res.scoreDelta} pts)` : 'Not a match — keep trying!');
+      if (res.roundAdvanced) setMpGuesses([]);
       await refreshRoom(roomCode, token);
     } catch (err) {
       setRoundFeedback(err.message);
@@ -541,20 +554,61 @@ function MultiplayerHubInner() {
                 </div>
 
                 {(roundPrompt.type === 'word' || roundPrompt.type === 'lock-code') && (
-                  <form
-                    onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ guess: guessInput }); }}
-                    style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
-                  >
-                    <input
-                      className="input"
-                      maxLength={roundPrompt.length}
-                      value={guessInput}
-                      onChange={(e) => setGuessInput(e.target.value.toUpperCase())}
-                      placeholder={roundPrompt.hint}
-                      style={{ flex: 1, minWidth: 200 }}
-                    />
-                    <button type="submit" className="btn btn-primary" disabled={busy}>Submit</button>
-                  </form>
+                  <div>
+                    {mpGuesses.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+                        {mpGuesses.map((g, gi) => (
+                          <div key={gi} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <div style={{ display: 'flex', gap: 4 }}>
+                              {g.guess.split('').map((ch, ci) => (
+                                <div key={ci} className={`tile tile-${g.marks?.[ci] || 'absent'}`} style={{ width: 34, height: 38, fontSize: '0.95rem' }}>{ch}</div>
+                              ))}
+                            </div>
+                            {typeof g.exact === 'number' && (
+                              <span className="muted" style={{ fontSize: '0.8rem' }}>{g.exact} exact · {g.present} misplaced</span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {roundPrompt.setterId && !roundPrompt.secretReady ? (
+                      roundPrompt.setterId === userId ? (
+                        <form
+                          onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ action: 'set_secret', secret: mpSecretInput }); }}
+                          style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+                        >
+                          <input
+                            className="input"
+                            maxLength={roundPrompt.length}
+                            value={mpSecretInput}
+                            onChange={(e) => setMpSecretInput(roundPrompt.type === 'lock-code' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
+                            placeholder={roundPrompt.type === 'lock-code' ? 'Set 4-digit PIN for opponent' : 'Set 5-letter word for opponent'}
+                            style={{ flex: 1, minWidth: 200 }}
+                          />
+                          <button type="submit" className="btn btn-primary" disabled={busy}>Set Secret</button>
+                        </form>
+                      ) : (
+                        <p className="muted" style={{ margin: 0 }}>Waiting for opponent to set the secret for this round...</p>
+                      )
+                    ) : roundPrompt.setterId === userId ? (
+                      <p className="muted" style={{ margin: 0 }}>Your secret is locked! Opponent is guessing now.</p>
+                    ) : (
+                      <form
+                        onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ guess: guessInput }); }}
+                        style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+                      >
+                        <input
+                          className="input"
+                          maxLength={roundPrompt.length}
+                          value={guessInput}
+                          onChange={(e) => setGuessInput(roundPrompt.type === 'lock-code' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
+                          placeholder={roundPrompt.hint}
+                          style={{ flex: 1, minWidth: 200 }}
+                        />
+                        <button type="submit" className="btn btn-primary" disabled={busy}>Submit</button>
+                      </form>
+                    )}
+                  </div>
                 )}
 
                 {roundPrompt.type === 'choice' && (

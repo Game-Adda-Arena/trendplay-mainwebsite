@@ -36,6 +36,9 @@ export default function VsComputerArena({ slug }) {
   const [quizItem, setQuizItem] = useState(null);
   const [playerAttempts, setPlayerAttempts] = useState([]);
   const [botAttempts, setBotAttempts] = useState([]);
+  const [duelPhase, setDuelPhase] = useState('player_sets'); // player_sets | bot_guessing | bot_sets | done
+  const [playerSecret, setPlayerSecret] = useState('');
+  const [secretInput, setSecretInput] = useState('');
   const [guessInput, setGuessInput] = useState('');
   const [error, setError] = useState('');
   const [roundDone, setRoundDone] = useState(null); // { winner: 'player'|'bot'|'draw', note }
@@ -68,6 +71,9 @@ export default function VsComputerArena({ slug }) {
     clearTimeout(botTimerRef.current);
     setPlayerAttempts([]);
     setBotAttempts([]);
+    setPlayerSecret('');
+    setSecretInput('');
+    setDuelPhase('player_sets');
     setGuessInput('');
     setError('');
     setRoundDone(null);
@@ -85,9 +91,9 @@ export default function VsComputerArena({ slug }) {
     }
   }
 
-  // Autonomous timed bot turns for Shabd Guess & Lock Code
+  // Autonomous timed bot turns when bot is guessing the player's secret
   useEffect(() => {
-    if (!started || matchFinished || roundDone || !target) return undefined;
+    if (!started || matchFinished || roundDone || duelPhase !== 'bot_guessing' || !playerSecret) return undefined;
     if (slug !== 'shabd-guess' && slug !== 'lock-code') return undefined;
 
     const maxBotTries = slug === 'shabd-guess' ? SHABD_MAX_ATTEMPTS : 8;
@@ -95,41 +101,36 @@ export default function VsComputerArena({ slug }) {
 
     botTimerRef.current = setInterval(() => {
       const currentBot = botAttemptsRef.current;
-      const currentPlayer = playerAttemptsRef.current;
       if (currentBot.length >= maxBotTries) return;
 
       if (slug === 'shabd-guess') {
         const botGuess = pickNextShabdBotGuess({ history: currentBot, difficulty });
-        const bMarks = scoreWordTiles(botGuess, target);
+        const bMarks = scoreWordTiles(botGuess, playerSecret);
         const nextB = [...currentBot, { guess: botGuess, marks: bMarks }];
         botAttemptsRef.current = nextB;
         setBotAttempts(nextB);
 
-        if (botGuess === target) {
-          const pts = Math.max(200, (SHABD_MAX_ATTEMPTS + 2 - nextB.length) * 100);
-          finishRound('bot', 0, pts, `Computer solved ${target} in ${nextB.length} tries.`);
-        } else if (nextB.length >= maxBotTries && currentPlayer.length >= maxBotTries) {
-          finishRound('draw', 0, 0, `Both missed! Word was ${target}.`);
+        if (botGuess === playerSecret || nextB.length >= maxBotTries) {
+          clearInterval(botTimerRef.current);
+          setDuelPhase('bot_sets');
         }
       } else {
         const botGuess = pickNextLockBotGuess({ history: currentBot, difficulty });
-        const bRes = scoreLockCode(botGuess, target);
-        const nextB = [...currentBot, { guess: botGuess, ...bRes }];
+        const bRes = scoreLockCode(botGuess, playerSecret);
+        const bMarks = scoreWordTiles(botGuess, playerSecret);
+        const nextB = [...currentBot, { guess: botGuess, marks: bMarks, ...bRes }];
         botAttemptsRef.current = nextB;
         setBotAttempts(nextB);
 
-        if (bRes.exact === 4) {
-          const pts = Math.max(200, (9 - nextB.length) * 80);
-          finishRound('bot', 0, pts, `Computer cracked ${target} in ${nextB.length} tries.`);
-        } else if (nextB.length >= maxBotTries && currentPlayer.length >= maxBotTries) {
-          finishRound('draw', 0, 0, `Vault locked! Code was ${target}.`);
+        if (bRes.exact === 4 || nextB.length >= maxBotTries) {
+          clearInterval(botTimerRef.current);
+          setDuelPhase('bot_sets');
         }
       }
     }, intervalMs);
 
     return () => clearInterval(botTimerRef.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [started, round, target, roundDone, matchFinished, difficulty, slug]);
+  }, [started, round, duelPhase, playerSecret, roundDone, matchFinished, difficulty, slug]);
 
   // Trigger real bot think timer for quiz buzzer rounds
   useEffect(() => {
@@ -182,9 +183,45 @@ export default function VsComputerArena({ slug }) {
     initRound(nr);
   }
 
+  function handleSetSecret(e) {
+    e.preventDefault();
+    const val = secretInput.trim().toUpperCase();
+    if (slug === 'shabd-guess') {
+      if (!/^[A-Z]{5}$/.test(val) || !isValidFiveLetterWord(val)) {
+        setError('Enter a valid 5-letter word from the dictionary for the computer to guess.');
+        return;
+      }
+    } else if (slug === 'lock-code') {
+      if (!/^\d{4}$/.test(val)) {
+        setError('Enter a 4-digit PIN (0–9) for the computer to crack.');
+        return;
+      }
+    }
+    setError('');
+    setPlayerSecret(val);
+    setDuelPhase('bot_guessing');
+  }
+
+  function resolveDuelRound(nextP) {
+    const botSolved = slug === 'shabd-guess'
+      ? botAttemptsRef.current.some((b) => b.guess === playerSecret)
+      : botAttemptsRef.current.some((b) => b.exact === 4);
+    const playerSolved = slug === 'shabd-guess'
+      ? nextP.some((p) => p.guess === target)
+      : nextP.some((p) => p.exact === 4);
+
+    const maxTries = slug === 'shabd-guess' ? SHABD_MAX_ATTEMPTS : 8;
+    const pPts = playerSolved ? Math.max(200, (maxTries + 2 - nextP.length) * 100) : 0;
+    const bPts = botSolved ? Math.max(200, (maxTries + 2 - botAttemptsRef.current.length) * 100) : 0;
+    setDuelPhase('done');
+    if (pPts > bPts) finishRound('player', pPts, bPts, `You solved ${target} in ${nextP.length} vs Computer ${botSolved ? `${botAttemptsRef.current.length}` : 'X'}.`);
+    else if (bPts > pPts) finishRound('bot', pPts, bPts, `Computer solved ${playerSecret} in ${botAttemptsRef.current.length} vs You ${playerSolved ? nextP.length : 'X'} (${target}).`);
+    else finishRound('draw', pPts, bPts, `Tie! Target was ${target}.`);
+  }
+
   function handleWordSubmit(e) {
     e.preventDefault();
-    if (roundDone || playerAttempts.length >= SHABD_MAX_ATTEMPTS) return;
+    if (roundDone || duelPhase !== 'bot_sets' || playerAttempts.length >= SHABD_MAX_ATTEMPTS) return;
     const g = guessInput.trim().toUpperCase();
     if (!/^[A-Z]{5}$/.test(g)) {
       setError('Enter a valid 5-letter word.');
@@ -201,19 +238,14 @@ export default function VsComputerArena({ slug }) {
     setPlayerAttempts(nextP);
     setGuessInput('');
 
-    if (g === target) {
-      const pts = Math.max(200, (SHABD_MAX_ATTEMPTS + 2 - nextP.length) * 100);
-      finishRound('player', pts, 0, `You solved ${target} in ${nextP.length} tries!`);
-      return;
-    }
-    if (nextP.length >= SHABD_MAX_ATTEMPTS && botAttemptsRef.current.length >= SHABD_MAX_ATTEMPTS) {
-      finishRound('draw', 0, 0, `Both missed! Word was ${target}.`);
+    if (g === target || nextP.length >= SHABD_MAX_ATTEMPTS) {
+      resolveDuelRound(nextP);
     }
   }
 
   function handleLockSubmit(e) {
     e.preventDefault();
-    if (roundDone || playerAttempts.length >= 8) return;
+    if (roundDone || duelPhase !== 'bot_sets' || playerAttempts.length >= 8) return;
     const g = guessInput.trim();
     if (!/^\d{4}$/.test(g)) {
       setError('Enter exactly 4 digits (0–9).');
@@ -221,18 +253,14 @@ export default function VsComputerArena({ slug }) {
     }
     setError('');
     const pRes = scoreLockCode(g, target);
-    const nextP = [...playerAttempts, { guess: g, ...pRes }];
+    const pMarks = scoreWordTiles(g, target);
+    const nextP = [...playerAttempts, { guess: g, marks: pMarks, ...pRes }];
     playerAttemptsRef.current = nextP;
     setPlayerAttempts(nextP);
     setGuessInput('');
 
-    if (pRes.exact === 4) {
-      const pts = Math.max(200, (9 - nextP.length) * 80);
-      finishRound('player', pts, 0, `Vault cracked (${target}) in ${nextP.length} tries!`);
-      return;
-    }
-    if (nextP.length >= 8 && botAttemptsRef.current.length >= 8) {
-      finishRound('draw', 0, 0, `Vault locked! Code was ${target}.`);
+    if (pRes.exact === 4 || nextP.length >= 8) {
+      resolveDuelRound(nextP);
     }
   }
 
@@ -356,70 +384,121 @@ export default function VsComputerArena({ slug }) {
         </div>
       </div>
 
-      {/* SHABD GUESS VS BOT */}
+      {/* SHABD GUESS VS BOT (Setter vs Guesser) */}
       {slug === 'shabd-guess' && (
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 16 }}>
-            <div>
-              <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>Your Board</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {playerAttempts.map((a, i) => (
-                  <div key={i} className="tile-row" style={{ justifyContent: 'flex-start' }}>
-                    {a.guess.split('').map((ch, c) => (
-                      <div key={c} className={`tile tile-${a.marks[c]}`} style={{ width: 38, height: 42, fontSize: '1rem' }}>{ch}</div>
-                    ))}
-                  </div>
-                ))}
+          {duelPhase === 'player_sets' && (
+            <form onSubmit={handleSetSecret} style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 380, margin: '0 auto 16px' }}>
+              <div className="muted" style={{ fontSize: '0.88rem' }}>
+                <strong>Turn 1:</strong> Set a secret 5-letter word for the Computer to guess.
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input className="input" maxLength={5} value={secretInput} onChange={(e) => setSecretInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())} placeholder="YOUR SECRET WORD" />
+                <button type="submit" className="btn btn-primary">Set Word</button>
+              </div>
+            </form>
+          )}
+
+          {duelPhase !== 'player_sets' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 16 }}>
+              <div>
+                <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>
+                  Computer Guessing Your Word ({playerSecret})
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {botAttempts.map((a, i) => (
+                    <div key={i} className="tile-row" style={{ justifyContent: 'flex-start' }}>
+                      {a.marks.map((m, c) => (
+                        <div key={c} className={`tile tile-${m}`} style={{ width: 38, height: 42, fontSize: '0.95rem' }}>
+                          {a.guess[c]}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                  {duelPhase === 'bot_guessing' && botAttempts.length === 0 && (
+                    <p className="muted" style={{ fontSize: '0.82rem' }}>Computer is thinking...</p>
+                  )}
+                </div>
+              </div>
+              <div>
+                <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>
+                  {duelPhase === 'bot_guessing' ? 'Turn 2 unlocks after Computer finishes' : 'Turn 2: Your Guesses (Computer’s Word)'}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  {playerAttempts.map((a, i) => (
+                    <div key={i} className="tile-row" style={{ justifyContent: 'flex-start' }}>
+                      {a.guess.split('').map((ch, c) => (
+                        <div key={c} className={`tile tile-${a.marks[c]}`} style={{ width: 38, height: 42, fontSize: '1rem' }}>{ch}</div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-            <div>
-              <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>Computer Progress</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {botAttempts.map((a, i) => (
-                  <div key={i} className="tile-row" style={{ justifyContent: 'flex-start' }}>
-                    {a.marks.map((m, c) => (
-                      <div key={c} className={`tile tile-${m}`} style={{ width: 38, height: 42, fontSize: '0.85rem' }}>
-                        {roundDone ? a.guess[c] : '•'}
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          {!roundDone && (
+          )}
+          {duelPhase === 'bot_sets' && !roundDone && (
             <form onSubmit={handleWordSubmit} style={{ display: 'flex', gap: 10 }}>
-              <input className="input" maxLength={5} value={guessInput} onChange={(e) => setGuessInput(e.target.value.toUpperCase())} placeholder="Enter 5-letter guess" />
+              <input className="input" maxLength={5} value={guessInput} onChange={(e) => setGuessInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())} placeholder="Guess Computer's 5-letter word" />
               <button type="submit" className="btn btn-primary">Guess</button>
             </form>
           )}
         </div>
       )}
 
-      {/* LOCK CODE VS BOT */}
+      {/* LOCK CODE VS BOT (Setter vs Guesser + Colored Digit Tiles) */}
       {slug === 'lock-code' && (
         <div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 16 }}>
-            <div>
-              <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>Your Guesses</div>
-              {playerAttempts.map((a, i) => (
-                <div key={i} style={{ fontSize: '0.9rem', marginBottom: 4 }}>
-                  <strong style={{ letterSpacing: '0.16em' }}>{a.guess}</strong> · <span style={{ color: 'var(--lime)' }}>{a.exact} exact</span> / {a.present} near
+          {duelPhase === 'player_sets' && (
+            <form onSubmit={handleSetSecret} style={{ display: 'flex', flexDirection: 'column', gap: 10, maxWidth: 380, margin: '0 auto 16px' }}>
+              <div className="muted" style={{ fontSize: '0.88rem' }}>
+                <strong>Turn 1:</strong> Set a secret 4-digit PIN for the Computer to crack.
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <input className="input" inputMode="numeric" maxLength={4} value={secretInput} onChange={(e) => setSecretInput(e.target.value.replace(/\D/g, ''))} placeholder="0000" />
+                <button type="submit" className="btn btn-primary">Set PIN</button>
+              </div>
+            </form>
+          )}
+
+          {duelPhase !== 'player_sets' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, marginBottom: 16 }}>
+              <div>
+                <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>
+                  Computer Cracking Your PIN ({playerSecret})
                 </div>
-              ))}
-            </div>
-            <div>
-              <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>Computer Deductions</div>
-              {botAttempts.map((a, i) => (
-                <div key={i} style={{ fontSize: '0.9rem', marginBottom: 4 }}>
-                  <strong style={{ letterSpacing: '0.16em' }}>{roundDone ? a.guess : '••••'}</strong> · <span style={{ color: 'var(--lime)' }}>{a.exact} exact</span> / {a.present} near
+                {botAttempts.map((a, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      {a.guess.split('').map((d, di) => (
+                        <div key={di} className={`tile tile-${a.marks?.[di] || 'absent'}`} style={{ width: 32, height: 36, fontSize: '0.95rem' }}>{d}</div>
+                      ))}
+                    </div>
+                    <span className="muted" style={{ fontSize: '0.78rem' }}>{a.exact} exact / {a.present} near</span>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <div className="muted" style={{ fontSize: '0.8rem', marginBottom: 6 }}>
+                  {duelPhase === 'bot_guessing' ? 'Turn 2 unlocks after Computer finishes' : 'Turn 2: Your Guesses (Computer’s PIN)'}
                 </div>
-              ))}
+                {playerAttempts.map((a, i) => (
+                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                    <div style={{ display: 'flex', gap: 4 }}>
+                      {a.guess.split('').map((d, di) => (
+                        <div key={di} className={`tile tile-${a.marks?.[di] || 'absent'}`} style={{ width: 32, height: 36, fontSize: '0.95rem' }}>{d}</div>
+                      ))}
+                    </div>
+                    <span style={{ fontSize: '0.8rem' }}>
+                      <strong style={{ color: 'var(--lime)' }}>{a.exact} exact</strong> / {a.present} near
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-          {!roundDone && (
+          )}
+          {duelPhase === 'bot_sets' && !roundDone && (
             <form onSubmit={handleLockSubmit} style={{ display: 'flex', gap: 10 }}>
-              <input className="input" inputMode="numeric" maxLength={4} value={guessInput} onChange={(e) => setGuessInput(e.target.value.replace(/\D/g, ''))} placeholder="4-digit PIN" />
+              <input className="input" inputMode="numeric" maxLength={4} value={guessInput} onChange={(e) => setGuessInput(e.target.value.replace(/\D/g, ''))} placeholder="Crack Computer's 4-digit PIN" />
               <button type="submit" className="btn btn-primary">Crack</button>
             </form>
           )}

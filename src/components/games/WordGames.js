@@ -177,7 +177,7 @@ export function ShabdGuessGame() {
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {liveDaily && roundOffset === 0 && !randomWord ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}
+          {liveDaily && roundOffset === 0 && !randomWord ? 'Daily Challenge' : 'Practice Mode'}
         </span>
         {liveDaily?.puzzle?.public_payload?.hint && roundOffset === 0 && !randomWord && (
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
@@ -398,7 +398,7 @@ export function ConnectionsGame() {
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {liveDaily && setIdx === 0 ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+          {liveDaily && setIdx === 0 ? 'Daily Challenge' : 'Local Practice Mode'}
         </span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
@@ -573,7 +573,7 @@ export function WordLadderGame() {
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">
-          {isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Local Practice Mode'}
+          {isLive ? 'Daily Challenge' : 'Local Practice Mode'}
         </span>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>

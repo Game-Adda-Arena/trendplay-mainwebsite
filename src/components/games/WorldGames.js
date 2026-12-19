@@ -226,7 +226,7 @@ export function FlagGuessGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
         {!isLive && <span className="muted">Streak: {streak}</span>}
       </div>
       <div style={{ width: 220, height: 146, margin: '0 auto 20px', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
@@ -351,7 +351,7 @@ export function CountryGuessGame() {
   return (
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? `Live Daily · ${liveDaily.puzzleDate} IST` : 'Practice Mode'}</span>
+        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
         {clues.slice(0, revealed).map((c, i) => (
@@ -421,24 +421,30 @@ function pickRandomIndex(excludeIdx, categoryFilter) {
 export function HigherOrLowerGame() {
   const [pair, setPair] = useState([0, 1]);
   const [streak, setStreak] = useState(0);
+  const [reveal, setReveal] = useState(null); // { ok, valueLabel }
   const [finished, setFinished] = useState(null);
 
   const a = STATS[pair[0]];
   const b = STATS[pair[1]];
 
   function call(choice) {
+    if (finished || reveal) return;
     // Ties count as correct for both Higher and Lower
     const ok = (choice === 'higher' && b.value >= a.value) || (choice === 'lower' && b.value <= a.value);
-    if (ok) {
-      const nextStreak = streak + 1;
-      setStreak(nextStreak);
-      const nextIdx = pickRandomIndex(pair[1], b.category);
-      setPair([pair[1], nextIdx]);
-    } else {
-      const score = streak * 250;
-      recordLocalGameResult({ slug: 'higher-or-lower', won: streak > 0, score });
-      setFinished({ won: streak > 0, score, revealed: `${b.label}: ${b.value} ${b.unit}` });
-    }
+    setReveal({ ok, text: `${b.value} ${b.unit}` });
+    setTimeout(() => {
+      setReveal(null);
+      if (ok) {
+        const nextStreak = streak + 1;
+        setStreak(nextStreak);
+        const nextIdx = pickRandomIndex(pair[1], b.category);
+        setPair([pair[1], nextIdx]);
+      } else {
+        const score = streak * 250;
+        recordLocalGameResult({ slug: 'higher-or-lower', won: streak > 0, score });
+        setFinished({ won: streak > 0, score, revealed: `${b.label}: ${b.value} ${b.unit}` });
+      }
+    }, 850);
   }
 
   const nextCategory = useMemo(() => b.category, [b.category]);
@@ -447,22 +453,38 @@ export function HigherOrLowerGame() {
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
         <span className="badge badge-lime">Category: {nextCategory}</span>
-        <span className="muted">Streak: <strong style={{ color: 'var(--lime)' }}>{streak}</strong> · Ties count as correct</span>
+        <span className="muted">Streak: <strong style={{ color: 'var(--lime)' }}>{streak}</strong> · Score: <strong style={{ color: 'var(--cyan)' }}>{streak * 250}</strong> · Ties count</span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 18 }}>
         <div className="panel" style={{ background: 'var(--bg)' }}>
           <div className="muted" style={{ fontSize: '0.84rem' }}>{a.label}</div>
           <div className="stat-value" style={{ marginTop: 6 }}>{a.value} {a.unit}</div>
         </div>
-        <div className="panel" style={{ background: 'var(--bg)' }}>
+        <button
+          type="button"
+          className="panel"
+          onClick={() => call('higher')}
+          disabled={Boolean(finished) || Boolean(reveal)}
+          style={{
+            background: reveal ? (reveal.ok ? 'rgba(34, 197, 94, 0.14)' : 'rgba(248, 113, 113, 0.14)') : 'var(--bg)',
+            borderColor: reveal ? (reveal.ok ? '#22C55E' : 'var(--danger)') : 'var(--border-strong)',
+            color: 'var(--text)',
+            cursor: finished ? 'default' : 'pointer'
+          }}
+        >
           <div className="muted" style={{ fontSize: '0.84rem' }}>{b.label}</div>
-          <div className="stat-value" style={{ marginTop: 6, color: 'var(--text)' }}>???</div>
-        </div>
+          <div className="stat-value" style={{ marginTop: 6, color: reveal ? (reveal.ok ? '#4ADE80' : 'var(--danger)') : 'var(--text)' }}>
+            {reveal ? reveal.text : '???'}
+          </div>
+          {!finished && !reveal && (
+            <div className="muted" style={{ fontSize: '0.72rem', marginTop: 6 }}>Tap card for Higher ↑ or choose below</div>
+          )}
+        </button>
       </div>
       {!finished && (
         <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-          <button type="button" className="btn btn-primary" onClick={() => call('higher')}>Higher ↑</button>
-          <button type="button" className="btn btn-secondary" onClick={() => call('lower')}>Lower ↓</button>
+          <button type="button" className="btn btn-primary" onClick={() => call('higher')} disabled={Boolean(reveal)}>Higher ↑</button>
+          <button type="button" className="btn btn-secondary" onClick={() => call('lower')} disabled={Boolean(reveal)}>Lower ↓</button>
         </div>
       )}
       {finished && (
