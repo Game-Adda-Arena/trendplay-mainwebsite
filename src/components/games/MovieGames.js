@@ -49,7 +49,7 @@ export function EmojiFilmGame() {
       setSubmitting(true);
       setFeedback('');
       try {
-        const res = await submitLiveDailyAttempt('emoji-film', choice, sessionId);
+        const res = await submitLiveDailyAttempt('emoji-film', choice, sessionId, { guestAttemptsUsed: tries });
         setSessionId(res.sessionId);
         setTries(res.attemptNumber);
         if (res.completed) {
@@ -272,7 +272,7 @@ export function DialogueGuessGame() {
       setSubmitting(true);
       setFeedback('');
       try {
-        const res = await submitLiveDailyAttempt('dialogue-guess', choice, sessionId);
+        const res = await submitLiveDailyAttempt('dialogue-guess', choice, sessionId, { guestAttemptsUsed: tries });
         setSessionId(res.sessionId);
         if (res.completed) {
           recordLocalGameResult({ slug: 'dialogue-guess', won: res.won, score: res.score || 0 });
@@ -369,7 +369,7 @@ export function SongGuessGame() {
       setSubmitting(true);
       setFeedback('');
       try {
-        const res = await submitLiveDailyAttempt('song-guess', choice, sessionId);
+        const res = await submitLiveDailyAttempt('song-guess', choice, sessionId, { guestAttemptsUsed: tries });
         setSessionId(res.sessionId);
         if (res.completed) {
           recordLocalGameResult({ slug: 'song-guess', won: res.won, score: res.score || 0 });

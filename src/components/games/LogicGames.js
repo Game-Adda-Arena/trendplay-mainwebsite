@@ -16,6 +16,23 @@ function makePin(seed) {
   return pin;
 }
 
+function scoreDigits(guess, secret) {
+  const marks = Array(4).fill('absent');
+  const counts = {};
+  for (let i = 0; i < 4; i++) {
+    if (guess[i] === secret[i]) marks[i] = 'correct';
+    else counts[secret[i]] = (counts[secret[i]] || 0) + 1;
+  }
+  for (let i = 0; i < 4; i++) {
+    if (marks[i] === 'correct') continue;
+    if (counts[guess[i]] > 0) {
+      marks[i] = 'present';
+      counts[guess[i]]--;
+    }
+  }
+  return marks;
+}
+
 export function LockCodeGame() {
   const [round, setRound] = useState(() => {
     const [y, m, d] = getIstDateString().split('-').map(Number);
@@ -41,7 +58,8 @@ export function LockCodeGame() {
         const restored = (res.session.attempts || []).map((a) => ({
           code: String(a.submission_payload?.guess || ''),
           exact: a.evaluation_payload?.exact || 0,
-          present: a.evaluation_payload?.present || 0
+          present: a.evaluation_payload?.present || 0,
+          marks: a.evaluation_payload?.marks || []
         }));
         setGuesses(restored);
         if (res.session.completed) {
@@ -64,9 +82,17 @@ export function LockCodeGame() {
     if (liveDaily && practiceOffset === 0) {
       setSubmitting(true);
       try {
-        const res = await submitLiveDailyAttempt('lock-code', g, sessionId);
+        const res = await submitLiveDailyAttempt('lock-code', g, sessionId, { guestAttemptsUsed: guesses.length });
         setSessionId(res.sessionId);
-        const next = [...guesses, { code: g, exact: res.evaluation.exact, present: res.evaluation.present }];
+        const next = [
+          ...guesses,
+          {
+            code: g,
+            exact: res.evaluation.exact,
+            present: res.evaluation.present,
+            marks: res.evaluation.marks || []
+          }
+        ];
         setGuesses(next);
         setInput('');
         if (res.completed) {
@@ -94,7 +120,8 @@ export function LockCodeGame() {
     }
     for (const k of Object.keys(gc)) if (sc[k]) present += Math.min(gc[k], sc[k]);
 
-    const next = [...guesses, { code: g, exact, present }];
+    const marks = scoreDigits(g, secret);
+    const next = [...guesses, { code: g, exact, present, marks }];
     setGuesses(next);
     setInput('');
     const won = exact === 4;
@@ -114,14 +141,31 @@ export function LockCodeGame() {
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {guesses.map((row, idx) => (
-          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>
-            <span style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.25rem', letterSpacing: '0.28em', fontWeight: 700 }}>{row.code}</span>
-            <span style={{ fontSize: '0.88rem' }}>
+          <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {row.code.split('').map((digit, di) => {
+                const m = row.marks?.[di];
+                return (
+                  <div
+                    key={di}
+                    className={`tile ${m ? `tile-${m}` : ''}`}
+                    style={{ width: 38, height: 42, fontSize: '1.1rem' }}
+                  >
+                    {digit}
+                  </div>
+                );
+              })}
+            </div>
+            <span style={{ fontSize: '0.84rem' }}>
               <strong style={{ color: 'var(--lime)' }}>{row.exact} exact</strong> · <strong style={{ color: 'var(--amber)' }}>{row.present} misplaced</strong>
             </span>
           </div>
         ))}
-        {guesses.length === 0 && <p className="muted">Crack the 4-digit vault PIN in 8 attempts or fewer.</p>}
+        {guesses.length === 0 && (
+          <p className="muted">
+            Crack the 4-digit vault PIN in 8 attempts. Green = exact spot, Amber = right digit wrong spot, Gray = not in code.
+          </p>
+        )}
       </div>
 
       {!finished && (
@@ -414,7 +458,7 @@ export function NumberWordleGame() {
     if (liveDaily && idx === 0) {
       setSubmitting(true);
       try {
-        const res = await submitLiveDailyAttempt('number-wordle', eq, sessionId);
+        const res = await submitLiveDailyAttempt('number-wordle', eq, sessionId, { guestAttemptsUsed: guesses.length });
         setSessionId(res.sessionId);
         const next = [...guesses, { eq, marks: res.evaluation.marks }];
         setGuesses(next);

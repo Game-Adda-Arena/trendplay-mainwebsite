@@ -46,7 +46,7 @@ export function FlagGuessGame() {
       setSubmitting(true);
       setFeedback('');
       try {
-        const res = await submitLiveDailyAttempt('flag-guess', choice, sessionId);
+        const res = await submitLiveDailyAttempt('flag-guess', choice, sessionId, { guestAttemptsUsed: 0 });
         setSessionId(res.sessionId);
         if (res.completed) {
           recordLocalGameResult({ slug: 'flag-guess', won: res.won, score: res.score || 0 });
@@ -164,7 +164,7 @@ export function CountryGuessGame() {
       setSubmitting(true);
       setFeedback('');
       try {
-        const res = await submitLiveDailyAttempt('country-guess', g, sessionId);
+        const res = await submitLiveDailyAttempt('country-guess', g, sessionId, { guestAttemptsUsed: Math.max(0, revealed - 1) });
         setSessionId(res.sessionId);
         setInput('');
         if (res.completed) {

@@ -4,8 +4,12 @@ import { getBrowserSupabase, isSupabaseEnabled } from './supabase.js';
 async function getExistingAccessToken() {
   const sb = getBrowserSupabase();
   if (!sb) return null;
-  const { data: { session } } = await sb.auth.getSession();
-  return session?.access_token || null;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    return session?.access_token || null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -24,28 +28,36 @@ export async function fetchLiveDailyPuzzle(slug) {
 }
 
 /**
- * Obtains an active Supabase session token (creating an anonymous guest session if enabled).
+ * Obtains an active Supabase session token silently when Anonymous Sign-Ins are enabled.
+ * Returns null gracefully when disabled so guest-first gameplay never blocks.
  */
 export async function ensureGuestAccessToken() {
   const sb = getBrowserSupabase();
   if (!sb) return null;
-  const { data: { session } } = await sb.auth.getSession();
-  if (session?.access_token) return session.access_token;
-  const { data, error } = await sb.auth.signInAnonymously();
-  if (error || !data?.session?.access_token) return null;
-  return data.session.access_token;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.access_token) return session.access_token;
+    const { data, error } = await sb.auth.signInAnonymously();
+    if (error || !data?.session?.access_token) return null;
+    return data.session.access_token;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * Submits a guess/move to the server-verified daily puzzle endpoint.
- * Secrets are never downloaded to the browser.
+ * Works both for authenticated sessions and guest-first players without cloud sign-in.
  */
-export async function submitLiveDailyAttempt(slug, guess, sessionId) {
+export async function submitLiveDailyAttempt(slug, guess, sessionId, guestContext = {}) {
   const token = await ensureGuestAccessToken();
-  if (!token) throw new Error('Cloud identity unavailable. Enable Anonymous Sign-Ins in Supabase Auth.');
   return apiFetch(`/api/daily/${slug}/attempt`, {
-    token,
+    ...(token ? { token } : {}),
     method: 'POST',
-    body: { guess, ...(sessionId ? { sessionId } : {}) }
+    body: {
+      guess,
+      ...(sessionId ? { sessionId } : {}),
+      ...(!token ? guestContext : {})
+    }
   });
 }

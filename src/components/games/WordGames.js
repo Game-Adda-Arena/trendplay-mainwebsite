@@ -79,7 +79,7 @@ export function ShabdGuessGame() {
     if (liveDaily && roundOffset === 0) {
       setSubmitting(true);
       try {
-        const res = await submitLiveDailyAttempt('shabd-guess', g, sessionId);
+        const res = await submitLiveDailyAttempt('shabd-guess', g, sessionId, { guestAttemptsUsed: guesses.length });
         setSessionId(res.sessionId);
         const next = [...guesses, { word: g, marks: res.evaluation.marks }];
         setGuesses(next);
@@ -108,6 +108,29 @@ export function ShabdGuessGame() {
     }
   }
 
+  useEffect(() => {
+    if (finished) return undefined;
+    function onKeyDown(e) {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'Backspace') {
+        e.preventDefault();
+      }
+      if (e.key === 'Backspace') {
+        setInput((prev) => prev.slice(0, -1));
+      } else if (/^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        setInput((prev) => (prev.length < 5 ? prev + e.key.toUpperCase() : prev));
+      } else if (e.key === 'Enter' && input.length === 5 && !submitting) {
+        e.preventDefault();
+        submit(e);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
   function reset() {
     setRoundOffset((v) => v + 1);
     setGuesses([]);
@@ -129,11 +152,16 @@ export function ShabdGuessGame() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
         {Array.from({ length: 6 }).map((_, r) => {
           const entry = guesses[r];
+          const isCurrent = !finished && r === guesses.length;
           return (
             <div key={r} className="tile-row">
               {Array.from({ length: 5 }).map((__, c) => (
-                <div key={c} className={`tile ${entry ? `tile-${entry.marks[c]}` : ''}`}>
-                  {entry ? entry.word[c] : ''}
+                <div
+                  key={c}
+                  className={`tile ${entry ? `tile-${entry.marks[c]}` : ''}`}
+                  style={isCurrent && input[c] ? { borderColor: 'var(--cyan)' } : undefined}
+                >
+                  {entry ? entry.word[c] : isCurrent ? (input[c] || '') : ''}
                 </div>
               ))}
             </div>
@@ -142,19 +170,59 @@ export function ShabdGuessGame() {
       </div>
 
       {!finished && (
-        <form onSubmit={submit} style={{ display: 'flex', gap: 10 }}>
-          <input
-            className="input"
-            maxLength={5}
-            value={input}
-            onChange={(e) => setInput(e.target.value.toUpperCase())}
-            placeholder="TYPE 5-LETTER WORD"
-            aria-label="5 letter word guess"
-          />
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? 'Checking…' : 'Submit'}
-          </button>
-        </form>
+        <>
+          <form onSubmit={submit} style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
+            <input
+              className="input"
+              maxLength={5}
+              value={input}
+              onChange={(e) => setInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
+              placeholder="TYPE 5-LETTER WORD"
+              aria-label="5 letter word guess"
+            />
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Checking…' : 'Submit'}
+            </button>
+          </form>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, rowIdx) => (
+              <div key={row} style={{ display: 'flex', justifyContent: 'center', gap: 4 }}>
+                {rowIdx === 2 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ padding: '8px 10px', fontSize: '0.72rem' }}
+                    onClick={() => submit({ preventDefault: () => {} })}
+                    disabled={submitting || input.length !== 5}
+                  >
+                    ENTER
+                  </button>
+                )}
+                {row.split('').map((ch) => (
+                  <button
+                    key={ch}
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ minWidth: 28, padding: '8px 6px', fontSize: '0.78rem' }}
+                    onClick={() => setInput((prev) => (prev.length < 5 ? prev + ch : prev))}
+                  >
+                    {ch}
+                  </button>
+                ))}
+                {rowIdx === 2 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ padding: '8px 10px', fontSize: '0.72rem' }}
+                    onClick={() => setInput((prev) => prev.slice(0, -1))}
+                  >
+                    ⌫
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
       )}
       {error && <p style={{ color: 'var(--danger)', marginTop: 10 }}>{error}</p>}
       {finished && (
@@ -251,7 +319,7 @@ export function ConnectionsGame() {
     if (liveDaily && setIdx === 0) {
       setSubmitting(true);
       try {
-        const res = await submitLiveDailyAttempt('connections', selected, sessionId);
+        const res = await submitLiveDailyAttempt('connections', selected, sessionId, { guestAttemptsUsed: mistakes, guestSolvedGroups: solved.length });
         setSessionId(res.sessionId);
         if (res.evaluation?.isCorrect) {
           setSolved((prev) => [...prev, { name: res.evaluation.groupName, color: res.evaluation.color || '#FF2EA6', items: res.evaluation.items }]);
@@ -295,6 +363,29 @@ export function ConnectionsGame() {
       }
     }
   }
+
+  useEffect(() => {
+    if (finished) return undefined;
+    function onKeyDown(e) {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'Backspace') {
+        e.preventDefault();
+      }
+      if (e.key === 'Backspace') {
+        setInput((prev) => prev.slice(0, -1));
+      } else if (/^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        setInput((prev) => (prev.length < 5 ? prev + e.key.toUpperCase() : prev));
+      } else if (e.key === 'Enter' && input.length === 5 && !submitting) {
+        e.preventDefault();
+        submit(e);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   function reset() {
     setSetIdx((i) => i + 1);
@@ -438,7 +529,7 @@ export function WordLadderGame() {
     if (isLive) {
       setSubmitting(true);
       try {
-        const res = await submitLiveDailyAttempt('word-ladder', w, sessionId);
+        const res = await submitLiveDailyAttempt('word-ladder', w, sessionId, { guestAttemptsUsed: steps.length - 1, guestPrevWord: steps[steps.length - 1] });
         setSessionId(res.sessionId);
         const next = [...steps, res.evaluation?.word || w];
         setSteps(next);
@@ -469,6 +560,29 @@ export function WordLadderGame() {
       setFinished({ won: false, score: 0, moves: 12 });
     }
   }
+
+  useEffect(() => {
+    if (finished) return undefined;
+    function onKeyDown(e) {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'Backspace') {
+        e.preventDefault();
+      }
+      if (e.key === 'Backspace') {
+        setInput((prev) => prev.slice(0, -1));
+      } else if (/^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        setInput((prev) => (prev.length < 5 ? prev + e.key.toUpperCase() : prev));
+      } else if (e.key === 'Enter' && input.length === 5 && !submitting) {
+        e.preventDefault();
+        submit(e);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
 
   function reset() {
     const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % LADDERS.length;
