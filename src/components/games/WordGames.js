@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
-import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
+import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } from '@/lib/dailyClient';
 import { isValidLadderWord } from '@/lib/wordDictionary';
 import { SHABD_MAX_ATTEMPTS, SHABD_WORD_LIST, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
 import GameResultBanner from './GameResultBanner';
@@ -82,6 +82,9 @@ export function ShabdGuessGame() {
         if (res.session.completed) {
           setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
         }
+      } else if (res.guestSaved) {
+        setGuesses(res.guestSaved.guesses || []);
+        if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
       }
     });
     return () => { mounted = false; };
@@ -109,9 +112,13 @@ export function ShabdGuessGame() {
         const next = [...guesses, { word: g, marks: res.evaluation.marks }];
         setGuesses(next);
         setInput('');
-        if (res.completed) {
+        const nextFin = res.completed ? { won: res.won, score: res.score || 0, answer: res.answer } : null;
+        if (!res.sessionId) {
+          saveGuestDailyState('shabd-guess', liveDaily.puzzleDate, { guesses: next, finished: nextFin });
+        }
+        if (nextFin) {
           recordLocalGameResult({ slug: 'shabd-guess', won: res.won, score: res.score || 0 });
-          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+          setFinished(nextFin);
         }
       } catch (err) {
         triggerShake(err.message);

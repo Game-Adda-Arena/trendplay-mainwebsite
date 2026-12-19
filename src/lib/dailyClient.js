@@ -1,6 +1,8 @@
 import { apiFetch } from './api.js';
 import { getBrowserSupabase, isSupabaseEnabled } from './supabase.js';
 
+const GUEST_DAILY_PREFIX = 'trendplay_daily_v1_';
+
 async function getExistingAccessToken() {
   const sb = getBrowserSupabase();
   if (!sb) return null;
@@ -12,17 +14,48 @@ async function getExistingAccessToken() {
   }
 }
 
+export function loadGuestDailyState(slug, istDate) {
+  if (typeof window === 'undefined' || !slug || !istDate) return null;
+  try {
+    const raw = window.localStorage.getItem(`${GUEST_DAILY_PREFIX}${slug}_${istDate}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveGuestDailyState(slug, istDate, state) {
+  if (typeof window === 'undefined' || !slug || !istDate) return;
+  try {
+    window.localStorage.setItem(`${GUEST_DAILY_PREFIX}${slug}_${istDate}`, JSON.stringify(state));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 /**
  * Fetches today's (IST) daily puzzle from gameadda-backend.
- * If the player already has a Supabase session, attaches the token so previous
- * attempts and completion state resume across page reloads.
+ * Logs errors instead of failing silently so misconfigurations are visible.
  */
 export async function fetchLiveDailyPuzzle(slug) {
-  if (!isSupabaseEnabled()) return null;
+  if (!isSupabaseEnabled()) {
+    if (typeof console !== 'undefined') {
+      console.warn(`[TrendPlay] Live daily disabled for ${slug}: NEXT_PUBLIC_SUPABASE_URL or ANON_KEY missing.`);
+    }
+    return null;
+  }
   try {
     const token = await getExistingAccessToken();
-    return await apiFetch(`/api/daily/${slug}`, token ? { token } : undefined);
-  } catch {
+    const res = await apiFetch(`/api/daily/${slug}`, token ? { token } : undefined);
+    if (res && !res.session && res.puzzleDate) {
+      const saved = loadGuestDailyState(slug, res.puzzleDate);
+      if (saved) res.guestSaved = saved;
+    }
+    return res;
+  } catch (err) {
+    if (typeof console !== 'undefined') {
+      console.warn(`[TrendPlay] Live daily unavailable for ${slug}:`, err?.message || err);
+    }
     return null;
   }
 }

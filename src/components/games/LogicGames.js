@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
-import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
+import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
 
 function makePin(seed) {
@@ -65,6 +65,9 @@ export function LockCodeGame() {
         if (res.session.completed) {
           setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
         }
+      } else if (res.guestSaved) {
+        setGuesses(res.guestSaved.guesses || []);
+        if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
       }
     });
     return () => { mounted = false; };
@@ -116,9 +119,13 @@ export function LockCodeGame() {
         ];
         setGuesses(next);
         setInput('');
-        if (res.completed) {
+        const nextFin = res.completed ? { won: res.won, score: res.score || 0, answer: res.answer } : null;
+        if (!res.sessionId) {
+          saveGuestDailyState('lock-code', liveDaily.puzzleDate, { guesses: next, finished: nextFin });
+        }
+        if (nextFin) {
           recordLocalGameResult({ slug: 'lock-code', won: res.won, score: res.score || 0 });
-          setFinished({ won: res.won, score: res.score || 0, answer: res.answer });
+          setFinished(nextFin);
         }
       } catch (err) {
         setError(err.message);
@@ -508,6 +515,9 @@ export function NumberWordleGame() {
         if (res.session.completed) {
           setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
         }
+      } else if (res.guestSaved) {
+        setGuesses(res.guestSaved.guesses || []);
+        if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
       }
     });
     return () => { mounted = false; };
