@@ -162,7 +162,7 @@ export function ShabdGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer || target}
-          shareText={`GAMEADDA ARENA · Shabd Guess\n${guesses.map((g) => g.marks.map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
+          shareText={`TRENDPLAY · Shabd Guess\n${guesses.map((g) => g.marks.map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
           onRestart={reset}
         />
       )}
@@ -172,13 +172,13 @@ export function ShabdGuessGame() {
 
 const CONNECTION_SETS = [
   [
-    { name: 'Mumbai Street Food', color: '#C5F36A', items: ['VADA', 'CHAAT', 'PAV', 'BHEL'] },
+    { name: 'Mumbai Street Food', color: '#FF2EA6', items: ['VADA', 'CHAAT', 'PAV', 'BHEL'] },
     { name: 'Card Suits', color: '#7CF7C4', items: ['HEART', 'SPADE', 'CLUB', 'DIAMOND'] },
     { name: 'Chess Pieces', color: '#60A5FA', items: ['ROOK', 'BISHOP', 'KNIGHT', 'PAWN'] },
     { name: 'Cinema Formats', color: '#F5D042', items: ['IMAX', 'DOLBY', '4DX', '35MM'] }
   ],
   [
-    { name: 'Cricket Terms', color: '#C5F36A', items: ['YORKER', 'GOOGLY', 'DUCK', 'BOUNDARY'] },
+    { name: 'Cricket Terms', color: '#FF2EA6', items: ['YORKER', 'GOOGLY', 'DUCK', 'BOUNDARY'] },
     { name: 'Planets', color: '#7CF7C4', items: ['MARS', 'VENUS', 'SATURN', 'JUPITER'] },
     { name: 'Coffee Drinks', color: '#60A5FA', items: ['LATTE', 'MOCHA', 'ESPRESSO', 'AMERICANO'] },
     { name: 'File Extensions', color: '#F5D042', items: ['WEBP', 'JSON', 'SQL', 'HTML'] }
@@ -219,7 +219,7 @@ export function ConnectionsGame() {
           if (a.is_correct && a.evaluation_payload?.groupName) {
             solvedFromSession.push({
               name: a.evaluation_payload.groupName,
-              color: a.evaluation_payload.color || '#C5F36A',
+              color: a.evaluation_payload.color || '#FF2EA6',
               items: a.evaluation_payload.items || []
             });
           } else {
@@ -254,7 +254,7 @@ export function ConnectionsGame() {
         const res = await submitLiveDailyAttempt('connections', selected, sessionId);
         setSessionId(res.sessionId);
         if (res.evaluation?.isCorrect) {
-          setSolved((prev) => [...prev, { name: res.evaluation.groupName, color: res.evaluation.color || '#C5F36A', items: res.evaluation.items }]);
+          setSolved((prev) => [...prev, { name: res.evaluation.groupName, color: res.evaluation.color || '#FF2EA6', items: res.evaluation.items }]);
           setFeedback(`Locked in: ${res.evaluation.groupName}`);
         } else {
           setMistakes((m) => m + 1);
@@ -359,7 +359,7 @@ export function ConnectionsGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          shareText={`GAMEADDA ARENA · Connections · ${solved.length}/4 Groups · Score ${finished.score}`}
+          shareText={`TRENDPLAY · Connections · ${solved.length}/4 Groups · Score ${finished.score}`}
           onRestart={reset}
         />
       )}
@@ -512,7 +512,7 @@ export function WordLadderGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          shareText={`GAMEADDA ARENA · Word Ladder ${startWord}→${targetWord} in ${finished.moves} steps`}
+          shareText={`TRENDPLAY · Word Ladder ${startWord}→${targetWord} in ${finished.moves} steps`}
           onRestart={reset}
         />
       )}

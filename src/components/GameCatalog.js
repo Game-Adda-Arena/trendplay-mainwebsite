@@ -4,42 +4,35 @@ import { useState } from 'react';
 import { CATEGORIES, GAMES } from '@/lib/games';
 import GameCard from './GameCard';
 
-export default function GameCatalog({ initialCategory = 'all', showHeader = false }) {
+export default function GameCatalog({ initialCategory = 'all', showHeader = false, compactGrid = false }) {
   const [active, setActive] = useState(initialCategory);
   const filtered = active === 'all' ? GAMES : GAMES.filter((g) => g.category === active);
 
   return (
     <div>
-      {showHeader && (
-        <div className="section-header">
-          <div>
-            <h2 className="section-title">Discover the Arena</h2>
-            <p className="muted" style={{ margin: '6px 0 0' }}>
-              16 hand-crafted mini-games across 5 categories. Zero signup walls.
-            </p>
-          </div>
-          <span className="muted" style={{ fontSize: '0.9rem' }}>
-            Showing {filtered.length} of {GAMES.length}
-          </span>
+      <div className="universe-bar">
+        {showHeader && (
+          <h2 className="display-italic" style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.65rem)', whiteSpace: 'nowrap' }}>
+            EXPLORE THE GAME UNIVERSE
+          </h2>
+        )}
+        <div className="pills" role="tablist" aria-label="Game categories" style={{ marginBottom: 0 }}>
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              role="tab"
+              aria-selected={active === cat.id}
+              className={`pill pill-compact${active === cat.id ? ' active' : ''}`}
+              onClick={() => setActive(cat.id)}
+            >
+              {cat.label}
+            </button>
+          ))}
         </div>
-      )}
-
-      <div className="pills" role="tablist" aria-label="Game categories">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            role="tab"
-            aria-selected={active === cat.id}
-            className={`pill${active === cat.id ? ' active' : ''}`}
-            onClick={() => setActive(cat.id)}
-          >
-            {cat.label}
-          </button>
-        ))}
       </div>
 
-      <div className="games-grid">
+      <div className={compactGrid ? 'games-grid-6' : 'games-grid'}>
         {filtered.map((game) => (
           <GameCard key={game.slug} game={game} />
         ))}

@@ -1,16 +1,34 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { readLocalProgress, updateLocalDisplayName } from '@/lib/storage';
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
+import { apiFetch } from '@/lib/api';
 import { getGameBySlug } from '@/lib/games';
 
 export default function ProfilePage() {
   const [progress, setProgress] = useState(null);
+  const [cloudProfile, setCloudProfile] = useState(null);
+  const [cloudStats, setCloudStats] = useState([]);
   const [nameInput, setNameInput] = useState('');
   const [email, setEmail] = useState('');
   const [authUser, setAuthUser] = useState(null);
   const [notice, setNotice] = useState('');
+
+  const syncCloudProfile = useCallback(async (session) => {
+    if (!session?.access_token) {
+      setCloudProfile(null);
+      setCloudStats([]);
+      return;
+    }
+    try {
+      const res = await apiFetch('/api/profile', { token: session.access_token });
+      if (res?.profile) setCloudProfile(res.profile);
+      if (Array.isArray(res?.stats)) setCloudStats(res.stats);
+    } catch {
+      // Backend optional in local-only mode
+    }
+  }, []);
 
   useEffect(() => {
     const local = readLocalProgress();
@@ -18,15 +36,42 @@ export default function ProfilePage() {
     setNameInput(local.displayName);
 
     const sb = getBrowserSupabase();
-    if (sb) {
-      sb.auth.getUser().then(({ data }) => setAuthUser(data?.user || null));
-    }
-  }, []);
+    if (!sb) return;
+    sb.auth.getSession().then(({ data }) => {
+      const s = data?.session || null;
+      setAuthUser(s?.user || null);
+      if (s) syncCloudProfile(s);
+    });
+    const { data: sub } = sb.auth.onAuthStateChange((_event, session) => {
+      setAuthUser(session?.user || null);
+      syncCloudProfile(session);
+    });
+    return () => sub?.subscription?.unsubscribe();
+  }, [syncCloudProfile]);
 
-  function saveName(e) {
+  async function saveName(e) {
     e.preventDefault();
     const updated = updateLocalDisplayName(nameInput);
     setProgress(updated);
+    const sb = getBrowserSupabase();
+    if (sb) {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.access_token) {
+        try {
+          const res = await apiFetch('/api/profile', {
+            token: session.access_token,
+            method: 'PATCH',
+            body: { display_name: updated.displayName }
+          });
+          if (res?.profile) setCloudProfile(res.profile);
+          setNotice('Display name updated locally and synced to cloud profile.');
+          return;
+        } catch (err) {
+          setNotice(`Saved locally (cloud sync skipped: ${err.message}).`);
+          return;
+        }
+      }
+    }
     setNotice('Display name updated locally.');
   }
 
@@ -40,6 +85,7 @@ export default function ProfilePage() {
     if (error) setNotice(error.message);
     else {
       setAuthUser(data.user);
+      if (data.session) syncCloudProfile(data.session);
       setNotice('Anonymous cloud identity created. You can link an email or Google account later to keep progress across devices.');
     }
   }
@@ -53,18 +99,20 @@ export default function ProfilePage() {
       setNotice('Configure Supabase env variables to link an account.');
       return;
     }
+    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/profile` : undefined;
     const { error } = authUser?.is_anonymous
-      ? await sb.auth.updateUser({ email: cleaned })
-      : await sb.auth.signInWithOtp({ email: cleaned });
+      ? await sb.auth.updateUser({ email: cleaned }, { emailRedirectTo: redirectTo })
+      : await sb.auth.signInWithOtp({ email: cleaned, options: { emailRedirectTo: redirectTo } });
     setNotice(error ? error.message : 'Verification link sent to your email.');
   }
 
   async function handleGoogleLink() {
     const sb = getBrowserSupabase();
     if (!sb) return;
+    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/profile` : undefined;
     const { error } = authUser?.is_anonymous
-      ? await sb.auth.linkIdentity({ provider: 'google' })
-      : await sb.auth.signInWithOAuth({ provider: 'google' });
+      ? await sb.auth.linkIdentity({ provider: 'google', options: { redirectTo } })
+      : await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } });
     if (error) setNotice(error.message);
   }
 
@@ -112,8 +160,9 @@ export default function ProfilePage() {
             {authUser ? (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
                 <p className="muted" style={{ fontSize: '0.9rem', margin: 0 }}>
-                  Signed in as <strong>{authUser.email || `Guest (${authUser.id.slice(0, 8)})`}</strong>
+                  Signed in as <strong>{cloudProfile?.display_name || authUser.email || `Guest (${authUser.id.slice(0, 8)})`}</strong>
                   {authUser.is_anonymous ? ' (Anonymous)' : ' (Linked)'}
+                  {cloudStats.length > 0 ? ` · ${cloudStats.length} cloud game(s) synced` : ''}
                 </p>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleSignOut}>Sign Out</button>
               </div>

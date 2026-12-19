@@ -1,88 +1,97 @@
 import Link from 'next/link';
-import { GAMES, getIstDateString } from '@/lib/games';
+import { getIstDateString } from '@/lib/games';
 import DailyCountdown from '@/components/DailyCountdown';
+import DailyMissionsStrip from '@/components/DailyMissionsStrip';
 import GameCatalog from '@/components/GameCatalog';
-import GameCard from '@/components/GameCard';
+import HomeStatsSidebar from '@/components/HomeStatsSidebar';
 
 export default function HomePage() {
-  const featured = GAMES.find((g) => g.featured) || GAMES[0];
-  const dailySpotlight = GAMES.filter((g) => g.hasDaily).slice(0, 4);
   const istDate = getIstDateString();
 
   return (
     <>
-      <section className="hero">
-        <div className="container hero-grid">
-          <div>
-            <span className="eyebrow">● Daily Reset · {istDate}</span>
-            <h1 className="hero-title">
-              ENTER THE <span className="hero-accent">ARENA.</span>
-              <br />
+      <section className="hero-v2 hero-v2-with-art">
+        <picture>
+          <source media="(max-width: 768px)" srcSet="/artwork/hero-banner-mobile.webp" />
+          <img
+            src="/artwork/hero-banner.webp"
+            alt="TRENDPLAY neon sunset hero artwork"
+            width="1280"
+            height="721"
+            className="hero-bg-img"
+            loading="eager"
+            decoding="sync"
+            fetchPriority="high"
+          />
+        </picture>
+        <div className="hero-bg-scrim" aria-hidden="true" />
+        <div className="container hero-v2-inner" style={{ position: 'relative', zIndex: 2 }}>
+          <div className="hero-v2-copy">
+            <div className="section-eyebrow">THE DAILY GAMING DESTINATION</div>
+            <h1 className="hero-v2-title">
+              THINK FAST.<br />
+              <span className="hero-accent">PLAY SMART.</span><br />
               OWN THE GAME.
             </h1>
-            <p className="hero-subtitle">
-              16 razor-sharp daily, logic, cinema, world, and reflex games built for instant play.
-              Start immediately as a guest—link your account only when you want global streaks and multiplayer rooms.
+            <p className="hero-v2-sub">
+              16 games. Daily challenges.<br />
+              One place to prove yourself.
             </p>
             <div className="hero-actions">
-              <Link href={`/games/${featured.slug}`} className="btn btn-primary">
-                Play Daily Featured →
+              <Link href="/games" className="btn btn-primary">
+                EXPLORE GAMES →
               </Link>
-              <Link href="/multiplayer" className="btn btn-secondary">
-                Create Room
+              <Link href="/#daily-missions" className="btn btn-secondary">
+                TODAY’S CHALLENGE
               </Link>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 22, marginTop: 28, fontSize: '0.88rem' }}>
-              <div><span className="muted">Next IST Reset</span><div><DailyCountdown /></div></div>
-              <div><span className="muted">Catalog</span><div><strong>{GAMES.length} Live Mini-Games</strong></div></div>
-              <div><span className="muted">Access</span><div><strong>Guest-First · Free</strong></div></div>
+            <div className="hero-footnote">
+              <span>NO DOWNLOAD. NO SIGN-UP. JUST PLAY.</span>
+              <span className="muted">· {istDate} · <DailyCountdown /></span>
             </div>
           </div>
-
-          <div className="featured-card">
-            <div className="featured-glow" />
-            <div className="game-badges">
-              <span className="badge badge-lime">Featured Daily</span>
-              <span className="badge">IST Reset</span>
-            </div>
-            <h2 style={{ fontSize: '2rem', marginBottom: 10 }}>{featured.title}</h2>
-            <p className="muted" style={{ lineHeight: 1.55, marginBottom: 24 }}>{featured.description}</p>
-            <div className="tile-row" style={{ justifyContent: 'flex-start', marginBottom: 24 }}>
-              <div className="tile tile-correct">A</div>
-              <div className="tile tile-present">R</div>
-              <div className="tile tile-absent">E</div>
-              <div className="tile tile-correct">N</div>
-              <div className="tile tile-correct">A</div>
-            </div>
-            <Link href={`/games/${featured.slug}`} className="btn btn-primary" style={{ width: '100%' }}>
-              Launch {featured.title}
-            </Link>
-          </div>
+          <div aria-hidden="true" />
         </div>
       </section>
 
-      <section className="section">
+      <section className="section" style={{ paddingTop: 28, paddingBottom: 24 }}>
         <div className="container">
-          <div className="section-header">
-            <div>
-              <h2 className="section-title">Today’s Daily Challenges</h2>
-              <p className="muted" style={{ margin: '6px 0 0' }}>
-                Synchronized worldwide to midnight IST (Asia/Kolkata).
-              </p>
-            </div>
-            <Link href="/leaderboards" className="btn btn-secondary btn-sm">View Leaderboards</Link>
-          </div>
-          <div className="games-grid">
-            {dailySpotlight.map((game) => (
-              <GameCard key={game.slug} game={game} />
-            ))}
-          </div>
+          <DailyMissionsStrip />
         </div>
       </section>
 
       <section className="section" style={{ paddingTop: 12 }}>
+        <div className="container universe-layout">
+          <GameCatalog showHeader compactGrid />
+          <HomeStatsSidebar />
+        </div>
+      </section>
+
+      <section id="how-to-play" className="section" style={{ paddingTop: 8 }}>
         <div className="container">
-          <GameCatalog showHeader />
+          <div className="panel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20 }}>
+            <div>
+              <div className="section-eyebrow">01 · Guest First</div>
+              <h3 style={{ margin: '8px 0 4px' }}>Jump straight in</h3>
+              <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.5 }}>
+                Play every single-player and Practice game immediately. Link an account only when you want cloud progress.
+              </p>
+            </div>
+            <div>
+              <div className="section-eyebrow">02 · Daily Reset (IST)</div>
+              <h3 style={{ margin: '8px 0 4px' }}>Shared midnight puzzle</h3>
+              <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.5 }}>
+                Official Daily Challenges reset worldwide at 00:00 Asia/Kolkata with server-side answer validation.
+              </p>
+            </div>
+            <div>
+              <div className="section-eyebrow">03 · Multiple Modes</div>
+              <h3 style={{ margin: '8px 0 4px' }}>Bot, Friend PvP & Live</h3>
+              <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.5 }}>
+                Challenge Easy/Medium/Hard bots on flagship games, or invite friends via code/link on desktop & mobile.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
     </>

@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import ModeRunner from './ModeRunner';
 
 const Loading = () => (
   <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: 48 }}>
@@ -32,5 +33,9 @@ export default function GameRunner({ slug }) {
   if (!Component) {
     return <div className="panel game-stage">Game module not found.</div>;
   }
-  return <Component />;
+  return (
+    <ModeRunner slug={slug}>
+      <Component />
+    </ModeRunner>
+  );
 }

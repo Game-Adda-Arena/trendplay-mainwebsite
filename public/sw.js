@@ -1,5 +1,5 @@
-const CACHE_NAME = 'gameadda-shell-v1';
-const STATIC_ASSETS = ['/', '/games', '/offline', '/manifest.json', '/icon.svg'];
+const CACHE_NAME = 'trendplay-shell-v2';
+const STATIC_ASSETS = ['/', '/games', '/offline', '/manifest.json', '/icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

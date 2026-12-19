@@ -14,7 +14,7 @@ export const GAMES = [
     tagline: 'Crack the 5-letter Hindi-English fusion word.',
     category: 'word',
     categoryLabel: 'Word & Language',
-    accent: '#C5F36A',
+    accent: '#FF2EA6',
     hasDaily: true,
     multiplayer: true,
     featured: true,
@@ -22,7 +22,7 @@ export const GAMES = [
     description: 'Daily 5-letter word deduction with instant tile feedback and sharable grids.',
     instructions: [
       'Guess the 5-letter target word in 6 attempts.',
-      'Lime marks the right letter in the exact slot.',
+      'Magenta marks the right letter in the exact slot.',
       'Amber marks a correct letter in a different slot.'
     ]
   },
@@ -106,7 +106,7 @@ export const GAMES = [
     description: 'Solve a valid 8-character equation using digits and +, -, *, =.',
     instructions: [
       'Enter an 8-character mathematically true equation.',
-      'Lime marks exact position matches.',
+      'Magenta marks exact position matches.',
       'Amber marks characters used elsewhere.'
     ]
   },
@@ -249,13 +249,13 @@ export const GAMES = [
     tagline: 'Millisecond trigger discipline.',
     category: 'quick',
     categoryLabel: 'Quick Play',
-    accent: '#C5F36A',
+    accent: '#FF2EA6',
     hasDaily: false,
     multiplayer: true,
-    description: 'Wait for Game Lime and tap instantly across 5 calibrated rounds.',
+    description: 'Wait for the Neon Magenta flash and strike instantly across 5 calibrated rounds.',
     instructions: [
       'Click Start to arm the panel.',
-      'Strike the instant it turns Game Lime.',
+      'Strike the instant it flashes Neon Magenta.',
       'Your 5-round average reaction time decides your rank.'
     ]
   },

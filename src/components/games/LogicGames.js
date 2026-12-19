@@ -138,7 +138,7 @@ export function LockCodeGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer || secret}
-          shareText={`GAMEADDA ARENA · Lock Code · ${finished.won ? `${guesses.length}/8` : 'X/8'} · Score ${finished.score}`}
+          shareText={`TRENDPLAY · Lock Code · ${finished.won ? `${guesses.length}/8` : 'X/8'} · Score ${finished.score}`}
           onRestart={() => { setPracticeOffset((r) => r + 1); setGuesses([]); setInput(''); setFinished(null); }}
         />
       )}
@@ -330,7 +330,7 @@ export function SudokuMiniGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          shareText={`GAMEADDA ARENA · Sudoku Mini Solved · Score ${finished.score}`}
+          shareText={`TRENDPLAY · Sudoku Mini Solved · Score ${finished.score}`}
           onRestart={reset}
         />
       )}
@@ -490,7 +490,7 @@ export function NumberWordleGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer || target}
-          shareText={`GAMEADDA ARENA · Number Wordle · ${finished.won ? `${guesses.length}/6` : 'X/6'} · Score ${finished.score}`}
+          shareText={`TRENDPLAY · Number Wordle · ${finished.won ? `${guesses.length}/6` : 'X/6'} · Score ${finished.score}`}
           onRestart={() => { setIdx((i) => i + 1); setGuesses([]); setInput(''); setFinished(null); }}
         />
       )}

@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'gameadda_arena_local_v1';
+const STORAGE_KEY = 'trendplay_local_v1';
+const LEGACY_STORAGE_KEY = 'gameadda_arena_local_v1';
 
 const DEFAULT_STATE = {
   displayName: 'Guest Player',
@@ -12,7 +13,9 @@ const DEFAULT_STATE = {
 export function readLocalProgress() {
   if (typeof window === 'undefined') return DEFAULT_STATE;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return DEFAULT_STATE;
     const parsed = JSON.parse(raw);
     return { ...DEFAULT_STATE, ...parsed };

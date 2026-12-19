@@ -1,17 +1,23 @@
 {
-  "name": "GAMEADDA ARENA",
-  "short_name": "GAMEADDA",
-  "description": "ENTER THE ARENA. OWN THE GAME. 16 daily & multiplayer mini-games.",
+  "name": "TRENDPLAY",
+  "short_name": "TRENDPLAY",
+  "description": "THINK FAST. PLAY SMART. OWN THE GAME. 16 daily & multiplayer mini-games.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#080909",
-  "theme_color": "#080909",
+  "background_color": "#07060B",
+  "theme_color": "#07060B",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

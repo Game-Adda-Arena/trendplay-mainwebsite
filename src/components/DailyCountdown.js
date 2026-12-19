@@ -3,11 +3,8 @@
 import { useEffect, useState } from 'react';
 
 function getTimeUntilIstMidnight() {
-  const now = new Date();
-  const istNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
-  const next = new Date(istNow);
-  next.setHours(24, 0, 0, 0);
-  const diff = Math.max(0, next.getTime() - istNow.getTime());
+  const istMs = (Date.now() + 19800000) % 86400000;
+  const diff = Math.max(0, 86400000 - istMs);
   const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
   const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
   const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');

@@ -76,7 +76,7 @@ export function MemoryMatchGame() {
         <GameResultBanner
           won={true}
           score={finished.score}
-          shareText={`GAMEADDA ARENA · Memory Match · ${moves} moves · Score ${finished.score}`}
+          shareText={`TRENDPLAY · Memory Match · ${moves} moves · Score ${finished.score}`}
           onRestart={() => { setDeck(buildDeck()); setFlipped([]); setMatched([]); setMoves(0); setFinished(null); }}
         />
       )}
@@ -135,9 +135,9 @@ export function ReactionSpeedGame() {
   const fg = phase === 'ready' ? '#080909' : 'var(--text)';
   const label =
     phase === 'ready'
-      ? 'TAP NOW!'
+      ? 'STRIKE NOW!'
       : phase === 'waiting'
-        ? 'HOLD... WAIT FOR LIME'
+        ? 'HOLD... WAIT FOR NEON'
         : phase === 'early'
           ? 'TOO EARLY — TAP TO RETRY'
           : times.length > 0 && !finished
@@ -174,7 +174,7 @@ export function ReactionSpeedGame() {
           won={true}
           score={finished.score}
           answer={`Average ${finished.avg} ms`}
-          shareText={`GAMEADDA ARENA · Reaction Speed · Avg ${finished.avg} ms · Score ${finished.score}`}
+          shareText={`TRENDPLAY · Reaction Speed · Avg ${finished.avg} ms · Score ${finished.score}`}
           onRestart={() => { setTimes([]); setLastMs(null); setFinished(null); setPhase('idle'); }}
         />
       )}
@@ -191,15 +191,21 @@ const DILEMMAS = [
 export function WouldYouRatherGame() {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);
+  const [votesCount, setVotesCount] = useState(0);
   const item = DILEMMAS[idx % DILEMMAS.length];
 
   function vote(side) {
+    if (picked) return;
     setPicked(side);
-    recordLocalGameResult({ slug: 'would-you-rather', won: true, score: 100 });
+    setVotesCount((v) => v + 1);
   }
 
   return (
     <div className="panel game-stage">
+      <div className="muted" style={{ fontSize: '0.84rem', marginBottom: 12, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <span>Party Poll · Non-Competitive (no ranked score awarded)</span>
+        <span>Dilemma {(idx % DILEMMAS.length) + 1}/{DILEMMAS.length} · Session Votes: {votesCount}</span>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
         <button
           type="button"
@@ -208,7 +214,7 @@ export function WouldYouRatherGame() {
           style={{ textAlign: 'left', borderColor: picked === 'a' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'a' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.a}</div>
-          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitA}% (starter sample)</div>}
+          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitA}% starter poll split{picked === 'a' ? ' · Your pick' : ''}</div>}
         </button>
         <button
           type="button"
@@ -217,11 +223,14 @@ export function WouldYouRatherGame() {
           style={{ textAlign: 'left', borderColor: picked === 'b' ? 'var(--lime)' : 'var(--border-strong)', background: picked === 'b' ? 'var(--lime-dim)' : 'var(--bg)' }}
         >
           <div style={{ fontWeight: 700, marginBottom: 8 }}>{item.b}</div>
-          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitB}% (starter sample)</div>}
+          {picked && <div style={{ color: 'var(--lime)', fontWeight: 700 }}>{item.splitB}% starter poll split{picked === 'b' ? ' · Your pick' : ''}</div>}
         </button>
       </div>
       {picked && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16, flexWrap: 'wrap', gap: 10 }}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setIdx(0); setPicked(null); setVotesCount(0); }}>
+            Reset Poll
+          </button>
           <button type="button" className="btn btn-primary btn-sm" onClick={() => { setIdx((i) => i + 1); setPicked(null); }}>
             Next Dilemma →
           </button>

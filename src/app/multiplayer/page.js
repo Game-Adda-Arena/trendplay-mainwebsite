@@ -11,11 +11,16 @@ const MP_GAMES = GAMES.filter((g) => g.multiplayer);
 function MultiplayerHubInner() {
   const searchParams = useSearchParams();
   const initialInviteCode = (searchParams.get('code') || '').trim().toUpperCase();
+  const paramMode = searchParams.get('mode');
+  const paramGame = searchParams.get('game');
+  const paramRounds = Number(searchParams.get('rounds') || '0');
+  const validParamGame = MP_GAMES.some((g) => g.slug === paramGame) ? paramGame : MP_GAMES[0]?.slug || 'shabd-guess';
+  const validParamRounds = [1, 3, 5].includes(paramRounds) ? paramRounds : validParamGame === 'shabd-guess' ? 5 : 3;
 
-  const [tab, setTab] = useState(initialInviteCode ? 'friends' : 'live');
-  const [gameSlug, setGameSlug] = useState(MP_GAMES[0]?.slug || 'shabd-guess');
+  const [tab, setTab] = useState(initialInviteCode || paramMode === 'friends' ? 'friends' : 'live');
+  const [gameSlug, setGameSlug] = useState(validParamGame);
   const [maxPlayers, setMaxPlayers] = useState(2);
-  const [totalRounds, setTotalRounds] = useState(3);
+  const [totalRounds, setTotalRounds] = useState(validParamRounds);
   const [joinCode, setJoinCode] = useState(initialInviteCode);
 
   // Auth / session identity
@@ -92,16 +97,18 @@ function MultiplayerHubInner() {
     }
   }, []);
 
-  const subscribeRoom = useCallback((sb, code, uid, accessToken) => {
+  const subscribeRoom = useCallback((sb, code, uid, accessToken, roomId = null) => {
     cleanupChannel();
     const channel = sb.channel(`room:${code}`, { config: { presence: { key: uid } } });
+    const roomFilter = roomId ? { filter: `room_id=eq.${roomId}` } : {};
+    const selfFilter = roomId ? { filter: `id=eq.${roomId}` } : {};
     channel
       .on('presence', { event: 'sync' }, () => {
         setPresenceCount(Object.keys(channel.presenceState()).length);
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players' }, () => refreshRoom(code, accessToken))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'multiplayer_rooms' }, () => refreshRoom(code, accessToken))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves' }, () => refreshRoom(code, accessToken))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', ...roomFilter }, () => refreshRoom(code, accessToken))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'multiplayer_rooms', ...selfFilter }, () => refreshRoom(code, accessToken))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves', ...roomFilter }, () => refreshRoom(code, accessToken))
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') await channel.track({ joinedAt: Date.now() });
       });
@@ -114,8 +121,8 @@ function MultiplayerHubInner() {
     setRoomCode(code);
     setMoveSeq(1);
     setRoundFeedback('');
-    await refreshRoom(code, accessToken);
-    subscribeRoom(sb, code, uid, accessToken);
+    const state = await refreshRoom(code, accessToken);
+    subscribeRoom(sb, code, uid, accessToken, state?.room?.id || null);
   }, [refreshRoom, subscribeRoom]);
 
   // --- LIVE PLAYERS MATCHMAKING ---
@@ -326,7 +333,7 @@ function MultiplayerHubInner() {
     if (reactionPhase === 'waiting') {
       clearTimeout(reactionTimerRef.current);
       setReactionPhase('idle');
-      setRoundFeedback('False start! Wait for Game Lime.');
+      setRoundFeedback('False start! Wait for Neon Magenta flash.');
       return;
     }
     if (reactionPhase === 'ready') {
@@ -594,7 +601,7 @@ function MultiplayerHubInner() {
                       fontWeight: 700
                     }}
                   >
-                    {reactionPhase === 'ready' ? 'STRIKE NOW!' : reactionPhase === 'waiting' ? 'HOLD FOR LIME...' : 'TAP TO ARM ROUND'}
+                    {reactionPhase === 'ready' ? 'STRIKE NOW!' : reactionPhase === 'waiting' ? 'HOLD FOR NEON...' : 'TAP TO ARM ROUND'}
                   </button>
                 )}
 

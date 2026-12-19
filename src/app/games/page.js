@@ -2,7 +2,7 @@ import GameCatalog from '@/components/GameCatalog';
 
 export const metadata = {
   title: 'All 16 Games',
-  description: 'Browse word, logic, cinema, world, and quick-play games inside GAMEADDA ARENA.'
+  description: 'Browse word, logic, cinema, world, and quick-play games inside TRENDPLAY.'
 };
 
 export default function GamesPage() {

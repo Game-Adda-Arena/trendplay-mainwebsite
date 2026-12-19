@@ -2,6 +2,7 @@ import { Space_Grotesk, Inter } from 'next/font/google';
 import './globals.css';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
+import MobileBottomNav from '@/components/MobileBottomNav';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 
 const spaceGrotesk = Space_Grotesk({
@@ -18,23 +19,44 @@ const inter = Inter({
   display: 'swap'
 });
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://trendplay.online').replace(/\/$/, '');
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'GAMEADDA ARENA — Enter the Arena. Own the Game.',
-    template: '%s | GAMEADDA ARENA'
+    default: 'TRENDPLAY — Think Fast. Play Smart. Own the Game.',
+    template: '%s | TRENDPLAY'
   },
-  description: 'Play 16 cinematic daily, logic, movie, world, and multiplayer mini-games instantly as a guest.',
+  description: 'Play 16 cinematic daily, logic, movie, world, and multiplayer mini-games instantly on TRENDPLAY.',
+  alternates: {
+    canonical: '/'
+  },
   manifest: '/manifest.json',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/favicon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/icons/favicon-32.png', sizes: '32x32', type: 'image/png' }
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }]
+  },
   openGraph: {
-    title: 'GAMEADDA ARENA',
-    description: 'ENTER THE ARENA. OWN THE GAME.',
-    type: 'website'
+    title: 'TRENDPLAY',
+    description: 'THINK FAST. PLAY SMART. OWN THE GAME.',
+    type: 'website',
+    siteName: 'TRENDPLAY',
+    images: [{ url: '/artwork/hero-banner.webp', width: 1671, height: 941, alt: 'TRENDPLAY' }]
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'TRENDPLAY — Think Fast. Play Smart. Own the Game.',
+    description: 'Play 16 daily, logic, movie, world, and multiplayer mini-games instantly on TRENDPLAY.',
+    images: ['/artwork/hero-banner.webp']
   }
 };
 
 export const viewport = {
-  themeColor: '#080909',
+  themeColor: '#07060B',
   width: 'device-width',
   initialScale: 1
 };
@@ -42,11 +64,16 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
+      <head>
+        <link rel="preload" as="image" href="/artwork/hero-banner-mobile.webp" media="(max-width: 768px)" fetchPriority="high" />
+        <link rel="preload" as="image" href="/artwork/hero-banner.webp" media="(min-width: 769px)" fetchPriority="high" />
+      </head>
       <body>
         <ServiceWorkerRegister />
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />
+        <MobileBottomNav />
       </body>
     </html>
   );

@@ -1,25 +1,58 @@
 import Link from 'next/link';
 
+// All 16 games now have dedicated WebP artwork
+const MATCHING_ARTWORK = new Set([
+  'shabd-guess',
+  'connections',
+  'word-ladder',
+  'lock-code',
+  'sudoku-mini',
+  'number-wordle',
+  'emoji-film',
+  'film-link',
+  'dialogue-guess',
+  'song-guess',
+  'flag-guess',
+  'country-guess',
+  'higher-or-lower',
+  'memory-match',
+  'reaction-speed',
+  'would-you-rather'
+]);
+
 export default function GameCard({ game }) {
+  const hasArt = MATCHING_ARTWORK.has(game.slug);
+
   return (
     <Link
       href={`/games/${game.slug}`}
-      className="game-card"
+      className="game-card-v2"
       style={{ '--accent': game.accent }}
     >
-      <div className="game-card-stripe" />
-      <div>
-        <div className="game-badges">
-          <span className="badge">{game.categoryLabel}</span>
+      <div className="game-card-art-slot">
+        {hasArt ? (
+          <img
+            src={`/artwork/games/${game.slug}.webp`}
+            alt=""
+            width="374"
+            height="246"
+            className="game-card-img"
+            loading="lazy"
+          />
+        ) : (
+          <span className="art-slot-label">Artwork pending</span>
+        )}
+        <div className="game-card-badges">
           {game.hasDaily && <span className="badge badge-lime">Daily</span>}
-          {game.multiplayer && <span className="badge">MP</span>}
+          {game.multiplayer && <span className="badge">PvP</span>}
         </div>
-        <h3>{game.title}</h3>
-        <p>{game.tagline}</p>
       </div>
-      <div className="game-card-footer">
-        <span>Play Now</span>
-        <span aria-hidden="true">→</span>
+      <div className="game-card-body">
+        <div style={{ minWidth: 0 }}>
+          <h3>{game.title}</h3>
+          <p>{game.tagline}</p>
+        </div>
+        <span className="card-arrow" aria-hidden="true">→</span>
       </div>
     </Link>
   );

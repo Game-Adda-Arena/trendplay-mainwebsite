@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GAMES, getGameBySlug, getRelatedGames } from '@/lib/games';
+import { GAME_GUIDES } from '@/lib/gameGuides';
 import GameRunner from '@/components/games/GameRunner';
 import GameCard from '@/components/GameCard';
 
@@ -12,9 +13,23 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const game = getGameBySlug(slug);
   if (!game) return { title: 'Game Not Found' };
+  const image = `/artwork/games/${slug}.webp`;
   return {
     title: game.title,
-    description: game.description
+    description: game.description,
+    alternates: { canonical: `/games/${slug}` },
+    openGraph: {
+      title: `${game.title} | TRENDPLAY`,
+      description: game.description,
+      type: 'website',
+      images: [{ url: image, alt: game.title }]
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${game.title} | TRENDPLAY`,
+      description: game.description,
+      images: [image]
+    }
   };
 }
 
@@ -24,9 +39,27 @@ export default async function GameDetailPage({ params }) {
   if (!game) notFound();
 
   const related = getRelatedGames(game.slug, 3);
+  const guide = GAME_GUIDES[game.slug];
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://trendplay.online').replace(/\/$/, '');
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'VideoGame',
+    name: game.title,
+    description: game.description,
+    genre: game.categoryLabel,
+    playMode: game.multiplayer ? 'MultiPlayer' : 'SinglePlayer',
+    applicationCategory: 'Game',
+    operatingSystem: 'Web',
+    url: `${siteUrl}/games/${game.slug}`,
+    publisher: {
+      '@type': 'Organization',
+      name: 'TRENDPLAY'
+    }
+  };
 
   return (
     <section className="section">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="container">
         <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
           <div>
@@ -46,6 +79,11 @@ export default async function GameDetailPage({ params }) {
 
         <div className="panel game-stage" style={{ marginTop: 22 }}>
           <h2 style={{ fontSize: '1.1rem', marginBottom: 10 }}>How to Play</h2>
+          {guide && (
+            <p style={{ color: 'var(--text)', lineHeight: 1.7, marginTop: 0, marginBottom: 14 }}>
+              {guide}
+            </p>
+          )}
           <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)', lineHeight: 1.7 }}>
             {game.instructions.map((line, i) => (
               <li key={i}>{line}</li>
