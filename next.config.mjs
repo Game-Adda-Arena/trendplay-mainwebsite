@@ -9,6 +9,21 @@ const nextConfig = {
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' }
     ]
   },
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'trendplay.online' }],
+        destination: 'https://www.trendplay.online/:path*',
+        permanent: true
+      },
+      {
+        source: '/games/connections',
+        destination: '/games/word-groups',
+        permanent: true
+      }
+    ];
+  },
   async headers() {
     return [
       {

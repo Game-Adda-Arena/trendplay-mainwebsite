@@ -6,6 +6,7 @@ import SiteFooter from '@/components/SiteFooter';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import { getStorageAssetUrl } from '@/lib/assets';
+import { GAME_COUNT } from '@/lib/games';
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -21,29 +22,16 @@ const inter = Inter({
   display: 'swap'
 });
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://trendplay.online').replace(/\/$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+const DEFAULT_DESC = `Play ${GAME_COUNT} free Instagram-style reel games: Shabd Guess (Hindi + English), Emoji Film, Lock Code, Film Link and more. Daily puzzles, no signup.`;
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'TRENDPLAY — Think Fast. Play Smart. Own the Game.',
+    default: 'TRENDPLAY — Free Daily & Multiplayer Browser Games',
     template: '%s | TRENDPLAY'
   },
-  description: 'Play 16 viral Instagram-trending reel games & daily browser puzzles: Shabd Guess, Lock Code, Film Link, Emoji Film, Connections, Sudoku Mini, Higher or Lower & Multiplayer.',
-  keywords: [
-    'TRENDPLAY',
-    'Instagram trending games',
-    'viral reel games online',
-    'Shabd Guess',
-    'Hindi English Wordle',
-    'Lock Code 4 digit game',
-    'Film Link movie game',
-    'Emoji Film quiz',
-    'Higher or Lower game',
-    'Sudoku Mini 4x4',
-    'Connections word game',
-    'daily puzzle games India'
-  ],
+  description: DEFAULT_DESC,
   alternates: {
     canonical: '/'
   },
@@ -57,16 +45,17 @@ export const metadata = {
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }]
   },
   openGraph: {
-    title: 'TRENDPLAY',
-    description: 'THINK FAST. PLAY SMART. OWN THE GAME.',
+    title: 'TRENDPLAY — Free Daily & Multiplayer Browser Games',
+    description: DEFAULT_DESC,
+    url: SITE_URL,
     type: 'website',
     siteName: 'TRENDPLAY',
-    images: [{ url: getStorageAssetUrl('artwork/hero-banner.webp'), width: 1671, height: 941, alt: 'TRENDPLAY' }]
+    images: [{ url: getStorageAssetUrl('artwork/hero-banner.webp'), width: 1671, height: 941, alt: 'TRENDPLAY daily and multiplayer games' }]
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TRENDPLAY — Think Fast. Play Smart. Own the Game.',
-    description: 'Play 16 daily, logic, movie, world, and multiplayer mini-games instantly on TRENDPLAY.',
+    title: 'TRENDPLAY — Free Daily & Multiplayer Browser Games',
+    description: DEFAULT_DESC,
     images: [getStorageAssetUrl('artwork/hero-banner.webp')]
   }
 };

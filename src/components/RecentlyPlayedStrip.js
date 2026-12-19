@@ -39,7 +39,7 @@ export default function RecentlyPlayedStrip() {
           return (
             <Link key={slug} href={`/games/${slug}`} className="game-card-v2" style={{ '--accent': g.accent }}>
               <div className="game-card-art-slot" style={{ height: 92 }}>
-                <img src={getStorageAssetUrl(`artwork/games/${slug}.webp`)} alt="" width="374" height="246" className="game-card-img" loading="lazy" />
+                <img src={getStorageAssetUrl(`artwork/games/${slug}.webp`)} alt={`${g.title} artwork`} width="374" height="246" className="game-card-img" loading="lazy" />
               </div>
               <div className="game-card-body" style={{ padding: '8px 10px' }}>
                 <h3 style={{ fontSize: '0.84rem', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.title}</h3>

@@ -12,7 +12,7 @@ function getTimeUntilIstMidnight() {
 }
 
 export default function DailyCountdown() {
-  const [label, setLabel] = useState('--:--:--');
+  const [label, setLabel] = useState(() => getTimeUntilIstMidnight());
 
   useEffect(() => {
     setLabel(getTimeUntilIstMidnight());
@@ -21,7 +21,7 @@ export default function DailyCountdown() {
   }, []);
 
   return (
-    <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--lime)', fontWeight: 700 }}>
+    <span suppressHydrationWarning style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--lime)', fontWeight: 700 }}>
       {label}
     </span>
   );

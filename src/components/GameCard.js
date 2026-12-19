@@ -4,7 +4,7 @@ import { getStorageAssetUrl } from '@/lib/assets';
 // All 16 games now have dedicated WebP artwork
 const MATCHING_ARTWORK = new Set([
   'shabd-guess',
-  'connections',
+  'word-groups',
   'word-ladder',
   'lock-code',
   'sudoku-mini',
@@ -37,7 +37,7 @@ export default function GameCard({ game }) {
         {hasArt ? (
           <img
             src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
-            alt=""
+            alt={`${game.title} game artwork`}
             width="374"
             height="246"
             className="game-card-img"

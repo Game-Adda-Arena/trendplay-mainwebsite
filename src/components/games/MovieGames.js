@@ -255,7 +255,9 @@ export function EmojiFilmGame() {
           <GameResultBanner
             won={finished.won}
             score={finished.score}
-            answer={finished.answer}
+            answer={isLive ? undefined : finished.answer}
+            gameTitle="EMOJI FILM"
+            shareText={`TRENDPLAY · Emoji Film\n🎬 ${finished.won ? 'Solved' : 'Played'} · Score: ${finished.score}`}
             onRestart={startNextRound}
           />
           {!isLive && (
@@ -532,7 +534,8 @@ export function FilmLinkGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
-          answer={`Linked in ${finished.hops} ${finished.hops === 1 ? 'hop' : 'hops'}`}
+          gameTitle="FILM LINK"
+          shareText={`TRENDPLAY · Film Link\n🔗 Linked in ${finished.hops} ${finished.hops === 1 ? 'hop' : 'hops'} · Score: ${finished.score}`}
           onRestart={() => setPairIdx((i) => i + 1)}
         />
       )}

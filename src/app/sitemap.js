@@ -1,7 +1,7 @@
 import { GAMES } from '@/lib/games';
 
 export default function sitemap() {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://trendplay.online').replace(/\/$/, '');
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
   const now = new Date();
 
   const staticRoutes = ['', '/games', '/daily', '/how-to-play', '/leaderboards', '/multiplayer', '/about', '/contact', '/privacy', '/terms'].map(

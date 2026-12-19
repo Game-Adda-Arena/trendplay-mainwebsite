@@ -17,9 +17,9 @@ export const GAME_GUIDES = {
     ],
     replay: 'Tap Play Again to start a fresh round, or click Share Result / IG Share Card to post your score.'
   },
-  connections: {
+  'word-groups': {
     overview:
-      'Connections is a 16-tile word-grouping puzzle. Your objective is to sort all 16 clues into four hidden thematic groups of four without making four mistakes.',
+      'Word Groups is a 16-tile word-grouping puzzle. Your objective is to sort all 16 clues into four hidden thematic groups of four without making four mistakes.',
     steps: [
       'Tap four tiles that share a common category, wordplay, or cultural link.',
       'Press Submit to test your group; correct groups lock in and reveal their theme.',

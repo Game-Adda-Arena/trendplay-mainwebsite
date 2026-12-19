@@ -11,7 +11,7 @@ const Loading = () => (
 
 const GAME_MAP = {
   'shabd-guess': dynamic(() => import('./WordGames').then((m) => m.ShabdGuessGame), { loading: Loading }),
-  connections: dynamic(() => import('./WordGames').then((m) => m.ConnectionsGame), { loading: Loading }),
+  'word-groups': dynamic(() => import('./WordGames').then((m) => m.ConnectionsGame), { loading: Loading }),
   'word-ladder': dynamic(() => import('./WordGames').then((m) => m.WordLadderGame), { loading: Loading }),
   'lock-code': dynamic(() => import('./LogicGames').then((m) => m.LockCodeGame), { loading: Loading }),
   'sudoku-mini': dynamic(() => import('./LogicGames').then((m) => m.SudokuMiniGame), { loading: Loading }),

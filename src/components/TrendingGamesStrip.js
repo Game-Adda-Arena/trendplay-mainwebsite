@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { GAMES } from '@/lib/games';
+import { GAME_COUNT, GAMES } from '@/lib/games';
 import GameCard from './GameCard';
 
 export default function TrendingGamesStrip() {
@@ -15,7 +15,7 @@ export default function TrendingGamesStrip() {
           </h2>
         </div>
         <Link href="/games" className="muted" style={{ fontSize: '0.84rem', fontWeight: 600 }}>
-          All 17 Games →
+          All {GAME_COUNT} Games →
         </Link>
       </div>
       <div className="trending-rail">

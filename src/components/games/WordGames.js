@@ -290,8 +290,18 @@ const CONNECTION_SETS = [
   ]
 ];
 
+function shuffleArray(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 export function ConnectionsGame() {
   const [setIdx, setSetIdx] = useState(0);
+  const [shuffleTick, setShuffleTick] = useState(0);
   const groups = CONNECTION_SETS[setIdx % CONNECTION_SETS.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
@@ -300,11 +310,13 @@ export function ConnectionsGame() {
 
   const initialTiles = useMemo(() => {
     if (liveDaily && setIdx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.tiles)) {
-      return liveDaily.puzzle.public_payload.tiles.map((word) => ({ word: String(word).toUpperCase(), group: null }));
+      return shuffleArray(
+        liveDaily.puzzle.public_payload.tiles.map((word) => ({ word: String(word).toUpperCase(), group: null }))
+      );
     }
     const all = groups.flatMap((g) => g.items.map((word) => ({ word, group: g.name })));
-    return all.sort((a, b) => a.word.localeCompare(b.word));
-  }, [groups, liveDaily, setIdx]);
+    return shuffleArray(all);
+  }, [groups, liveDaily, setIdx, shuffleTick]);
 
   const [solved, setSolved] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -463,9 +475,14 @@ export function ConnectionsGame() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div className="muted" style={{ fontSize: '0.9rem' }}>Mistakes remaining: <strong style={{ color: 'var(--lime)' }}>{4 - mistakes}</strong></div>
         {!finished && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={submitGroup} disabled={selected.length !== 4}>
-            Submit Group ({selected.length}/4)
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShuffleTick((t) => t + 1)}>
+              Shuffle
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={submitGroup} disabled={selected.length !== 4}>
+              Submit Group ({selected.length}/4)
+            </button>
+          </div>
         )}
       </div>
       {feedback && <p style={{ marginTop: 10, fontSize: '0.9rem', color: 'var(--muted)' }}>{feedback}</p>}

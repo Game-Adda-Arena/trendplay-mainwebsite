@@ -46,7 +46,7 @@ const VISUAL_EXAMPLES = {
     midCaption: 'Change 1 letter per step (COLD → CORD → CARD)',
     end: 'Reach Target (WARM) at or under Par!'
   },
-  connections: {
+  'word-groups': {
     start: 'Scan 16 mixed clue tiles',
     mid: [
       { ch: 'VADA', cls: 'tile-correct' },

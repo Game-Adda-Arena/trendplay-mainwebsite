@@ -57,7 +57,7 @@ export default function DailyMissionsStrip() {
             return (
               <Link key={m.slug} href={`/games/${m.slug}`} className="mission-card" style={{ '--accent': m.accent }}>
                 <div className="mission-art-wrap">
-                  <img src={m.art} alt="" width="374" height="246" className="mission-art-img" loading="lazy" />
+                  <img src={m.art} alt={`${m.title} daily mission artwork`} width="374" height="246" className="mission-art-img" loading="lazy" />
                 </div>
                 <div style={{ fontWeight: 700, fontSize: '0.82rem', letterSpacing: '0.03em' }}>{m.title}</div>
                 <div style={{ color: done ? 'var(--lime)' : 'var(--text)', fontWeight: 700, fontSize: '1rem', margin: '2px 0' }}>

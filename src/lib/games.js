@@ -29,8 +29,8 @@ export const GAMES = [
     ]
   },
   {
-    slug: 'connections',
-    title: 'Connections',
+    slug: 'word-groups',
+    title: 'Word Groups',
     tagline: 'Group 16 clues into 4 hidden themes.',
     category: 'word',
     categoryLabel: 'Word & Language',
@@ -299,6 +299,8 @@ export const GAMES = [
     ]
   }
 ];
+
+export const GAME_COUNT = GAMES.length;
 
 export function getGameBySlug(slug) {
   return GAMES.find((g) => g.slug === slug) || null;

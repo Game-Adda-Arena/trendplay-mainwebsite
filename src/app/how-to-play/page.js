@@ -1,12 +1,17 @@
 import Link from 'next/link';
-import { GAMES, CATEGORIES } from '@/lib/games';
+import { GAME_COUNT, GAMES, CATEGORIES } from '@/lib/games';
 import { GAME_GUIDES } from '@/lib/gameGuides';
 import HowToPlayVisual from '@/components/games/HowToPlayVisual';
 
 export const metadata = {
-  title: 'How to Play All 17 Games — Rules & Points',
-  description: 'Complete visual rules, step-by-step instructions, multiplayer modes, and points breakdown for all 17 TRENDPLAY browser & trending mini-games.',
-  alternates: { canonical: '/how-to-play' }
+  title: `How to Play All ${GAME_COUNT} Games — Rules & Tips`,
+  description: `Learn rules, tips, and scoring for all ${GAME_COUNT} free TRENDPLAY games including Shabd Guess, Lock Code, Emoji Film, Film Link, and Word Blanks.`,
+  alternates: { canonical: '/how-to-play' },
+  openGraph: {
+    title: `How to Play All ${GAME_COUNT} Games | TRENDPLAY`,
+    description: `Learn rules, tips, and scoring for all ${GAME_COUNT} free TRENDPLAY games including Shabd Guess, Lock Code, Emoji Film, Film Link, and Word Blanks.`,
+    url: 'https://www.trendplay.online/how-to-play'
+  }
 };
 
 function getPointsNote(game) {

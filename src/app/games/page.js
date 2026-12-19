@@ -1,22 +1,27 @@
 import GameCatalog from '@/components/GameCatalog';
-import { GAMES } from '@/lib/games';
+import { GAME_COUNT, GAMES } from '@/lib/games';
 
 export const metadata = {
-  title: 'All 16 Viral & Daily Games',
-  description: 'Browse all 16 trending Instagram reel games, word puzzles, logic vaults, Bollywood & Hollywood movie quizzes, and multiplayer duels on TRENDPLAY.',
-  alternates: { canonical: '/games' }
+  title: `All ${GAME_COUNT} Free Daily & Party Games`,
+  description: `Browse all ${GAME_COUNT} free browser games on TRENDPLAY: Shabd Guess, Lock Code, Film Link, Emoji Film, Word Groups, Sudoku Mini, Word Blanks & PvP.`,
+  alternates: { canonical: '/games' },
+  openGraph: {
+    title: `All ${GAME_COUNT} Free Daily & Party Games | TRENDPLAY`,
+    description: `Browse all ${GAME_COUNT} free browser games on TRENDPLAY: Shabd Guess, Lock Code, Film Link, Emoji Film, Word Groups, Sudoku Mini, Word Blanks & PvP.`,
+    url: 'https://www.trendplay.online/games'
+  }
 };
 
 export default function GamesPage() {
   const itemListSchema = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'TRENDPLAY — All 16 Games',
+    name: `TRENDPLAY — All ${GAME_COUNT} Games`,
     itemListElement: GAMES.map((g, i) => ({
       '@type': 'ListItem',
       position: i + 1,
       name: g.title,
-      url: `https://trendplay.online/games/${g.slug}`
+      url: `https://www.trendplay.online/games/${g.slug}`
     }))
   };
 

@@ -16,20 +16,23 @@ export async function generateMetadata({ params }) {
   const game = getGameBySlug(slug);
   if (!game) return { title: 'Game Not Found' };
   const image = getStorageAssetUrl(`artwork/games/${slug}.webp`);
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const desc = `Play ${game.title} free online on TRENDPLAY — ${game.description} No download or sign-up required.`;
   return {
-    title: game.title,
-    description: game.description,
+    title: `${game.title} — Play Free Online`,
+    description: desc.slice(0, 160),
     alternates: { canonical: `/games/${slug}` },
     openGraph: {
       title: `${game.title} | TRENDPLAY`,
-      description: game.description,
+      description: desc.slice(0, 160),
+      url: `${siteUrl}/games/${slug}`,
       type: 'website',
-      images: [{ url: image, alt: game.title }]
+      images: [{ url: image, alt: `${game.title} game artwork` }]
     },
     twitter: {
       card: 'summary_large_image',
       title: `${game.title} | TRENDPLAY`,
-      description: game.description,
+      description: desc.slice(0, 160),
       images: [image]
     }
   };
@@ -70,7 +73,7 @@ export default async function GameDetailPage({ params }) {
 
   const related = getRelatedGames(game.slug, 3);
   const guide = GAME_GUIDES[game.slug];
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://trendplay.online').replace(/\/$/, '');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -139,6 +142,31 @@ export default async function GameDetailPage({ params }) {
               <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
                 <strong style={{ color: 'var(--text)' }}>Replay &amp; Share:</strong> {guide.replay}
               </p>
+              <div>
+                <h3 style={{ fontSize: '0.96rem', color: 'var(--amber)', marginBottom: 6 }}>3 Quick Tips to Score Higher</h3>
+                <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)' }}>
+                  <li>Start strong with high-information moves to narrow down possibilities early.</li>
+                  <li>Use Practice Mode to warm up before locking in your official Daily Challenge attempt.</li>
+                  <li>{game.slug === 'shabd-guess' ? 'Hinglish words like SHABD, PYAAR, and MASAL bhi valid hain — keep them in mind!' : 'Watch your remaining attempts and pace each move carefully.'}</li>
+                </ul>
+              </div>
+              <div>
+                <h3 style={{ fontSize: '0.96rem', color: 'var(--cyan)', marginBottom: 6 }}>Frequently Asked Questions</h3>
+                <dl style={{ margin: 0, display: 'grid', gap: 8, fontSize: '0.88rem' }}>
+                  <div>
+                    <dt style={{ fontWeight: 700, color: 'var(--text)' }}>Do I need an account to play {game.title}?</dt>
+                    <dd className="muted" style={{ margin: '2px 0 0' }}>No. {game.title} works free in guest mode with zero sign-up required.</dd>
+                  </div>
+                  <div>
+                    <dt style={{ fontWeight: 700, color: 'var(--text)' }}>When do daily puzzles reset?</dt>
+                    <dd className="muted" style={{ margin: '2px 0 0' }}>Official daily challenges reset every midnight at 00:00 IST (Asia/Kolkata).</dd>
+                  </div>
+                  <div>
+                    <dt style={{ fontWeight: 700, color: 'var(--text)' }}>Can I share my {game.title} score on Instagram?</dt>
+                    <dd className="muted" style={{ margin: '2px 0 0' }}>Yes! Tap Share to IG Story after any round to generate a 9:16 score card without spoiling the answer.</dd>
+                  </div>
+                </dl>
+              </div>
             </div>
           ) : (
             <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)', lineHeight: 1.7 }}>

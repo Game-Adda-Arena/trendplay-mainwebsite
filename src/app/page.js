@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getIstDateString } from '@/lib/games';
+import { GAME_COUNT } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import DailyCountdown from '@/components/DailyCountdown';
 import DailyMissionsStrip from '@/components/DailyMissionsStrip';
@@ -9,12 +9,24 @@ import GameCatalog from '@/components/GameCatalog';
 import HomeStatsSidebar from '@/components/HomeStatsSidebar';
 
 export default function HomePage() {
-  const istDate = getIstDateString();
   const heroMobileUrl = getStorageAssetUrl('artwork/hero-banner-mobile.webp');
   const heroDesktopUrl = getStorageAssetUrl('artwork/hero-banner.webp');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'TRENDPLAY',
+    url: siteUrl,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${siteUrl}/games?q={search_term_string}`,
+      'query-input': 'required name=search_term_string'
+    }
+  };
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
       <section className="hero-v2 hero-v2-with-art">
         <picture>
           <source media="(max-width: 768px)" srcSet={heroMobileUrl} />
@@ -39,7 +51,7 @@ export default function HomePage() {
               OWN THE GAME.
             </h1>
             <p className="hero-v2-sub">
-              17 games. Daily challenges.<br />
+              {GAME_COUNT} games. Daily challenges.<br />
               One place to prove yourself.
             </p>
             <div className="hero-actions">
@@ -51,8 +63,8 @@ export default function HomePage() {
               </Link>
             </div>
             <div className="hero-footnote">
-              <span>NO DOWNLOAD. NO SIGN-UP. JUST PLAY.</span>
-              <span className="muted">· Daily Challenge resets in <DailyCountdown /></span>
+              <span>New daily puzzles every midnight IST.</span>
+              <span className="muted">· Resets in <DailyCountdown /></span>
             </div>
           </div>
           <div aria-hidden="true" />
@@ -61,9 +73,11 @@ export default function HomePage() {
 
       <section className="section" style={{ paddingTop: 28, paddingBottom: 24 }}>
         <div className="container">
-          <RecentlyPlayedStrip />
-          <TrendingGamesStrip />
           <DailyMissionsStrip />
+          <div style={{ marginTop: 24 }}>
+            <RecentlyPlayedStrip />
+            <TrendingGamesStrip />
+          </div>
         </div>
       </section>
 

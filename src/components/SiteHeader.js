@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import BrandMark from './BrandMark';
-import { CATEGORIES, GAMES } from '@/lib/games';
+import { CATEGORIES, GAME_COUNT, GAMES } from '@/lib/games';
 import { readLocalProgress } from '@/lib/storage';
 import { isSoundEnabled, playSound, setSoundEnabled } from '@/lib/sound';
 
@@ -98,7 +98,7 @@ export default function SiteHeader() {
                   </Link>
                 ))}
                 <Link href="/games" className="dropdown-item dropdown-highlight" onClick={() => { setGamesOpen(false); setMobileMenu(false); }}>
-                  Browse All 17 Games →
+                  Browse All {GAME_COUNT} Games →
                 </Link>
               </div>
             )}

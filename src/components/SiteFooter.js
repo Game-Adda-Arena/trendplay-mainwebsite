@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import BrandMark from './BrandMark';
+import { GAME_COUNT } from '@/lib/games';
 
 export default function SiteFooter() {
   return (
@@ -42,7 +43,7 @@ export default function SiteFooter() {
               Arena &amp; Modes
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7, fontSize: '0.88rem' }}>
-              <Link href="/games">All 17 Games</Link>
+              <Link href="/games">All {GAME_COUNT} Games</Link>
               <Link href="/daily">Daily Challenges</Link>
               <Link href="/multiplayer">Play with Friends &amp; Live PvP</Link>
               <Link href="/leaderboards">Global Leaderboards</Link>
