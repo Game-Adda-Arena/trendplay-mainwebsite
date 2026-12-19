@@ -4,6 +4,7 @@ import { GAMES, getGameBySlug, getRelatedGames } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { GAME_GUIDES } from '@/lib/gameGuides';
 import GameRunner from '@/components/games/GameRunner';
+import HowToPlayVisual from '@/components/games/HowToPlayVisual';
 import GameCard from '@/components/GameCard';
 
 export function generateStaticParams() {
@@ -106,7 +107,8 @@ export default async function GameDetailPage({ params }) {
         <GameRunner slug={game.slug} />
 
         <div className="panel game-stage" style={{ marginTop: 22 }}>
-          <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>How to Play {game.title}</h2>
+          <h2 style={{ fontSize: '1.2rem', marginBottom: 12 }}>How to Play {game.title}</h2>
+          <HowToPlayVisual slug={game.slug} />
           {guide ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14, lineHeight: 1.7 }}>
               <p style={{ color: 'var(--text)', margin: 0 }}>{guide.overview}</p>

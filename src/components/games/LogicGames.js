@@ -18,17 +18,8 @@ function makePin(seed) {
 
 function scoreDigits(guess, secret) {
   const marks = Array(4).fill('absent');
-  const counts = {};
   for (let i = 0; i < 4; i++) {
     if (guess[i] === secret[i]) marks[i] = 'correct';
-    else counts[secret[i]] = (counts[secret[i]] || 0) + 1;
-  }
-  for (let i = 0; i < 4; i++) {
-    if (marks[i] === 'correct') continue;
-    if (counts[guess[i]] > 0) {
-      marks[i] = 'present';
-      counts[guess[i]]--;
-    }
   }
   return marks;
 }
@@ -40,6 +31,7 @@ export function LockCodeGame() {
   });
   const [practiceOffset, setPracticeOffset] = useState(0);
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const secret = useMemo(() => makePin(round + practiceOffset), [round, practiceOffset]);
@@ -84,7 +76,7 @@ export function LockCodeGame() {
         setGuesses(res.guestSaved.guesses || []);
         if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -128,8 +120,8 @@ export function LockCodeGame() {
           {
             code: g,
             exact: res.evaluation.exact,
-            present: res.evaluation.present,
-            marks: res.evaluation.marks || []
+            present: 0,
+            marks: (res.evaluation.marks || []).map((m) => (m === 'correct' ? 'correct' : 'absent'))
           }
         ];
         setGuesses(next);
@@ -151,20 +143,11 @@ export function LockCodeGame() {
     }
 
     let exact = 0;
-    let present = 0;
-    const sc = {};
-    const gc = {};
     for (let i = 0; i < 4; i++) {
       if (g[i] === secret[i]) exact++;
-      else {
-        sc[secret[i]] = (sc[secret[i]] || 0) + 1;
-        gc[g[i]] = (gc[g[i]] || 0) + 1;
-      }
     }
-    for (const k of Object.keys(gc)) if (sc[k]) present += Math.min(gc[k], sc[k]);
-
     const marks = scoreDigits(g, secret);
-    const next = [...guesses, { code: g, exact, present, marks }];
+    const next = [...guesses, { code: g, exact, present: 0, marks }];
     setGuesses(next);
     setInput('');
     const won = exact === 4;
@@ -173,6 +156,14 @@ export function LockCodeGame() {
       recordLocalGameResult({ slug: 'lock-code', won, score });
       setFinished({ won, score, answer: secret });
     }
+  }
+
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
   }
 
   return (
@@ -204,7 +195,7 @@ export function LockCodeGame() {
               })}
             </div>
             <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
-              {row.exact === 4 ? 'Unlocked!' : `${row.exact} right spot · ${row.present} wrong spot`}
+              {row.exact === 4 ? 'Unlocked!' : `${row.exact} right spot`}
             </span>
           </div>
         ))}
@@ -223,7 +214,7 @@ export function LockCodeGame() {
         )}
         {guesses.length === 0 && (
           <p className="muted" style={{ textAlign: 'center', fontSize: '0.85rem' }}>
-            Crack the 4-digit PIN in 8 attempts. Green = exact, Yellow = misplaced, Grey = absent.
+            Crack the 4-digit PIN in 8 attempts. Green = right digit in right spot · Grey = wrong.
           </p>
         )}
       </div>
@@ -234,27 +225,25 @@ export function LockCodeGame() {
             <div key={ri} className="qwerty-row" style={{ gap: 8 }}>
               {row.map((key) => {
                 const state = digitColors[key];
-                const isAbsent = state === 'absent';
+                const keyClass = state === 'correct' ? 'qwerty-key-correct' : '';
                 return (
                   <button
                     key={key}
                     type="button"
-                    className={`qwerty-key ${state ? `qwerty-key-${state}` : ''} ${key === 'ENTER' ? 'btn-primary' : ''}`}
+                    className={`qwerty-key ${keyClass} ${key === 'ENTER' ? 'btn-primary' : ''}`}
                     style={{
                       maxWidth: 'none',
                       minHeight: 46,
-                      fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem',
-                      ...(isAbsent ? { opacity: 0.14, color: 'transparent', cursor: 'default' } : {})
+                      fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem'
                     }}
-                    disabled={isAbsent || (key === 'ENTER' && (submitting || input.length !== 4))}
+                    disabled={key === 'ENTER' && (submitting || input.length !== 4)}
                     onClick={() => {
-                      if (isAbsent) return;
                       if (key === '⌫') setInput((prev) => prev.slice(0, -1));
                       else if (key === 'ENTER') submit();
                       else setInput((prev) => (prev.length < 4 ? prev + key : prev));
                     }}
                   >
-                    {isAbsent ? '·' : key === 'ENTER' && submitting ? '…' : key}
+                    {key === 'ENTER' && submitting ? '…' : key}
                   </button>
                 );
               })}
@@ -610,6 +599,7 @@ export function NumberWordleGame() {
   const [idx, setIdx] = useState(0);
   const target = EQUATIONS[idx % EQUATIONS.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
@@ -636,7 +626,7 @@ export function NumberWordleGame() {
         setGuesses(res.guestSaved.guesses || []);
         if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 

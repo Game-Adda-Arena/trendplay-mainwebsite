@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { playSound } from '@/lib/sound';
 
 function extractGameTitle(shareText, explicitTitle) {
   if (explicitTitle) return explicitTitle;
@@ -99,7 +100,7 @@ async function renderShareCardBlob({ won, score, answer, gameTitle }) {
   // Footer CTA pill
   ctx.fillStyle = '#FF9F1C';
   ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText('16 DAILY & MULTIPLAYER GAMES · NO SIGN-UP', 120, 1180);
+  ctx.fillText('17 DAILY & MULTIPLAYER GAMES · NO SIGN-UP', 120, 1180);
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
@@ -107,6 +108,10 @@ async function renderShareCardBlob({ won, score, answer, gameTitle }) {
 export default function GameResultBanner({ won, score, answer, gameTitle, shareText, onRestart, restartLabel = 'Play Again' }) {
   const [copied, setCopied] = useState(false);
   const [cardState, setCardState] = useState('idle'); // idle | busy | saved
+
+  useEffect(() => {
+    playSound(won ? 'win' : 'wrong');
+  }, [won]);
 
   async function handleShare() {
     const text = shareText || `TRENDPLAY — ${won ? 'Victory' : 'Played'} | Score: ${score}`;

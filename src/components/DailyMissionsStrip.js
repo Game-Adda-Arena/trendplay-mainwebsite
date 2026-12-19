@@ -29,17 +29,26 @@ export default function DailyMissionsStrip() {
     setDoneMap(map);
   }, []);
 
+  const completedCount = MISSIONS.filter((m) => Boolean(doneMap[m.slug])).length;
+  const allDone = completedCount === MISSIONS.length;
+
   return (
     <div id="daily-missions" className="missions-featured-grid">
       <div className="missions-panel">
         <div className="missions-copy">
-          <div className="section-eyebrow">DAILY MISSIONS</div>
+          <div className="section-eyebrow">DAILY MISSIONS · {completedCount}/{MISSIONS.length}</div>
           <h2 className="display-italic" style={{ fontSize: 'clamp(1.35rem, 2.2vw, 1.85rem)', lineHeight: 1.05, margin: '6px 0 8px' }}>
             TODAY’S<br />CHALLENGES
           </h2>
-          <p className="muted" style={{ fontSize: '0.84rem', margin: 0 }}>
-            One shared daily puzzle for everyone (IST reset).
-          </p>
+          {allDone ? (
+            <div style={{ display: 'inline-block', padding: '6px 10px', borderRadius: 8, background: 'rgba(197, 243, 106, 0.14)', border: '1px solid var(--lime)', color: 'var(--lime)', fontSize: '0.78rem', fontWeight: 700 }}>
+              3/3 DAILY SWEEP COMPLETE! 🔥
+            </div>
+          ) : (
+            <p className="muted" style={{ fontSize: '0.84rem', margin: 0 }}>
+              One shared daily puzzle for everyone (IST reset).
+            </p>
+          )}
         </div>
 
         <div className="missions-cards">

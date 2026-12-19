@@ -423,30 +423,33 @@ export function FilmLinkGame() {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 12, alignItems: 'center', marginBottom: 16 }}>
-        <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', gap: 10, alignItems: 'center' }}>
-          {startInfo?.posterUrl && (
-            <img src={startInfo.posterUrl} alt={pair.start.title} style={{ width: 54, height: 80, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, padding: '6px 12px', borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+        <span style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.86rem' }}>Hops: {hops}</span>
+        <span className="muted" style={{ fontSize: '0.8rem' }}>Par {pair.par}</span>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
+        <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8 }}>
+          <div className="badge">START</div>
+          {startInfo?.posterUrl ? (
+            <img src={startInfo.posterUrl} alt={pair.start.title} style={{ width: '100%', maxWidth: 110, aspectRatio: '2 / 3', borderRadius: 8, objectFit: 'cover' }} />
+          ) : (
+            <div style={{ width: '100%', maxWidth: 110, aspectRatio: '2 / 3', borderRadius: 8, background: 'linear-gradient(145deg, #1a1528, #0f172a)', border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 8 }}>
+              <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>{pair.start.title}</div>
+              <div className="muted" style={{ fontSize: '0.72rem', marginTop: 4 }}>{startInfo?.year || pair.start.year}</div>
+            </div>
           )}
-          <div style={{ minWidth: 0 }}>
-            <div className="badge" style={{ marginBottom: 4 }}>START</div>
-            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{pair.start.title}</div>
-            <div className="muted" style={{ fontSize: '0.75rem' }}>{startInfo?.year || pair.start.year}</div>
-          </div>
         </div>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.88rem' }}>Hops: {hops}</div>
-          <div className="muted" style={{ fontSize: '0.74rem' }}>Par {pair.par}</div>
-        </div>
-        <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', gap: 10, alignItems: 'center', borderColor: 'rgba(197, 243, 106, 0.35)' }}>
-          {targetInfo?.posterUrl && (
-            <img src={targetInfo.posterUrl} alt={pair.target.title} style={{ width: 54, height: 80, borderRadius: 6, objectFit: 'cover', flexShrink: 0 }} />
+        <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8, borderColor: 'rgba(197, 243, 106, 0.35)' }}>
+          <div className="badge badge-lime">TARGET</div>
+          {targetInfo?.posterUrl ? (
+            <img src={targetInfo.posterUrl} alt={pair.target.title} style={{ width: '100%', maxWidth: 110, aspectRatio: '2 / 3', borderRadius: 8, objectFit: 'cover' }} />
+          ) : (
+            <div style={{ width: '100%', maxWidth: 110, aspectRatio: '2 / 3', borderRadius: 8, background: 'linear-gradient(145deg, #182316, #0f172a)', border: '1px solid rgba(197, 243, 106, 0.3)', display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 8 }}>
+              <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>{pair.target.title}</div>
+              <div className="muted" style={{ fontSize: '0.72rem', marginTop: 4 }}>{targetInfo?.year || pair.target.year}</div>
+            </div>
           )}
-          <div style={{ minWidth: 0 }}>
-            <div className="badge badge-lime" style={{ marginBottom: 4 }}>TARGET</div>
-            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{pair.target.title}</div>
-            <div className="muted" style={{ fontSize: '0.75rem' }}>{targetInfo?.year || pair.target.year}</div>
-          </div>
         </div>
       </div>
 

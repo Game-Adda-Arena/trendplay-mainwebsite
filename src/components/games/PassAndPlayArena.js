@@ -116,7 +116,7 @@ export default function PassAndPlayArena({ slug }) {
         return;
       }
       setError('');
-      const marks = scoreWord(g, secret);
+      const marks = g.split('').map((d, i) => (d === secret[i] ? 'correct' : 'absent'));
       const next = [...guesses, { code: g, marks }];
       setGuesses(next);
       setGuessInput('');
@@ -251,26 +251,56 @@ export default function PassAndPlayArena({ slug }) {
             })}
           </div>
           {error && <p style={{ color: '#FF5C7A', marginBottom: 10 }}>{error}</p>}
-          <form onSubmit={submitGuess} style={{ display: 'flex', gap: 8, maxWidth: 360, margin: '0 auto' }}>
-            <input
-              className="input"
-              maxLength={5}
-              value={guessInput}
-              onChange={(e) => setGuessInput(e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))}
-              placeholder="5-letter guess..."
-              style={{ textAlign: 'center', letterSpacing: '0.18em', fontWeight: 700 }}
-            />
-            <button type="submit" className="btn btn-primary">Guess</button>
-          </form>
+          <div className="qwerty-board">
+            {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, rowIdx) => (
+              <div key={row} className="qwerty-row">
+                {rowIdx === 2 && (
+                  <button type="button" className="qwerty-key qwerty-key-wide" onClick={() => submitGuess()}>
+                    ENTER
+                  </button>
+                )}
+                {row.split('').map((ch) => {
+                  let st = '';
+                  for (const g of guesses) {
+                    for (let i = 0; i < 5; i++) {
+                      if (g.word[i] === ch) {
+                        if (g.marks[i] === 'correct') st = 'correct';
+                        else if (g.marks[i] === 'present' && st !== 'correct') st = 'present';
+                        else if (!st) st = 'absent';
+                      }
+                    }
+                  }
+                  const isAbsent = st === 'absent';
+                  return (
+                    <button
+                      key={ch}
+                      type="button"
+                      disabled={isAbsent}
+                      className={`qwerty-key ${st ? `qwerty-key-${st}` : ''}`}
+                      style={isAbsent ? { opacity: 0.2 } : undefined}
+                      onClick={() => !isAbsent && setGuessInput((p) => (p.length < 5 ? p + ch : p))}
+                    >
+                      {ch}
+                    </button>
+                  );
+                })}
+                {rowIdx === 2 && (
+                  <button type="button" className="qwerty-key qwerty-key-wide" onClick={() => setGuessInput((p) => p.slice(0, -1))}>
+                    ⌫
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
       {phase === 'guess' && slug === 'lock-code' && (
         <div>
           <p className="muted" style={{ fontSize: '0.85rem', marginBottom: 12 }}>
-            {guesserLabel}: Crack {setterLabel}&apos;s 4-digit PIN. Green = exact slot, Amber = wrong slot, Grey = not in PIN.
+            {guesserLabel}: Crack {setterLabel}&apos;s 4-digit PIN. Green = right digit in right spot · Grey = wrong.
           </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 16, maxWidth: 340, margin: '0 auto 16px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12, maxWidth: 340, margin: '0 auto 12px' }}>
             {guesses.map((row, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
                 {row.code.split('').map((d, di) => (
@@ -280,20 +310,37 @@ export default function PassAndPlayArena({ slug }) {
                 ))}
               </div>
             ))}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, paddingTop: 4 }}>
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="tile" style={{ width: 44, height: 48, borderColor: guessInput[i] ? 'var(--cyan)' : undefined }}>
+                  {guessInput[i] || ''}
+                </div>
+              ))}
+            </div>
           </div>
           {error && <p style={{ color: '#FF5C7A', marginBottom: 10 }}>{error}</p>}
-          <form onSubmit={submitGuess} style={{ display: 'flex', gap: 8, maxWidth: 320, margin: '0 auto' }}>
-            <input
-              className="input"
-              inputMode="numeric"
-              maxLength={4}
-              value={guessInput}
-              onChange={(e) => setGuessInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              placeholder="4 digits..."
-              style={{ textAlign: 'center', letterSpacing: '0.25em', fontWeight: 700 }}
-            />
-            <button type="submit" className="btn btn-primary">Check</button>
-          </form>
+          <div className="qwerty-board" style={{ maxWidth: 300 }}>
+            {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['⌫', '0', 'ENTER']].map((row, ri) => (
+              <div key={ri} className="qwerty-row" style={{ gap: 8 }}>
+                {row.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`qwerty-key ${key === 'ENTER' ? 'btn-primary' : ''}`}
+                    style={{ maxWidth: 'none', minHeight: 44, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
+                    disabled={key === 'ENTER' && guessInput.length !== 4}
+                    onClick={() => {
+                      if (key === '⌫') setGuessInput((p) => p.slice(0, -1));
+                      else if (key === 'ENTER') submitGuess();
+                      else setGuessInput((p) => (p.length < 4 ? p + key : p));
+                    }}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

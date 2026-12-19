@@ -40,6 +40,7 @@ export function ShabdGuessGame() {
     [randomWord, roundOffset]
   );
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
@@ -86,7 +87,7 @@ export function ShabdGuessGame() {
         setGuesses(res.guestSaved.guesses || []);
         if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -171,6 +172,14 @@ export function ShabdGuessGame() {
     setInput('');
     setError('');
     setFinished(null);
+  }
+
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
   }
 
   return (
@@ -281,6 +290,7 @@ export function ConnectionsGame() {
   const [setIdx, setSetIdx] = useState(0);
   const groups = CONNECTION_SETS[setIdx % CONNECTION_SETS.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -324,7 +334,7 @@ export function ConnectionsGame() {
           setFinished({ won: res.session.won, score: res.session.score || 0 });
         }
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -395,6 +405,14 @@ export function ConnectionsGame() {
     setMistakes(0);
     setFeedback('');
     setFinished(null);
+  }
+
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
   }
 
   return (
@@ -476,6 +494,7 @@ export function WordLadderGame() {
   const [idx, setIdx] = useState(0);
   const localLadder = LADDERS[idx % LADDERS.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -506,7 +525,7 @@ export function WordLadderGame() {
       } else {
         setSteps([liveStart]);
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 

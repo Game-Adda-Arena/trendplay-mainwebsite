@@ -29,6 +29,7 @@ function MultiplayerHubInner() {
 
   // Matchmaking state
   const [mmStatus, setMmStatus] = useState('idle'); // idle | queued | matched
+  const [mmWaitSecs, setMmWaitSecs] = useState(0);
   const mmTimerRef = useRef(null);
 
   // Active Room state
@@ -145,9 +146,11 @@ function MultiplayerHubInner() {
         return;
       }
       setMmStatus('queued');
+      setMmWaitSecs(0);
       setMessage('Searching for compatible live opponent...');
       if (mmTimerRef.current) clearInterval(mmTimerRef.current);
       mmTimerRef.current = setInterval(async () => {
+        setMmWaitSecs((s) => s + 3);
         try {
           const check = await apiFetch('/api/multiplayer/matchmaking', { token: accessToken });
           if (check.status === 'matched' && check.roomCode) {
@@ -423,7 +426,30 @@ function MultiplayerHubInner() {
                     </div>
                   </div>
                   {mmStatus === 'queued' ? (
-                    <button type="button" className="btn btn-secondary" onClick={handleCancelQueue}>Cancel Queue</button>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      <button type="button" className="btn btn-secondary" onClick={handleCancelQueue}>
+                        Cancel Queue ({mmWaitSecs}s)
+                      </button>
+                      {mmWaitSecs >= 15 && (
+                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <span className="muted" style={{ fontSize: '0.82rem' }}>
+                            No live opponent joined yet. You can keep waiting or jump right in:
+                          </span>
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => { handleCancelQueue(); setTab('friends'); }}
+                            >
+                              Create Friend Room
+                            </button>
+                            <Link href={`/games/${gameSlug}`} className="btn btn-secondary btn-sm">
+                              Play Solo / vs Bot →
+                            </Link>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <button type="button" className="btn btn-primary" onClick={handleEnterQueue} disabled={busy}>
                       {busy ? 'Joining Queue...' : 'Find Live Match'}

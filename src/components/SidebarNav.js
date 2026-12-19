@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CATEGORIES } from '@/lib/games';
@@ -15,6 +15,7 @@ const TOP_ITEMS = [
 ];
 
 const CAT_ICONS = {
+  trending: '🔥',
   word: '🔤',
   logic: '🔢',
   movies: '🎬',
@@ -25,6 +26,28 @@ const CAT_ICONS = {
 export default function SidebarNav() {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [installTip, setInstallTip] = useState('');
+
+  useEffect(() => {
+    function onBeforeInstall(e) {
+      e.preventDefault();
+      setInstallPrompt(e);
+    }
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  async function handleInstallApp() {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+      return;
+    }
+    setInstallTip('Browser menu → "Add to Home Screen" / "Install App"');
+    setTimeout(() => setInstallTip(''), 5000);
+  }
 
   return (
     <aside
@@ -73,6 +96,26 @@ export default function SidebarNav() {
             {expanded && <span className="tp-sidebar-label">{cat.label}</span>}
           </Link>
         ))}
+      </div>
+
+      <div className="tp-sidebar-divider" />
+
+      <div className="tp-sidebar-group">
+        <button
+          type="button"
+          className="tp-sidebar-item"
+          onClick={handleInstallApp}
+          title="Install App / Add to Home Screen"
+          style={{ width: '100%', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}
+        >
+          <span className="tp-sidebar-icon" aria-hidden="true">📲</span>
+          {expanded && <span className="tp-sidebar-label">Install App</span>}
+        </button>
+        {installTip && (
+          <div style={{ fontSize: '0.68rem', color: 'var(--cyan)', padding: '4px 8px', lineHeight: 1.3 }}>
+            {installTip}
+          </div>
+        )}
       </div>
     </aside>
   );

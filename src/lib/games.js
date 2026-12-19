@@ -142,7 +142,7 @@ export const GAMES = [
     hasDaily: true,
     multiplayer: false,
     maxAttempts: 6,
-    description: 'Bridge two movies or stars via shared cast members (TMDB ready).',
+    description: 'Bridge two movies or stars via shared cast members.',
     instructions: [
       'Pick the linking actor or movie at each hop.',
       'Reach the destination film before hops run out.',

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import BrandMark from './BrandMark';
 import { CATEGORIES, GAMES } from '@/lib/games';
 import { readLocalProgress } from '@/lib/storage';
+import { isSoundEnabled, playSound, setSoundEnabled } from '@/lib/sound';
 
 export default function SiteHeader() {
   const pathname = usePathname();
@@ -17,7 +18,12 @@ export default function SiteHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
   const wrapRef = useRef(null);
+
+  useEffect(() => {
+    setSoundOn(isSoundEnabled());
+  }, []);
 
   useEffect(() => {
     const sync = () => {
@@ -92,7 +98,7 @@ export default function SiteHeader() {
                   </Link>
                 ))}
                 <Link href="/games" className="dropdown-item dropdown-highlight" onClick={() => { setGamesOpen(false); setMobileMenu(false); }}>
-                  Browse All 16 Games →
+                  Browse All 17 Games →
                 </Link>
               </div>
             )}
@@ -138,6 +144,21 @@ export default function SiteHeader() {
         </div>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={soundOn ? 'Mute game sounds' : 'Enable game sounds'}
+            title={soundOn ? 'Sound On' : 'Sound Muted'}
+            onClick={() => {
+              const next = !soundOn;
+              setSoundOn(next);
+              setSoundEnabled(next);
+              if (next) playSound('tap');
+            }}
+          >
+            <span style={{ fontSize: '1rem' }} aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span>
+          </button>
+
           <Link href="/profile" className="streak-pill" data-streak={streak} title="Your Daily Streak">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">
               <path d="M13.5 2s.5 3.5-2 6c-1.5 1.5-1.5 3-1.5 3s-2-1.5-2-4C5 9.5 4 13 4 15a8 8 0 0 0 16 0c0-5-3.5-9-6.5-13z" />
