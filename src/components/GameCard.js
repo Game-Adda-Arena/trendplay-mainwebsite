@@ -54,7 +54,7 @@ export default function GameCard({ game }) {
       </div>
       <div className="game-card-body">
         <div style={{ minWidth: 0, width: '100%' }}>
-          <h3 style={{ margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{game.title}</h3>
+          <h3 style={{ margin: 0 }}>{game.title}</h3>
         </div>
       </div>
     </Link>

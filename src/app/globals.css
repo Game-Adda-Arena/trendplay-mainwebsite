@@ -1384,15 +1384,32 @@ button {
   .universe-bar .pills {
     width: 100%;
     max-width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    -webkit-overflow-scrolling: touch;
+    flex-wrap: wrap;
+    gap: 6px;
   }
 
   .universe-bar .pill-compact {
     white-space: nowrap;
     flex-shrink: 0;
+  }
+
+  .universe-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .universe-panel .game-card-v2 {
+    background: var(--bg);
+  }
+
+  .game-card-art-slot {
+    height: auto;
+    aspect-ratio: 374 / 246;
   }
 
   .games-grid-6 {
@@ -1406,7 +1423,8 @@ button {
   }
 
   .game-card-body h3 {
-    font-size: 0.76rem;
+    font-size: 0.78rem;
+    line-height: 1.25;
   }
 
   .game-card-body p {
