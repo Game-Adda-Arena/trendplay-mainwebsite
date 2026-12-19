@@ -17,7 +17,7 @@ export default function GameCatalog({ initialCategory = 'all', showHeader = fals
     <div>
       <div className="universe-bar">
         {showHeader && (
-          <h2 className="display-italic" style={{ fontSize: 'clamp(1.25rem, 2.2vw, 1.65rem)', whiteSpace: 'nowrap' }}>
+          <h2 className="display-italic" style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.65rem)', margin: 0 }}>
             EXPLORE THE GAME UNIVERSE
           </h2>
         )}

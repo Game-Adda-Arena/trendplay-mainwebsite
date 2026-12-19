@@ -1485,18 +1485,36 @@ button {
 
 @media (max-width: 1024px) {
   .trending-rail {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-    padding-bottom: 6px;
+  }
+}
+
+@media (max-width: 640px) {
+  .trending-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .universe-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .universe-bar .pills {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
     scrollbar-width: none;
   }
-  .trending-rail::-webkit-scrollbar {
+  .universe-bar .pills::-webkit-scrollbar {
     display: none;
   }
-  .trending-rail > .game-card-v2 {
-    flex: 0 0 185px;
-    scroll-snap-align: start;
+  .universe-bar .pill {
+    flex-shrink: 0;
+  }
+  .game-card-art-slot {
+    height: auto;
+    aspect-ratio: 374 / 246;
   }
 }
