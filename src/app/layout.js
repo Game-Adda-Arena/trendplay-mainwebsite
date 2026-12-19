@@ -4,6 +4,7 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import { getStorageAssetUrl } from '@/lib/assets';
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -45,13 +46,13 @@ export const metadata = {
     description: 'THINK FAST. PLAY SMART. OWN THE GAME.',
     type: 'website',
     siteName: 'TRENDPLAY',
-    images: [{ url: '/artwork/hero-banner.webp', width: 1671, height: 941, alt: 'TRENDPLAY' }]
+    images: [{ url: getStorageAssetUrl('artwork/hero-banner.webp'), width: 1671, height: 941, alt: 'TRENDPLAY' }]
   },
   twitter: {
     card: 'summary_large_image',
     title: 'TRENDPLAY — Think Fast. Play Smart. Own the Game.',
     description: 'Play 16 daily, logic, movie, world, and multiplayer mini-games instantly on TRENDPLAY.',
-    images: ['/artwork/hero-banner.webp']
+    images: [getStorageAssetUrl('artwork/hero-banner.webp')]
   }
 };
 
@@ -65,8 +66,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
       <head>
-        <link rel="preload" as="image" href="/artwork/hero-banner-mobile.webp" media="(max-width: 768px)" fetchPriority="high" />
-        <link rel="preload" as="image" href="/artwork/hero-banner.webp" media="(min-width: 769px)" fetchPriority="high" />
+        <link rel="preload" as="image" href={getStorageAssetUrl('artwork/hero-banner-mobile.webp')} media="(max-width: 768px)" fetchPriority="high" />
+        <link rel="preload" as="image" href={getStorageAssetUrl('artwork/hero-banner.webp')} media="(min-width: 769px)" fetchPriority="high" />
       </head>
       <body>
         <ServiceWorkerRegister />

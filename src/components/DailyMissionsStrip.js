@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { readLocalProgress } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
+import { getStorageAssetUrl } from '@/lib/assets';
 
 const MISSIONS = [
-  { slug: 'shabd-guess', title: 'SHABD GUESS', subtitle: 'Guess the 5-letter word.', accent: '#FF2EA6', art: '/artwork/games/shabd-guess.webp' },
-  { slug: 'lock-code', title: 'LOCK CODE', subtitle: 'Crack the 4-digit code.', accent: '#F5D042', art: '/artwork/games/lock-code.webp' },
-  { slug: 'emoji-film', title: 'EMOJI FILM', subtitle: 'Guess the film from emojis.', accent: '#F97316', art: '/artwork/games/emoji-film.webp' }
+  { slug: 'shabd-guess', title: 'SHABD GUESS', subtitle: 'Guess the 5-letter word.', accent: '#FF2EA6', art: getStorageAssetUrl('artwork/games/shabd-guess.webp') },
+  { slug: 'lock-code', title: 'LOCK CODE', subtitle: 'Crack the 4-digit code.', accent: '#F5D042', art: getStorageAssetUrl('artwork/games/lock-code.webp') },
+  { slug: 'emoji-film', title: 'EMOJI FILM', subtitle: 'Guess the film from emojis.', accent: '#F97316', art: getStorageAssetUrl('artwork/games/emoji-film.webp') }
 ];
 
 export default function DailyMissionsStrip() {
@@ -61,7 +62,7 @@ export default function DailyMissionsStrip() {
       </div>
 
       <div className="featured-lock-card">
-        <img src="/artwork/games/lock-code.webp" alt="Lock Code featured artwork" width="374" height="246" className="featured-bg-img" loading="eager" />
+        <img src={getStorageAssetUrl('artwork/games/lock-code.webp')} alt="Lock Code featured artwork" width="374" height="246" className="featured-bg-img" loading="eager" />
         <div className="featured-bg-scrim" aria-hidden="true" />
         <div style={{ position: 'relative', zIndex: 2 }}>
           <span className="featured-tag">TODAY’S FEATURED GAME</span>

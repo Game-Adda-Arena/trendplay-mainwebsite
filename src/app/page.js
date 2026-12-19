@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getIstDateString } from '@/lib/games';
+import { getStorageAssetUrl } from '@/lib/assets';
 import DailyCountdown from '@/components/DailyCountdown';
 import DailyMissionsStrip from '@/components/DailyMissionsStrip';
 import GameCatalog from '@/components/GameCatalog';
@@ -7,14 +8,16 @@ import HomeStatsSidebar from '@/components/HomeStatsSidebar';
 
 export default function HomePage() {
   const istDate = getIstDateString();
+  const heroMobileUrl = getStorageAssetUrl('artwork/hero-banner-mobile.webp');
+  const heroDesktopUrl = getStorageAssetUrl('artwork/hero-banner.webp');
 
   return (
     <>
       <section className="hero-v2 hero-v2-with-art">
         <picture>
-          <source media="(max-width: 768px)" srcSet="/artwork/hero-banner-mobile.webp" />
+          <source media="(max-width: 768px)" srcSet={heroMobileUrl} />
           <img
-            src="/artwork/hero-banner.webp"
+            src={heroDesktopUrl}
             alt="TRENDPLAY neon sunset hero artwork"
             width="1280"
             height="721"

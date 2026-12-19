@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getStorageAssetUrl } from '@/lib/assets';
 
 // All 16 games now have dedicated WebP artwork
 const MATCHING_ARTWORK = new Set([
@@ -32,7 +33,7 @@ export default function GameCard({ game }) {
       <div className="game-card-art-slot">
         {hasArt ? (
           <img
-            src={`/artwork/games/${game.slug}.webp`}
+            src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
             alt=""
             width="374"
             height="246"

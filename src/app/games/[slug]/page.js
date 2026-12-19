@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { GAMES, getGameBySlug, getRelatedGames } from '@/lib/games';
+import { getStorageAssetUrl } from '@/lib/assets';
 import { GAME_GUIDES } from '@/lib/gameGuides';
 import GameRunner from '@/components/games/GameRunner';
 import GameCard from '@/components/GameCard';
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const game = getGameBySlug(slug);
   if (!game) return { title: 'Game Not Found' };
-  const image = `/artwork/games/${slug}.webp`;
+  const image = getStorageAssetUrl(`artwork/games/${slug}.webp`);
   return {
     title: game.title,
     description: game.description,
