@@ -11,8 +11,10 @@ import {
   pickNextLockBotGuess,
   pickQuizBotAnswer,
   getQuizBotProfile,
+  getBotIntervalMs,
   rollBotReactionMs
 } from '@/lib/computerOpponents';
+import { SHABD_MAX_ATTEMPTS, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
 import { recordLocalGameResult } from '@/lib/storage';
 import GameResultBanner from './GameResultBanner';
 
@@ -43,6 +45,16 @@ export default function VsComputerArena({ slug }) {
   const rxStartRef = useRef(0);
   const rxTimerRef = useRef(null);
   const botTimerRef = useRef(null);
+  const botAttemptsRef = useRef([]);
+  const playerAttemptsRef = useRef([]);
+
+  useEffect(() => {
+    botAttemptsRef.current = botAttempts;
+  }, [botAttempts]);
+
+  useEffect(() => {
+    playerAttemptsRef.current = playerAttempts;
+  }, [playerAttempts]);
 
   useEffect(() => {
     return () => {
@@ -72,6 +84,52 @@ export default function VsComputerArena({ slug }) {
       setQuizItem(AI_FLAG_CHALLENGES[(roundNum - 1 + Math.floor(Math.random() * 3)) % AI_FLAG_CHALLENGES.length]);
     }
   }
+
+  // Autonomous timed bot turns for Shabd Guess & Lock Code
+  useEffect(() => {
+    if (!started || matchFinished || roundDone || !target) return undefined;
+    if (slug !== 'shabd-guess' && slug !== 'lock-code') return undefined;
+
+    const maxBotTries = slug === 'shabd-guess' ? SHABD_MAX_ATTEMPTS : 8;
+    const intervalMs = getBotIntervalMs(difficulty);
+
+    botTimerRef.current = setInterval(() => {
+      const currentBot = botAttemptsRef.current;
+      const currentPlayer = playerAttemptsRef.current;
+      if (currentBot.length >= maxBotTries) return;
+
+      if (slug === 'shabd-guess') {
+        const botGuess = pickNextShabdBotGuess({ history: currentBot, difficulty });
+        const bMarks = scoreWordTiles(botGuess, target);
+        const nextB = [...currentBot, { guess: botGuess, marks: bMarks }];
+        botAttemptsRef.current = nextB;
+        setBotAttempts(nextB);
+
+        if (botGuess === target) {
+          const pts = Math.max(200, (SHABD_MAX_ATTEMPTS + 2 - nextB.length) * 100);
+          finishRound('bot', 0, pts, `Computer solved ${target} in ${nextB.length} tries.`);
+        } else if (nextB.length >= maxBotTries && currentPlayer.length >= maxBotTries) {
+          finishRound('draw', 0, 0, `Both missed! Word was ${target}.`);
+        }
+      } else {
+        const botGuess = pickNextLockBotGuess({ history: currentBot, difficulty });
+        const bRes = scoreLockCode(botGuess, target);
+        const nextB = [...currentBot, { guess: botGuess, ...bRes }];
+        botAttemptsRef.current = nextB;
+        setBotAttempts(nextB);
+
+        if (bRes.exact === 4) {
+          const pts = Math.max(200, (9 - nextB.length) * 80);
+          finishRound('bot', 0, pts, `Computer cracked ${target} in ${nextB.length} tries.`);
+        } else if (nextB.length >= maxBotTries && currentPlayer.length >= maxBotTries) {
+          finishRound('draw', 0, 0, `Vault locked! Code was ${target}.`);
+        }
+      }
+    }, intervalMs);
+
+    return () => clearInterval(botTimerRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, round, target, roundDone, matchFinished, difficulty, slug]);
 
   // Trigger real bot think timer for quiz buzzer rounds
   useEffect(() => {
@@ -126,41 +184,36 @@ export default function VsComputerArena({ slug }) {
 
   function handleWordSubmit(e) {
     e.preventDefault();
-    if (roundDone) return;
+    if (roundDone || playerAttempts.length >= SHABD_MAX_ATTEMPTS) return;
     const g = guessInput.trim().toUpperCase();
     if (!/^[A-Z]{5}$/.test(g)) {
       setError('Enter a valid 5-letter word.');
       return;
     }
+    if (!isValidFiveLetterWord(g)) {
+      setError('Not in word list.');
+      return;
+    }
     setError('');
     const pMarks = scoreWordTiles(g, target);
     const nextP = [...playerAttempts, { guess: g, marks: pMarks }];
+    playerAttemptsRef.current = nextP;
     setPlayerAttempts(nextP);
     setGuessInput('');
 
     if (g === target) {
-      const pts = Math.max(200, (7 - nextP.length) * 100);
+      const pts = Math.max(200, (SHABD_MAX_ATTEMPTS + 2 - nextP.length) * 100);
       finishRound('player', pts, 0, `You solved ${target} in ${nextP.length} tries!`);
       return;
     }
-
-    // Bot takes a genuine constraint-based guess in response
-    const botGuess = pickNextShabdBotGuess({ history: botAttempts, difficulty });
-    const bMarks = scoreWordTiles(botGuess, target);
-    const nextB = [...botAttempts, { guess: botGuess, marks: bMarks }];
-    setBotAttempts(nextB);
-
-    if (botGuess === target) {
-      const pts = Math.max(200, (7 - nextB.length) * 100);
-      finishRound('bot', 0, pts, `Computer solved ${target} in ${nextB.length} tries.`);
-    } else if (nextP.length >= 6) {
+    if (nextP.length >= SHABD_MAX_ATTEMPTS && botAttemptsRef.current.length >= SHABD_MAX_ATTEMPTS) {
       finishRound('draw', 0, 0, `Both missed! Word was ${target}.`);
     }
   }
 
   function handleLockSubmit(e) {
     e.preventDefault();
-    if (roundDone) return;
+    if (roundDone || playerAttempts.length >= 8) return;
     const g = guessInput.trim();
     if (!/^\d{4}$/.test(g)) {
       setError('Enter exactly 4 digits (0–9).');
@@ -169,6 +222,7 @@ export default function VsComputerArena({ slug }) {
     setError('');
     const pRes = scoreLockCode(g, target);
     const nextP = [...playerAttempts, { guess: g, ...pRes }];
+    playerAttemptsRef.current = nextP;
     setPlayerAttempts(nextP);
     setGuessInput('');
 
@@ -177,28 +231,25 @@ export default function VsComputerArena({ slug }) {
       finishRound('player', pts, 0, `Vault cracked (${target}) in ${nextP.length} tries!`);
       return;
     }
-
-    const botGuess = pickNextLockBotGuess({ history: botAttempts, difficulty });
-    const bRes = scoreLockCode(botGuess, target);
-    const nextB = [...botAttempts, { guess: botGuess, ...bRes }];
-    setBotAttempts(nextB);
-
-    if (bRes.exact === 4) {
-      const pts = Math.max(200, (9 - nextB.length) * 80);
-      finishRound('bot', 0, pts, `Computer cracked ${target} in ${nextB.length} tries.`);
-    } else if (nextP.length >= 8) {
+    if (nextP.length >= 8 && botAttemptsRef.current.length >= 8) {
       finishRound('draw', 0, 0, `Vault locked! Code was ${target}.`);
     }
   }
 
   function handleQuizPick(opt) {
     if (roundDone || !quizItem) return;
+    if (playerAttempts.some((a) => a.choice === opt)) return;
     const ans = slug === 'emoji-film' ? quizItem.answer : quizItem.name;
     if (opt === ans) {
       finishRound('player', 300, 0, `Correct! "${ans}"`);
     } else {
-      setPlayerAttempts((prev) => [...prev, { choice: opt, ok: false }]);
-      finishRound('bot', 0, 150, `Missed! Answer was "${ans}".`);
+      const nextWrong = [...playerAttempts, { choice: opt, ok: false }];
+      setPlayerAttempts(nextWrong);
+      if (nextWrong.length >= 2) {
+        finishRound('bot', 0, 150, `Out of tries! Answer was "${ans}".`);
+      } else {
+        setError(`Not "${opt}" — 1 try left before the bot steals!`);
+      }
     }
   }
 
@@ -385,15 +436,27 @@ export default function VsComputerArena({ slug }) {
               {quizItem.stripes.map((c, i) => <div key={i} style={{ flex: 1, background: c }} />)}
             </div>
           )}
-          {botAttempts.length > 0 && !roundDone && (
-            <p className="muted" style={{ fontSize: '0.84rem' }}>Bot guessed wrong! Your chance to steal.</p>
+          {!roundDone && (
+            <p className="muted" style={{ fontSize: '0.84rem', marginBottom: 10 }}>
+              {botAttempts.length > 0 ? 'Bot guessed wrong! Your chance to steal.' : 'Computer is thinking...'}
+            </p>
           )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
-            {quizItem.options.map((opt) => (
-              <button key={opt} type="button" className="btn btn-secondary" onClick={() => handleQuizPick(opt)} disabled={Boolean(roundDone)}>
-                {opt}
-              </button>
-            ))}
+            {quizItem.options.map((opt) => {
+              const tried = playerAttempts.some((a) => a.choice === opt);
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  className="btn btn-secondary"
+                  style={tried ? { opacity: 0.45, borderColor: 'var(--danger)' } : undefined}
+                  onClick={() => handleQuizPick(opt)}
+                  disabled={Boolean(roundDone) || tried}
+                >
+                  {opt}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -435,13 +498,25 @@ export default function VsComputerArena({ slug }) {
       )}
 
       {matchFinished && (
-        <GameResultBanner
-          won={playerScore > botScore}
-          score={playerScore}
-          answer={`Final: You ${playerScore} – ${botScore} Computer (${roundLog.filter((r) => r.winner === 'player').length}W)`}
-          shareText={`TRENDPLAY · ${slug} vs ${difficulty.toUpperCase()} Bot · ${playerScore}-${botScore}`}
-          onRestart={startMatch}
-        />
+        <div>
+          {roundLog.length > 0 && (
+            <div style={{ marginTop: 14, marginBottom: 12, padding: 12, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+              <div className="muted" style={{ fontSize: '0.78rem', textTransform: 'uppercase', marginBottom: 6 }}>Round-by-Round Log</div>
+              {roundLog.map((r) => (
+                <div key={r.round} style={{ fontSize: '0.84rem', marginBottom: 4 }}>
+                  <strong>R{r.round}:</strong> {r.note}
+                </div>
+              ))}
+            </div>
+          )}
+          <GameResultBanner
+            won={playerScore > botScore}
+            score={playerScore}
+            answer={`Final: You ${playerScore} – ${botScore} Computer (${roundLog.filter((r) => r.winner === 'player').length}W)`}
+            shareText={`TRENDPLAY · ${slug} vs ${difficulty.toUpperCase()} Bot · ${playerScore}-${botScore}`}
+            onRestart={startMatch}
+          />
+        </div>
       )}
     </div>
   );

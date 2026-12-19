@@ -4,16 +4,9 @@
  * Zero random fake scores — every guess/move follows real game rules and feedback.
  */
 
-export const AI_WORD_POOL = [
-  'ARENA', 'BLAST', 'BRAIN', 'CROWN', 'CRANE', 'DRIFT', 'FLAME', 'FLASH',
-  'GHOST', 'GLOBE', 'GRADE', 'HEART', 'JOKER', 'KARMA', 'LIGHT', 'MANGO',
-  'MUSIC', 'NEXUS', 'NIGHT', 'NORTH', 'OCEAN', 'PARTY', 'PILOT', 'PLANT',
-  'POINT', 'POWER', 'PRIZE', 'PULSE', 'QUICK', 'RADIO', 'RALLY', 'RIVER',
-  'ROUTE', 'SABER', 'SCORE', 'SHARP', 'SHINE', 'SMART', 'SMILE', 'SOUND',
-  'SPACE', 'SPARK', 'SPEED', 'STAGE', 'STORM', 'STYLE', 'SWEET', 'TEMPO',
-  'THEME', 'TIGER', 'TITLE', 'TOWER', 'TRACK', 'TRAIN', 'TREND', 'TRUTH',
-  'ULTRA', 'UNITY', 'VALOR', 'VIDEO', 'VOICE', 'WATCH', 'WATER', 'WORLD'
-];
+import { SHABD_WORD_LIST } from './fiveLetterDictionary.js';
+
+export const AI_WORD_POOL = SHABD_WORD_LIST;
 
 export const AI_EMOJI_CHALLENGES = [
   { emojis: '🦁👑🌅', answer: 'The Lion King', options: ['The Lion King', 'Madagascar', 'Jungle Book', 'Tarzan'] },
@@ -78,6 +71,12 @@ function marksEqual(a, b) {
  * - medium: filters candidate pool strictly against every past tile feedback
  * - hard: filters strictly AND scores remaining candidates by letter coverage frequency
  */
+export function getBotIntervalMs(difficulty = 'medium') {
+  if (difficulty === 'easy') return 4500;
+  if (difficulty === 'hard') return 2100;
+  return 3200;
+}
+
 export function pickNextShabdBotGuess({ history = [], difficulty = 'medium', pool = AI_WORD_POOL, rng = Math.random }) {
   const used = new Set(history.map((h) => h.guess));
   let candidates = pool.filter((w) => !used.has(w));

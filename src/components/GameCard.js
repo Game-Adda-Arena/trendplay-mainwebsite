@@ -21,6 +21,8 @@ const MATCHING_ARTWORK = new Set([
   'would-you-rather'
 ]);
 
+const VS_COMPUTER_SLUGS = new Set(['shabd-guess', 'lock-code', 'emoji-film', 'flag-guess', 'reaction-speed']);
+
 export default function GameCard({ game }) {
   const hasArt = MATCHING_ARTWORK.has(game.slug);
 
@@ -45,6 +47,7 @@ export default function GameCard({ game }) {
         )}
         <div className="game-card-badges">
           {game.hasDaily && <span className="badge badge-lime">Daily</span>}
+          {VS_COMPUTER_SLUGS.has(game.slug) && <span className="badge">vs Bot</span>}
           {game.multiplayer && <span className="badge">PvP</span>}
         </div>
       </div>
