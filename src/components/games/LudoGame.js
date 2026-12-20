@@ -5,7 +5,6 @@ import { recordLocalGameResult } from '@/lib/storage';
 import { playSound } from '@/lib/sound';
 import GameResultBanner from './GameResultBanner';
 
-// Standard 52-cell outer loop (row, col on 15x15 grid)
 const OUTER_PATH = [
   [6,1],[6,2],[6,3],[6,4],[6,5],
   [5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
@@ -24,7 +23,7 @@ const HOME_STRETCH = {
 
 const START_OFFSET = { red: 0, cyan: 26 };
 const SAFE_GLOBAL = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-const FAST_MODE_SECS = 300; // 5-minute Fast Mode
+const FAST_MODE_SECS = 300;
 
 function getTokenCoord(player, progress, idx) {
   if (progress < 0) {
@@ -35,6 +34,26 @@ function getTokenCoord(player, progress, idx) {
   if (progress >= 51) return HOME_STRETCH[player][progress - 51];
   const gIdx = (START_OFFSET[player] + progress) % 52;
   return OUTER_PATH[gIdx];
+}
+
+function DiceFaceSvg({ value }) {
+  const pipMap = {
+    1: [[24, 24]],
+    2: [[14, 14], [34, 34]],
+    3: [[14, 14], [24, 24], [34, 34]],
+    4: [[14, 14], [34, 14], [14, 34], [34, 34]],
+    5: [[14, 14], [34, 14], [24, 24], [14, 34], [34, 34]],
+    6: [[14, 12], [34, 12], [14, 24], [34, 24], [14, 36], [34, 36]]
+  };
+  const pips = pipMap[value] || [[24, 24]];
+  return (
+    <svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="2" y="2" width="44" height="44" rx="10" fill="#F2F0E9" stroke="#C5F36A" strokeWidth="2.5" />
+      {pips.map(([cx, cy], i) => (
+        <circle key={i} cx={cx} cy={cy} r="4.2" fill="#07060B" />
+      ))}
+    </svg>
+  );
 }
 
 export function LudoGame() {
@@ -145,7 +164,7 @@ export function LudoGame() {
     } else if (movable.length === 1 && !(vsBot && turn === 'cyan')) {
       setTimeout(() => moveToken(turn, movable[0], roll), 300);
     } else {
-      setStatus(`Rolled ${roll}! Tap a glowing token to move.`);
+      setStatus(`Rolled ${roll}! Tap a glowing goti to move.`);
     }
   }, [finished, dice, turn, canMoveToken, moveToken, vsBot]);
 
@@ -180,51 +199,95 @@ export function LudoGame() {
         </div>
       </div>
 
-      <svg viewBox="0 0 300 300" style={{ width: '100%', maxWidth: 340, margin: '0 auto 12px', display: 'block', borderRadius: 12, border: '2px solid var(--border-strong)', background: '#0e0c16' }}>
-        {/* Home yards */}
-        <rect x="0" y="0" width="120" height="120" fill="rgba(255,46,166,0.16)" stroke="#FF2EA6" strokeWidth="1" />
-        <rect x="180" y="0" width="120" height="120" fill="rgba(163,230,53,0.1)" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-        <rect x="0" y="180" width="120" height="120" fill="rgba(245,158,11,0.1)" stroke="rgba(255,255,255,0.1)" strokeWidth="1" />
-        <rect x="180" y="180" width="120" height="120" fill="rgba(0,229,255,0.16)" stroke="#00E5FF" strokeWidth="1" />
-        {/* Center trophy zone */}
-        <rect x="120" y="120" width="60" height="60" fill="rgba(197,243,106,0.14)" stroke="var(--lime)" strokeWidth="1.5" />
-        <text x="150" y="156" textAnchor="middle" fill="#F2F0E9" fontSize="18">👑</text>
+      <svg viewBox="0 0 300 300" style={{ width: '100%', maxWidth: 360, margin: '0 auto 14px', display: 'block', borderRadius: 14, border: '2px solid var(--border-strong)', background: '#0e0c16', boxShadow: '0 14px 36px rgba(0,0,0,0.5)' }}>
+        <defs>
+          <radialGradient id="goti-red" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#FF9AD5" />
+            <stop offset="55%" stopColor="#FF2EA6" />
+            <stop offset="100%" stopColor="#9D0B5E" />
+          </radialGradient>
+          <radialGradient id="goti-cyan" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor="#B8F6FF" />
+            <stop offset="55%" stopColor="#00E5FF" />
+            <stop offset="100%" stopColor="#007A8A" />
+          </radialGradient>
+        </defs>
 
-        {/* Track cells */}
-        {OUTER_PATH.map(([r, c], gi) => (
-          <rect
-            key={gi}
-            x={c * 20}
-            y={r * 20}
-            width="20"
-            height="20"
-            fill={SAFE_GLOBAL.has(gi) ? 'rgba(245,158,11,0.22)' : 'rgba(255,255,255,0.04)'}
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth="0.6"
-          />
+        {/* 4 Corner Home Yards */}
+        <rect x="0" y="0" width="120" height="120" fill="#2A0F22" stroke="#FF2EA6" strokeWidth="1.5" />
+        <rect x="16" y="16" width="88" height="88" rx="14" fill="#120B14" stroke="rgba(255,46,166,0.4)" />
+        <rect x="180" y="0" width="120" height="120" fill="#1B2A12" stroke="#A3E635" strokeWidth="1.5" />
+        <rect x="196" y="16" width="88" height="88" rx="14" fill="#0F140C" stroke="rgba(163,230,53,0.35)" />
+        <rect x="0" y="180" width="120" height="120" fill="#2B1F0B" stroke="#F59E0B" strokeWidth="1.5" />
+        <rect x="16" y="196" width="88" height="88" rx="14" fill="#161108" stroke="rgba(245,158,11,0.35)" />
+        <rect x="180" y="180" width="120" height="120" fill="#0B2730" stroke="#00E5FF" strokeWidth="1.5" />
+        <rect x="196" y="196" width="88" height="88" rx="14" fill="#081318" stroke="rgba(0,229,255,0.4)" />
+
+        {/* Home Yard circular bases */}
+        {[[45,45],[75,45],[45,75],[75,75]].map(([cx,cy], i) => (
+          <circle key={`rb-${i}`} cx={cx} cy={cy} r="10" fill="rgba(255,46,166,0.2)" stroke="#FF2EA6" strokeWidth="1.2" />
         ))}
+        {[[225,225],[255,225],[225,255],[255,255]].map(([cx,cy], i) => (
+          <circle key={`cb-${i}`} cx={cx} cy={cy} r="10" fill="rgba(0,229,255,0.2)" stroke="#00E5FF" strokeWidth="1.2" />
+        ))}
+
+        {/* 4-Color Center Home Triangles */}
+        <polygon points="120,120 150,150 120,180" fill="#FF2EA6" fillOpacity="0.82" stroke="#07060B" strokeWidth="1.2" />
+        <polygon points="120,120 180,120 150,150" fill="#A3E635" fillOpacity="0.72" stroke="#07060B" strokeWidth="1.2" />
+        <polygon points="180,120 180,180 150,150" fill="#00E5FF" fillOpacity="0.82" stroke="#07060B" strokeWidth="1.2" />
+        <polygon points="120,180 180,180 150,150" fill="#F59E0B" fillOpacity="0.72" stroke="#07060B" strokeWidth="1.2" />
+        <circle cx="150" cy="150" r="11" fill="#07060B" stroke="#F2F0E9" strokeWidth="1.2" />
+        <text x="150" y="154" textAnchor="middle" fill="#F59E0B" fontSize="11">👑</text>
+
+        {/* Track cells + Safe Stars */}
+        {OUTER_PATH.map(([r, c], gi) => {
+          const isStartRed = gi === 0;
+          const isStartCyan = gi === 26;
+          const isSafe = SAFE_GLOBAL.has(gi);
+          return (
+            <g key={gi}>
+              <rect
+                x={c * 20}
+                y={r * 20}
+                width="20"
+                height="20"
+                fill={isStartRed ? 'rgba(255,46,166,0.4)' : isStartCyan ? 'rgba(0,229,255,0.4)' : isSafe ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.05)'}
+                stroke="rgba(255,255,255,0.14)"
+                strokeWidth="0.7"
+              />
+              {isSafe && (
+                <text x={c * 20 + 10} y={r * 20 + 13.5} textAnchor="middle" fill="#F59E0B" fontSize="11" opacity="0.85">★</text>
+              )}
+            </g>
+          );
+        })}
+
         {HOME_STRETCH.red.slice(0, 5).map(([r, c], i) => (
-          <rect key={`rh-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="rgba(255,46,166,0.28)" stroke="rgba(255,46,166,0.5)" strokeWidth="0.6" />
+          <rect key={`rh-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="rgba(255,46,166,0.34)" stroke="rgba(255,46,166,0.65)" strokeWidth="0.7" />
         ))}
         {HOME_STRETCH.cyan.slice(0, 5).map(([r, c], i) => (
-          <rect key={`ch-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="rgba(0,229,255,0.28)" stroke="rgba(0,229,255,0.5)" strokeWidth="0.6" />
+          <rect key={`ch-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="rgba(0,229,255,0.34)" stroke="rgba(0,229,255,0.65)" strokeWidth="0.7" />
         ))}
 
-        {/* Tokens */}
+        {/* 3D Glossy Pin-Style Gotis */}
         {['red', 'cyan'].map((pl) =>
           tokens[pl].map((prog, idx) => {
             const [r, c] = getTokenCoord(pl, prog, idx);
+            const cx = c * 20 + 10;
+            const cy = r * 20 + 10;
             const movable = dice !== null && turn === pl && !(vsBot && pl === 'cyan') && canMoveToken(pl, idx, dice);
             return (
               <g key={`${pl}-${idx}`} onClick={() => movable && moveToken(pl, idx, dice)} style={{ cursor: movable ? 'pointer' : 'default' }}>
+                <ellipse cx={cx} cy={cy + 6} rx="6" ry="2.6" fill="rgba(0,0,0,0.65)" />
                 <circle
-                  cx={c * 20 + 10}
-                  cy={r * 20 + 10}
-                  r={movable ? 8.5 : 7}
-                  fill={pl === 'red' ? '#FF2EA6' : '#00E5FF'}
-                  stroke={movable ? '#C5F36A' : '#07060B'}
-                  strokeWidth={movable ? 2.5 : 1.5}
+                  cx={cx}
+                  cy={cy}
+                  r={movable ? 8.8 : 7.4}
+                  fill={`url(#goti-${pl})`}
+                  stroke={movable ? '#C5F36A' : '#FFFFFF'}
+                  strokeWidth={movable ? 2.4 : 1}
                 />
+                <circle cx={cx - 2.2} cy={cy - 2.2} r="2.1" fill="rgba(255,255,255,0.75)" />
               </g>
             );
           })
@@ -232,14 +295,16 @@ export function LudoGame() {
       </svg>
 
       {!finished ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
           <button
             type="button"
             className="btn btn-primary"
+            style={{ gap: 10 }}
             disabled={dice !== null || (vsBot && turn === 'cyan')}
             onClick={rollDice}
           >
-            {dice !== null ? `🎲 Rolled: ${dice}` : vsBot && turn === 'cyan' ? 'Bot Rolling...' : '🎲 Roll Dice'}
+            <DiceFaceSvg value={dice || 6} />
+            <span>{dice !== null ? `Rolled ${dice}` : vsBot && turn === 'cyan' ? 'Bot Rolling...' : 'Roll Dice'}</span>
           </button>
           <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>{status}</p>
         </div>

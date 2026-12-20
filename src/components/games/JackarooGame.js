@@ -8,7 +8,7 @@ import GameResultBanner from './GameResultBanner';
 
 const SUITS = ['♠', '♥', '♦', '♣'];
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const TRACK_LEN = 48; // 48-slot circular track + 4 home slots per player
+const TRACK_LEN = 48;
 
 const RULE_DESC = {
   A: 'Move 1 or 11 steps, OR bring out a New Ball',
@@ -17,7 +17,7 @@ const RULE_DESC = {
   4: 'Move -4 steps (backwards)',
   5: 'Move ANY open ball (yours or Bot) 5 steps',
   6: 'Move 6 steps',
-  7: 'Split 7 steps across 2 balls (e.g. 4 + 3)',
+  7: 'Split 7 steps across 2 balls (4 + 3)',
   8: 'Move 8 steps',
   9: 'Move 9 steps',
   10: 'Move 10 steps OR force Bot discard',
@@ -41,31 +41,34 @@ function buildDeck52() {
 }
 
 const MARBLE_STYLES = {
-  'marble-neon': { p1: '#FF2EA6', p2: '#00E5FF', glyph: null },
-  'marble-gold': { p1: '#F59E0B', p2: '#00E5FF', glyph: '🟡' },
-  'marble-fire': { p1: '#EF4444', p2: '#00E5FF', glyph: '🔥' },
-  'marble-emoji': { p1: '#FF2EA6', p2: '#00E5FF', glyph: '😎' }
+  'marble-neon': { p1Light: '#FF9AD5', p1Main: '#FF2EA6', p1Dark: '#9D0B5E', p2Light: '#B8F6FF', p2Main: '#00E5FF', p2Dark: '#007A8A', glyph: null },
+  'marble-gold': { p1Light: '#FEF08A', p1Main: '#F59E0B', p1Dark: '#92400E', p2Light: '#B8F6FF', p2Main: '#00E5FF', p2Dark: '#007A8A', glyph: '🟡' },
+  'marble-fire': { p1Light: '#FDBA74', p1Main: '#EF4444', p1Dark: '#7F1D1D', p2Light: '#B8F6FF', p2Main: '#00E5FF', p2Dark: '#007A8A', glyph: '🔥' },
+  'marble-emoji': { p1Light: '#FF9AD5', p1Main: '#FF2EA6', p1Dark: '#9D0B5E', p2Light: '#B8F6FF', p2Main: '#00E5FF', p2Dark: '#007A8A', glyph: '😎' }
 };
+
+function getTrackPoint(pos) {
+  // 48-hole rounded-square / diamond-chamfered Jackaroo track on 300x300 viewBox
+  const angle = (pos / TRACK_LEN) * Math.PI * 2 + Math.PI / 2;
+  const r = 112;
+  return [150 + Math.cos(angle) * r, 150 + Math.sin(angle) * r];
+}
 
 export function JackarooGame() {
   const [deck, setDeck] = useState(() => buildDeck52());
   const [hands, setHands] = useState({ p1: [], bot: [] });
-  // Marble position: -1 = in base, 0..47 = track, 48..51 = safe home
   const [marbles, setMarbles] = useState({ p1: [-1, -1, -1, -1], bot: [-1, -1, -1, -1] });
   const [turn, setTurn] = useState('p1');
   const [selectedCard, setSelectedCard] = useState(null);
-  const [splitStep, setSplitStep] = useState(null); // For 7 split: { firstBall, firstSteps }
   const [marbleSkin, setMarbleSkin] = useState('marble-neon');
-  const [status, setStatus] = useState('Pick a card to play!');
+  const [status, setStatus] = useState('Pick a card from your hand to play!');
   const [finished, setFinished] = useState(null);
 
   const dealHands = useCallback((currentDeck) => {
     let d = [...currentDeck];
     if (d.length < 8) d = buildDeck52();
-    const p1 = d.slice(0, 4);
-    const bot = d.slice(4, 8);
     setDeck(d.slice(8));
-    setHands({ p1, bot });
+    setHands({ p1: d.slice(0, 4), bot: d.slice(4, 8) });
   }, []);
 
   useEffect(() => {
@@ -75,14 +78,12 @@ export function JackarooGame() {
   }, [dealHands]);
 
   const reset = useCallback(() => {
-    const fresh = buildDeck52();
     setMarbles({ p1: [-1, -1, -1, -1], bot: [-1, -1, -1, -1] });
     setTurn('p1');
     setSelectedCard(null);
-    setSplitStep(null);
     setFinished(null);
-    setStatus('Pick a card to play!');
-    dealHands(fresh);
+    setStatus('Pick a card from your hand to play!');
+    dealHands(buildDeck52());
   }, [dealHands]);
 
   const finishCardTurn = useCallback((actor, cardId, nextMarbles, nextHands) => {
@@ -92,7 +93,6 @@ export function JackarooGame() {
     };
     setMarbles(nextMarbles);
     setSelectedCard(null);
-    setSplitStep(null);
 
     if (nextMarbles[actor].every((m) => m >= 48)) {
       const won = actor === 'p1';
@@ -155,7 +155,6 @@ export function JackarooGame() {
       const oldPos = nextM[actor][ballIdx];
       nextM[actor] = moveForward(nextM[actor], ballIdx, steps);
       const newPos = nextM[actor][ballIdx];
-      // King kill-all on path or landing capture
       if (card.rank === 'K' && steps === 13) {
         nextM[opp] = nextM[opp].map((op) => (op >= oldPos && op <= newPos && op < 48 ? -1 : op));
       } else if (newPos < 48) {
@@ -167,7 +166,6 @@ export function JackarooGame() {
     finishCardTurn(actor, card.id, nextM, nextH);
   }
 
-  // Bot turn automation
   useEffect(() => {
     if (turn !== 'bot' || finished || hands.bot.length === 0) return undefined;
     const id = setTimeout(() => {
@@ -183,7 +181,6 @@ export function JackarooGame() {
         const steps = card.rank === '4' ? -4 : card.rank === 'A' ? 11 : card.rank === 'K' ? 13 : card.rank === 'J' ? 1 : card.rank === 'Q' ? 1 : Number(card.rank) || 3;
         applyCardAction('bot', card, steps, openIdx);
       } else {
-        // Burn card if no open marble
         finishCardTurn('bot', card.id, marbles, hands);
       }
     }, 650);
@@ -200,36 +197,96 @@ export function JackarooGame() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
         <span className="badge badge-lime">52 Cards · No Jokers</span>
         <div style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-          <span style={{ color: skin.p1 }}>You Home: {marbles.p1.filter((m) => m >= 48).length}/4</span>
+          <span style={{ color: skin.p1Main }}>You Home: {marbles.p1.filter((m) => m >= 48).length}/4</span>
           {' · '}
-          <span style={{ color: skin.p2 }}>Bot Home: {marbles.bot.filter((m) => m >= 48).length}/4</span>
+          <span style={{ color: skin.p2Main }}>Bot Home: {marbles.bot.filter((m) => m >= 48).length}/4</span>
         </div>
       </div>
 
-      {/* Circular Jackaroo Marble Track SVG */}
-      <svg viewBox="0 0 280 280" style={{ width: '100%', maxWidth: 300, margin: '0 auto 12px', display: 'block' }}>
-        <circle cx="140" cy="140" r="108" fill="none" stroke="rgba(242,240,233,0.14)" strokeWidth="14" />
+      {/* Authentic Carved Jackaroo Octagon Marble Board */}
+      <svg viewBox="0 0 300 300" style={{ width: '100%', maxWidth: 340, margin: '0 auto 14px', display: 'block', filter: 'drop-shadow(0 12px 28px rgba(0,0,0,0.55))' }}>
+        <defs>
+          <radialGradient id="jack-p1" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor={skin.p1Light} />
+            <stop offset="55%" stopColor={skin.p1Main} />
+            <stop offset="100%" stopColor={skin.p1Dark} />
+          </radialGradient>
+          <radialGradient id="jack-p2" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stopColor={skin.p2Light} />
+            <stop offset="55%" stopColor={skin.p2Main} />
+            <stop offset="100%" stopColor={skin.p2Dark} />
+          </radialGradient>
+        </defs>
+
+        {/* Carved Octagon Board Frame */}
+        <polygon points="88,8 212,8 292,88 292,212 212,292 88,292 8,212 8,88" fill="#1C1510" stroke="#F59E0B" strokeOpacity="0.45" strokeWidth="3" />
+        <polygon points="94,18 206,18 282,94 282,206 206,282 94,282 18,206 18,94" fill="#130E0A" stroke="rgba(242,240,233,0.12)" strokeWidth="1" />
+
+        {/* Outer 48 Engraved Track Holes */}
+        <circle cx="150" cy="150" r="112" fill="none" stroke="rgba(245,158,11,0.16)" strokeWidth="18" />
         {Array.from({ length: TRACK_LEN }).map((_, i) => {
-          const angle = (i / TRACK_LEN) * Math.PI * 2 - Math.PI / 2;
-          const x = 140 + Math.cos(angle) * 108;
-          const y = 140 + Math.sin(angle) * 108;
-          return <circle key={i} cx={x} cy={y} r="3.5" fill={i === 0 ? skin.p1 : i === 24 ? skin.p2 : 'rgba(242,240,233,0.28)'} />;
+          const [x, y] = getTrackPoint(i);
+          const isP1Start = i === 0;
+          const isBotStart = i === 24;
+          return (
+            <circle
+              key={i}
+              cx={x}
+              cy={y}
+              r={isP1Start || isBotStart ? 5.5 : 4.2}
+              fill="#090706"
+              stroke={isP1Start ? skin.p1Main : isBotStart ? skin.p2Main : 'rgba(242,240,233,0.28)'}
+              strokeWidth={isP1Start || isBotStart ? 1.8 : 0.9}
+            />
+          );
         })}
 
+        {/* Inner Safe Home Lanes (4 slots each) */}
+        {[0, 1, 2, 3].map((slot) => (
+          <g key={`safe-${slot}`}>
+            <circle cx="150" cy={240 - slot * 20} r="5.5" fill="#090706" stroke={skin.p1Main} strokeWidth="1.4" />
+            <circle cx="150" cy={60 + slot * 20} r="5.5" fill="#090706" stroke={skin.p2Main} strokeWidth="1.4" />
+          </g>
+        ))}
+
+        {/* Corner Home Bases (4 recessed holes each) */}
+        {[0, 1, 2, 3].map((idx) => (
+          <g key={`base-${idx}`}>
+            <circle cx={42 + idx * 18} cy={272} r="6.5" fill="#090706" stroke={skin.p1Main} strokeOpacity="0.55" strokeWidth="1.2" />
+            <circle cx={204 + idx * 18} cy={28} r="6.5" fill="#090706" stroke={skin.p2Main} strokeOpacity="0.55" strokeWidth="1.2" />
+          </g>
+        ))}
+
+        {/* 3D Glossy Marble Spheres */}
         {marbles.p1.map((pos, idx) => {
-          const cx = pos < 0 ? 40 + idx * 18 : pos >= 48 ? 140 : 140 + Math.cos((pos / TRACK_LEN) * Math.PI * 2 - Math.PI / 2) * 108;
-          const cy = pos < 0 ? 255 : pos >= 48 ? 120 + idx * 12 : 140 + Math.sin((pos / TRACK_LEN) * Math.PI * 2 - Math.PI / 2) * 108;
-          return <circle key={`p1-${idx}`} cx={cx} cy={cy} r="7.5" fill={skin.p1} stroke="#07060B" strokeWidth="1.5" />;
+          let cx, cy;
+          if (pos < 0) { cx = 42 + idx * 18; cy = 272; }
+          else if (pos >= 48) { cx = 150; cy = 240 - (pos - 48) * 20; }
+          else { [cx, cy] = getTrackPoint(pos); }
+          return (
+            <g key={`p1-${idx}`}>
+              <circle cx={cx} cy={cy} r="7.2" fill="url(#jack-p1)" stroke="#FFFFFF" strokeWidth="0.9" />
+              <circle cx={cx - 2} cy={cy - 2} r="2" fill="rgba(255,255,255,0.8)" />
+            </g>
+          );
         })}
-
         {marbles.bot.map((pos, idx) => {
-          const cx = pos < 0 ? 185 + idx * 18 : pos >= 48 ? 140 : 140 + Math.cos((pos / TRACK_LEN) * Math.PI * 2 - Math.PI / 2) * 108;
-          const cy = pos < 0 ? 25 : pos >= 48 ? 155 + idx * 12 : 140 + Math.sin((pos / TRACK_LEN) * Math.PI * 2 - Math.PI / 2) * 108;
-          return <circle key={`bot-${idx}`} cx={cx} cy={cy} r="7.5" fill={skin.p2} stroke="#07060B" strokeWidth="1.5" />;
+          let cx, cy;
+          if (pos < 0) { cx = 204 + idx * 18; cy = 28; }
+          else if (pos >= 48) { cx = 150; cy = 60 + (pos - 48) * 20; }
+          else { [cx, cy] = getTrackPoint(pos); }
+          return (
+            <g key={`bot-${idx}`}>
+              <circle cx={cx} cy={cy} r="7.2" fill="url(#jack-p2)" stroke="#FFFFFF" strokeWidth="0.9" />
+              <circle cx={cx - 2} cy={cy - 2} r="2" fill="rgba(255,255,255,0.8)" />
+            </g>
+          );
         })}
 
-        <text x="140" y="145" textAnchor="middle" fill="#F2F0E9" fontSize="13" fontWeight="700">
-          {skin.glyph ? `${skin.glyph} JACKAROO` : 'JACKAROO'}
+        {/* Center Emblem */}
+        <circle cx="150" cy="150" r="24" fill="#1C1510" stroke="#F59E0B" strokeWidth="1.5" />
+        <text x="150" y="154" textAnchor="middle" fill="#F2F0E9" fontSize="10" fontWeight="800" letterSpacing="1">
+          {skin.glyph ? `${skin.glyph}` : 'JACK'}
         </text>
       </svg>
 
@@ -237,8 +294,8 @@ export function JackarooGame() {
         <>
           <p className="muted" style={{ fontSize: '0.84rem', marginBottom: 10 }}>{status}</p>
 
-          {/* Hand of Cards */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+          {/* Real Styled Playing Cards */}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>
             {hands.p1.map((card) => {
               const active = selectedCard?.id === card.id;
               const isRed = card.suit === '♥' || card.suit === '♦';
@@ -247,21 +304,32 @@ export function JackarooGame() {
                   key={card.id}
                   type="button"
                   disabled={turn !== 'p1'}
-                  onClick={() => { setSelectedCard(card); setSplitStep(null); }}
+                  onClick={() => setSelectedCard(card)}
                   style={{
-                    minWidth: 58,
-                    minHeight: 78,
+                    width: 66,
+                    height: 94,
                     borderRadius: 10,
-                    border: active ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
-                    background: active ? 'rgba(197,243,106,0.12)' : 'var(--bg)',
-                    color: isRed ? '#FF5C7A' : '#F2F0E9',
-                    fontWeight: 800,
-                    fontSize: '1.1rem',
+                    padding: 6,
+                    position: 'relative',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    border: active ? '2.5px solid #C5F36A' : '1px solid rgba(255,255,255,0.35)',
+                    background: '#F9F8F3',
+                    color: isRed ? '#DC2626' : '#111827',
+                    boxShadow: active ? '0 0 18px rgba(197,243,106,0.45)' : '0 6px 14px rgba(0,0,0,0.45)',
+                    transform: active ? 'translateY(-6px)' : 'none',
+                    transition: 'transform 0.15s ease',
                     cursor: turn === 'p1' ? 'pointer' : 'default'
                   }}
                 >
-                  <div>{card.rank}</div>
-                  <div style={{ fontSize: '0.9rem' }}>{card.suit}</div>
+                  <div style={{ alignSelf: 'flex-start', lineHeight: 1, fontWeight: 800, fontSize: '0.92rem' }}>
+                    {card.rank}<span style={{ fontSize: '0.78rem', marginLeft: 1 }}>{card.suit}</span>
+                  </div>
+                  <div style={{ fontSize: '1.5rem', lineHeight: 1 }}>{card.suit}</div>
+                  <div style={{ alignSelf: 'flex-end', lineHeight: 1, fontWeight: 800, fontSize: '0.92rem', transform: 'rotate(180deg)' }}>
+                    {card.rank}<span style={{ fontSize: '0.78rem', marginLeft: 1 }}>{card.suit}</span>
+                  </div>
                 </button>
               );
             })}
@@ -298,7 +366,7 @@ export function JackarooGame() {
                     Move Bot Ball +5
                   </button>
                 )}
-                {selectedCard.rank === '7' && p1Open.length >= 2 && !splitStep && (
+                {selectedCard.rank === '7' && p1Open.length >= 2 && (
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => {
                     const nextM = { ...marbles, p1: moveForward(marbles.p1, p1Open[0], 4) };
                     nextM.p1 = moveForward(nextM.p1, p1Open[1], 3);
