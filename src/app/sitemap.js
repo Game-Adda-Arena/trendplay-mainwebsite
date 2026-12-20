@@ -1,10 +1,11 @@
 import { GAMES } from '@/lib/games';
+import { BLOG_POSTS } from '@/content/blog';
 
 export default function sitemap() {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
   const now = new Date();
 
-  const staticRoutes = ['', '/games', '/daily', '/shop', '/how-to-play', '/leaderboards', '/multiplayer', '/about', '/contact', '/privacy', '/terms'].map(
+  const staticRoutes = ['', '/games', '/daily', '/shop', '/blog', '/faq', '/how-to-play', '/leaderboards', '/multiplayer', '/about', '/contact', '/privacy', '/terms'].map(
     (route) => ({
       url: `${baseUrl}${route}`,
       lastModified: now,
@@ -20,5 +21,12 @@ export default function sitemap() {
     priority: 0.9
   }));
 
-  return [...staticRoutes, ...gameRoutes];
+  const blogRoutes = BLOG_POSTS.map((post) => ({
+    url: `${baseUrl}/blog/${post.slug}`,
+    lastModified: now,
+    changeFrequency: 'monthly',
+    priority: 0.75
+  }));
+
+  return [...staticRoutes, ...gameRoutes, ...blogRoutes];
 }

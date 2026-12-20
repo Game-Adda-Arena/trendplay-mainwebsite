@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { GAME_COUNT } from '@/lib/games';
+import { BLOG_POSTS } from '@/content/blog';
+import { getStorageAssetUrl } from '@/lib/assets';
 import HomeHubClient from '@/components/HomeHubClient';
 
 const HOME_FAQS = [
@@ -51,6 +53,40 @@ export default function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <HomeHubClient />
+
+      {/* FROM THE TRENDPLAY BLOG (3 latest articles) */}
+      <section className="tp-home-section" style={{ marginTop: 28 }}>
+        <div className="tp-section-head">
+          <h2 className="tp-section-heading">
+            <span aria-hidden="true">📝</span>
+            <span>From the TRENDPLAY Blog</span>
+          </h2>
+          <Link href="/blog" className="tp-see-all">All Articles →</Link>
+        </div>
+        <div className="tp-blog-grid">
+          {BLOG_POSTS.slice(0, 3).map((post) => (
+            <Link key={post.slug} href={`/blog/${post.slug}`} className="tp-blog-card">
+              <div className="tp-blog-card-img">
+                <img
+                  src={getStorageAssetUrl(`artwork/games/${post.coverSlug}.webp`)}
+                  alt={post.title}
+                  width="380"
+                  height="220"
+                  loading="lazy"
+                />
+              </div>
+              <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.76rem' }}>
+                  <span className="badge">{post.category}</span>
+                  <span className="muted">{post.readMinutes} min read</span>
+                </div>
+                <h3 style={{ fontSize: '1rem', margin: 0, lineHeight: 1.35 }}>{post.title}</h3>
+                <p className="muted" style={{ margin: 0, fontSize: '0.82rem', lineHeight: 1.5 }}>{post.description}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* 10. WHAT IS TRENDPLAY? SEO CONTENT & FAQ */}
       <section className="tp-home-section" style={{ marginTop: 18 }}>

@@ -3110,3 +3110,85 @@ button {
   border-radius: 999px;
   margin-top: 4px;
 }
+
+
+/* ============================================================================
+ * TASK 4 — BLOG INDEX & ARTICLE CARDS
+ * ========================================================================== */
+.tp-blog-featured {
+  display: grid;
+  grid-template-columns: 1fr;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  margin-bottom: 20px;
+}
+
+@media (min-width: 900px) {
+  .tp-blog-featured {
+    grid-template-columns: 1.15fr 1fr;
+  }
+}
+
+.tp-blog-featured-img {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.tp-blog-featured-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tp-blog-featured-body {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tp-blog-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 700px) {
+  .tp-blog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .tp-blog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tp-blog-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.tp-blog-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--magenta);
+}
+
+.tp-blog-card-img {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.tp-blog-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

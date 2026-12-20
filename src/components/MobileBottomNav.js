@@ -54,6 +54,7 @@ const MORE_LINKS = [
   { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },
   { href: '/shop', label: 'Shop & Coins', icon: '🪙' },
   { href: '/how-to-play', label: 'How to Play', icon: '❓' },
+  { href: '/blog', label: 'Blog', icon: '📝' },
   { href: '/faq', label: 'FAQ', icon: '💬' },
   { href: '/about', label: 'About TRENDPLAY', icon: 'ℹ️' },
   { href: '/contact', label: 'Contact Support', icon: '✉️' },

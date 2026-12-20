@@ -42,6 +42,7 @@ const FOOTER_COLUMNS = [
     color: 'var(--text)',
     links: [
       { href: '/about', label: 'About TRENDPLAY' },
+      { href: '/blog', label: 'Blog' },
       { href: '/contact', label: 'Contact' }
     ]
   }
