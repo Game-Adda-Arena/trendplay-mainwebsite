@@ -1,25 +1,75 @@
 export const SUITS = ['♠', '♥', '♦', '♣'];
 export const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-export const TRACK_LEN = 48;
 
-export const START_OFFSET_2P = { p1: 30, p2: 6 };
-export const START_OFFSET_4P = { p1: 0, p2: 12, p3: 24, p4: 36 };
-
-export const RULE_DESC = {
-  A: 'Move 1 or 11 steps, OR bring out a New Ball',
-  2: 'Move 2 steps, OR bring out a New Ball',
-  3: 'Move 3 steps',
-  4: 'Move -4 steps (backwards)',
-  5: 'Move ANY open ball (yours or opponent) 5 steps',
-  6: 'Move 6 steps',
-  7: 'Split 7 steps across 2 balls (e.g. 3 + 4)',
-  8: 'Move 8 steps',
-  9: 'Move 9 steps',
-  10: 'Move 10 steps OR discard',
-  J: 'Swap your ball with an opponent’s open ball',
-  Q: 'Opponent discards 1 card',
-  K: 'Move 13 steps (kill-all on path) OR New Ball'
+export const BOARDS = {
+  2: { trackLen: 56, starts: { p1: 0, p2: 28 }, laneLen: 4 },
+  4: { trackLen: 76, starts: { p1: 0, p2: 19, p3: 38, p4: 57 }, laneLen: 4 }
 };
+
+export const CARD_RULES = {
+  A: { move: [1, 11], enter: true, badge: '1/11', desc: 'Move 1 or 11 steps, OR bring a new stone out' },
+  2: { move: [2], enter: true, badge: '2', desc: 'Move 2 steps, OR bring a new stone out' },
+  3: { move: [3], badge: '3', desc: 'Move 3 steps forward' },
+  4: { move: [-4], badge: '-4', desc: 'Move 4 steps backward' },
+  5: { moveAny: 5, badge: '5 ANY', desc: 'Move ANY stone forward 5 steps' },
+  6: { move: [6], badge: '6', desc: 'Move 6 steps forward' },
+  7: { split: 7, badge: '7 SPLIT', desc: 'Split 7 steps across two of your stones' },
+  8: { move: [8], badge: '8', desc: 'Move 8 steps forward' },
+  9: { move: [9], badge: '9', desc: 'Move 9 steps forward' },
+  10: { move: [10], discardOpp: true, badge: '10/DROP', desc: 'Move 10 steps, OR make an opponent discard' },
+  J: { swap: true, badge: 'SWAP', desc: 'Swap one of your stones with an opponent’s stone' },
+  Q: { move: [12], badge: '12', desc: 'Move 12 steps forward' },
+  K: { move: [13], killAll: true, enter: true, badge: '13/KILL', desc: 'Move 13 steps (kill-all on path), OR bring a new stone out' }
+};
+
+export const RULE_DESC = Object.fromEntries(
+  Object.entries(CARD_RULES).map(([k, v]) => [k, v.desc])
+);
+
+export const TURN_SECONDS = 30;
+
+export function getBoardConfig(playerCount = 2) {
+  return BOARDS[playerCount === 4 ? 4 : 2];
+}
+
+export function getActivePlayers(playerCount = 2) {
+  return playerCount === 4 ? ['p1', 'p2', 'p3', 'p4'] : ['p1', 'p2'];
+}
+
+export function getStartPos(playerCount, player) {
+  return getBoardConfig(playerCount).starts[player];
+}
+
+export function getEntryIndex(playerCount, player) {
+  const cfg = getBoardConfig(playerCount);
+  return (cfg.starts[player] - 2 + cfg.trackLen) % cfg.trackLen;
+}
+
+export function getPartner(playerCount, player) {
+  if (playerCount !== 4) return null;
+  if (player === 'p1') return 'p3';
+  if (player === 'p3') return 'p1';
+  if (player === 'p2') return 'p4';
+  return 'p2';
+}
+
+export function getOpponents(playerCount, player) {
+  const all = getActivePlayers(playerCount);
+  const partner = getPartner(playerCount, player);
+  return all.filter((p) => p !== player && p !== partner);
+}
+
+export function isPlayerAllHome(state, player) {
+  return state.marbles[player].every((p) => p >= 100);
+}
+
+export function getControlledPlayer(state, turnPlayer) {
+  if (state.playerCount === 4 && isPlayerAllHome(state, turnPlayer)) {
+    const partner = getPartner(4, turnPlayer);
+    if (partner && !isPlayerAllHome(state, partner)) return partner;
+  }
+  return turnPlayer;
+}
 
 export function buildDeck52(rng = Math.random) {
   const deck = [];
@@ -35,31 +85,7 @@ export function buildDeck52(rng = Math.random) {
   return deck;
 }
 
-export function getActivePlayers(playerCount = 2) {
-  return playerCount === 4 ? ['p1', 'p2', 'p3', 'p4'] : ['p1', 'p2'];
-}
-
-export function getStartPos(playerCount, player) {
-  return playerCount === 4 ? START_OFFSET_4P[player] : START_OFFSET_2P[player];
-}
-
-export function getOpponents(playerCount, player) {
-  const all = getActivePlayers(playerCount);
-  if (playerCount === 2) return all.filter((p) => p !== player);
-  // 4P teams: p1+p3 vs p2+p4
-  const partner = player === 'p1' ? 'p3' : player === 'p3' ? 'p1' : player === 'p2' ? 'p4' : 'p2';
-  return all.filter((p) => p !== player && p !== partner);
-}
-
-export function getPartner(playerCount, player) {
-  if (playerCount !== 4) return null;
-  if (player === 'p1') return 'p3';
-  if (player === 'p3') return 'p1';
-  if (player === 'p2') return 'p4';
-  return 'p2';
-}
-
-export function createJackarooState({ playerCount = 2, mode = 'bot', rng = Math.random } = {}) {
+export function createJackarooState({ playerCount = 2, mode = 'bot', difficulty = 'medium', rng = Math.random } = {}) {
   const deck = buildDeck52(rng);
   const active = getActivePlayers(playerCount);
   const hands = { p1: [], p2: [], p3: [], p4: [] };
@@ -69,8 +95,9 @@ export function createJackarooState({ playerCount = 2, mode = 'bot', rng = Math.
     idx += 4;
   }
   return {
-    playerCount,
+    playerCount: playerCount === 4 ? 4 : 2,
     mode,
+    difficulty,
     deck: deck.slice(idx),
     discardPile: [],
     hands,
@@ -124,6 +151,7 @@ export function dealRoundIfEmpty(state, rng = Math.random) {
 }
 
 function getOccupant(marbles, activePlayers, pos) {
+  if (pos < 0 || pos >= 100) return null;
   for (const pl of activePlayers) {
     for (let i = 0; i < 4; i++) {
       if (marbles[pl][i] === pos) return { player: pl, ballIdx: i };
@@ -132,126 +160,125 @@ function getOccupant(marbles, activePlayers, pos) {
   return null;
 }
 
-export function computeForwardDest(state, targetPlayer, currentPos, steps) {
-  if (currentPos < 0 || currentPos >= 100) return null;
-  const startPos = getStartPos(state.playerCount, targetPlayer);
-  const walked = ((currentPos - startPos) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
+export function computeStoneMove(state, targetPlayer, currentPos, steps) {
+  const cfg = getBoardConfig(state.playerCount);
+  const { trackLen, laneLen } = cfg;
+  const ownStones = state.marbles[targetPlayer];
 
+  if (currentPos < 0) return null;
+
+  // Inside home lane (100..103 = slots 1..4)
+  if (currentPos >= 100) {
+    if (steps <= 0) return null; // cannot move backward in lane
+    const curSlot = currentPos - 99;
+    const nextSlot = curSlot + steps;
+    if (nextSlot > laneLen) return null;
+    // Cannot land on or jump over own stone inside the lane
+    for (let s = curSlot + 1; s <= nextSlot; s++) {
+      if (ownStones.includes(99 + s)) return null;
+    }
+    const path = [];
+    for (let s = curSlot + 1; s <= nextSlot; s++) path.push(99 + s);
+    return { dest: 99 + nextSlot, path };
+  }
+
+  // Backward move on outer track
   if (steps < 0) {
-    // Backwards on outer track
-    const dest = ((currentPos + steps) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
-    return { dest, path: Array.from({ length: Math.abs(steps) }, (_, k) => ((currentPos - k - 1) % TRACK_LEN + TRACK_LEN) % TRACK_LEN) };
+    const dest = ((currentPos + steps) % trackLen + trackLen) % trackLen;
+    if (ownStones.includes(dest)) return null;
+    const path = Array.from(
+      { length: Math.abs(steps) },
+      (_, k) => ((currentPos - k - 1) % trackLen + trackLen) % trackLen
+    );
+    return { dest, path };
+  }
+
+  const startPos = getStartPos(state.playerCount, targetPlayer);
+  const walked = (currentPos - startPos + trackLen) % trackLen;
+  const entryWalked = trackLen - 2; // middle hole of tip row, 2 holes before start
+
+  // Stone at walked === trackLen - 1 (1 hole before start) wraps around outer track
+  if (walked > entryWalked) {
+    const dest = (currentPos + steps) % trackLen;
+    if (ownStones.includes(dest)) return null;
+    const path = Array.from({ length: steps }, (_, k) => (currentPos + k + 1) % trackLen);
+    return { dest, path };
   }
 
   const nextWalked = walked + steps;
-  if (nextWalked < TRACK_LEN) {
-    const dest = (currentPos + steps) % TRACK_LEN;
-    const path = Array.from({ length: steps }, (_, k) => (currentPos + k + 1) % TRACK_LEN);
+  if (nextWalked <= entryWalked) {
+    const dest = (currentPos + steps) % trackLen;
+    if (ownStones.includes(dest)) return null;
+    const path = Array.from({ length: steps }, (_, k) => (currentPos + k + 1) % trackLen);
     return { dest, path };
   }
 
-  const homeIndex = nextWalked - TRACK_LEN;
-  if (homeIndex >= 0 && homeIndex <= 3) {
-    const dest = 100 + homeIndex;
-    const path = [];
-    for (let k = 1; k <= steps; k++) {
-      const w = walked + k;
-      path.push(w < TRACK_LEN ? (currentPos + k) % TRACK_LEN : 100 + (w - TRACK_LEN));
-    }
-    return { dest, path };
+  // Turns into home lane
+  const laneSlot = nextWalked - entryWalked;
+  if (laneSlot < 1 || laneSlot > laneLen) return null;
+  for (let s = 1; s <= laneSlot; s++) {
+    if (ownStones.includes(99 + s)) return null;
   }
-
-  return null;
+  const path = [];
+  for (let k = 1; k <= steps; k++) {
+    const w = walked + k;
+    path.push(w <= entryWalked ? (currentPos + k) % trackLen : 99 + (w - entryWalked));
+  }
+  return { dest: 99 + laneSlot, path };
 }
 
-function findPathKills(state, movingPlayer, path, killAllOnPath) {
+function findPathKills(state, movingOwner, path, killAllOnPath) {
   const active = getActivePlayers(state.playerCount);
   const kills = [];
   const checkPositions = killAllOnPath ? path : [path[path.length - 1]];
   for (const pos of checkPositions) {
     if (pos >= 100) continue;
     const occ = getOccupant(state.marbles, active, pos);
-    if (occ && occ.player !== movingPlayer) {
-      if (killAllOnPath || pos === path[path.length - 1]) {
-        kills.push(occ);
-      }
+    if (occ && occ.player !== movingOwner) {
+      kills.push(occ);
     }
   }
   return kills;
 }
 
-export function getLegalMoves(state, player, card) {
+export function getLegalMoves(state, turnPlayer, card) {
   if (!card || state.winner) return [];
-  const rank = card.rank;
+  const rule = CARD_RULES[card.rank];
+  if (!rule) return [];
+
   const active = getActivePlayers(state.playerCount);
-  const myMarbles = state.marbles[player];
+  const owner = getControlledPlayer(state, turnPlayer);
+  const myStones = state.marbles[owner];
   const moves = [];
 
-  const isOwnOccupied = (pl, pos) => {
-    if (pos >= 100) return state.marbles[pl].includes(pos);
-    return state.marbles[pl].includes(pos);
-  };
-
   // Entry for A, 2, K
-  if (rank === 'A' || rank === '2' || rank === 'K') {
-    const startPos = getStartPos(state.playerCount, player);
-    const baseIdx = myMarbles.findIndex((p) => p === -1);
-    if (baseIdx !== -1 && !myMarbles.includes(startPos)) {
+  if (rule.enter) {
+    const startPos = getStartPos(state.playerCount, owner);
+    const baseIdx = myStones.findIndex((p) => p === -1);
+    if (baseIdx !== -1 && !myStones.includes(startPos)) {
       const occ = getOccupant(state.marbles, active, startPos);
       moves.push({
         type: 'enter',
+        targetPlayer: owner,
         ballIdx: baseIdx,
         dest: startPos,
-        kills: occ && occ.player !== player ? [occ] : []
+        kills: occ && occ.player !== owner ? [occ] : []
       });
     }
   }
 
-  // Forward / backward step moves
-  const stepOptions =
-    rank === 'A' ? [1, 11] :
-    rank === '2' ? [2] :
-    rank === '3' ? [3] :
-    rank === '4' ? [-4] :
-    rank === '6' ? [6] :
-    rank === '8' ? [8] :
-    rank === '9' ? [9] :
-    rank === '10' ? [10] :
-    rank === 'K' ? [13] : [];
-
-  for (const steps of stepOptions) {
-    myMarbles.forEach((pos, ballIdx) => {
-      if (pos < 0 || pos >= 100) return;
-      const res = computeForwardDest(state, player, pos, steps);
-      if (!res) return;
-      if (isOwnOccupied(player, res.dest)) return;
-      const kills = findPathKills(state, player, res.path, rank === 'K');
-      moves.push({
-        type: 'move',
-        targetPlayer: player,
-        ballIdx,
-        steps,
-        dest: res.dest,
-        path: res.path,
-        kills
-      });
-    });
-  }
-
-  // 5: Move ANY open ball (yours or opponent) 5 steps
-  if (rank === '5') {
-    for (const pl of active) {
-      state.marbles[pl].forEach((pos, ballIdx) => {
-        if (pos < 0 || pos >= 100) return;
-        const res = computeForwardDest(state, pl, pos, 5);
+  // Forward / backward moves
+  if (Array.isArray(rule.move)) {
+    for (const steps of rule.move) {
+      myStones.forEach((pos, ballIdx) => {
+        const res = computeStoneMove(state, owner, pos, steps);
         if (!res) return;
-        if (state.marbles[pl].includes(res.dest)) return;
-        const kills = findPathKills(state, pl, res.path, false);
+        const kills = findPathKills(state, owner, res.path, Boolean(rule.killAll));
         moves.push({
           type: 'move',
-          targetPlayer: pl,
+          targetPlayer: owner,
           ballIdx,
-          steps: 5,
+          steps,
           dest: res.dest,
           path: res.path,
           kills
@@ -260,24 +287,58 @@ export function getLegalMoves(state, player, card) {
     }
   }
 
-  // 7: Split 7 steps across 2 balls (or 7 on 1 ball if only 1 open)
-  if (rank === '7') {
-    const openIdx = myMarbles.map((p, i) => (p >= 0 && p < 100 ? i : -1)).filter((i) => i !== -1);
-    if (openIdx.length >= 2) {
-      for (let a = 0; a < openIdx.length; a++) {
-        for (let b = 0; b < openIdx.length; b++) {
+  // 5: Move ANY open stone (yours or opponent) 5 steps forward
+  if (rule.moveAny) {
+    for (const pl of active) {
+      state.marbles[pl].forEach((pos, ballIdx) => {
+        if (pos < 0 || pos >= 100) return;
+        const res = computeStoneMove(state, pl, pos, rule.moveAny);
+        if (!res) return;
+        const kills = findPathKills(state, pl, res.path, false);
+        moves.push({
+          type: 'move',
+          targetPlayer: pl,
+          ballIdx,
+          steps: rule.moveAny,
+          dest: res.dest,
+          path: res.path,
+          kills
+        });
+      });
+    }
+  }
+
+  // 7: Split 7 steps across 2 of your stones (or all 7 on 1)
+  if (rule.split) {
+    const movableIdx = myStones.map((p, i) => (p >= 0 && p < 103 ? i : -1)).filter((i) => i !== -1);
+    for (const ballIdx of movableIdx) {
+      const res = computeStoneMove(state, owner, myStones[ballIdx], rule.split);
+      if (res) {
+        moves.push({
+          type: 'move',
+          targetPlayer: owner,
+          ballIdx,
+          steps: rule.split,
+          dest: res.dest,
+          path: res.path,
+          kills: findPathKills(state, owner, res.path, false)
+        });
+      }
+    }
+    if (movableIdx.length >= 2) {
+      for (let a = 0; a < movableIdx.length; a++) {
+        for (let b = 0; b < movableIdx.length; b++) {
           if (a === b) continue;
-          const ballA = openIdx[a];
-          const ballB = openIdx[b];
-          for (let sA = 1; sA <= 6; sA++) {
-            const sB = 7 - sA;
-            const resA = computeForwardDest(state, player, myMarbles[ballA], sA);
-            const resB = computeForwardDest(state, player, myMarbles[ballB], sB);
-            if (!resA || !resB) continue;
-            if (resA.dest === resB.dest) continue;
-            if (myMarbles.includes(resA.dest) || myMarbles.includes(resB.dest)) continue;
+          const ballA = movableIdx[a];
+          const ballB = movableIdx[b];
+          for (let sA = 1; sA < rule.split; sA++) {
+            const sB = rule.split - sA;
+            const resA = computeStoneMove(state, owner, myStones[ballA], sA);
+            const resB = computeStoneMove(state, owner, myStones[ballB], sB);
+            if (!resA || !resB || resA.dest === resB.dest) continue;
             moves.push({
               type: 'split7',
+              targetPlayer: owner,
               ballA,
               stepsA: sA,
               destA: resA.dest,
@@ -287,40 +348,27 @@ export function getLegalMoves(state, player, card) {
               destB: resB.dest,
               pathB: resB.path,
               kills: [
-                ...findPathKills(state, player, resA.path, false),
-                ...findPathKills(state, player, resB.path, false)
+                ...findPathKills(state, owner, resA.path, false),
+                ...findPathKills(state, owner, resB.path, false)
               ]
             });
           }
         }
       }
-    } else if (openIdx.length === 1) {
-      const ballIdx = openIdx[0];
-      const res = computeForwardDest(state, player, myMarbles[ballIdx], 7);
-      if (res && !myMarbles.includes(res.dest)) {
-        moves.push({
-          type: 'move',
-          targetPlayer: player,
-          ballIdx,
-          steps: 7,
-          dest: res.dest,
-          path: res.path,
-          kills: findPathKills(state, player, res.path, false)
-        });
-      }
     }
   }
 
-  // J: Swap with opponent's open ball
-  if (rank === 'J') {
-    const opponents = getOpponents(state.playerCount, player);
-    myMarbles.forEach((myPos, myBallIdx) => {
+  // J: Swap one of your outer-track stones with an opponent's outer-track stone
+  if (rule.swap) {
+    const opponents = getOpponents(state.playerCount, owner);
+    myStones.forEach((myPos, myBallIdx) => {
       if (myPos < 0 || myPos >= 100) return;
       for (const opp of opponents) {
         state.marbles[opp].forEach((oppPos, oppBallIdx) => {
           if (oppPos < 0 || oppPos >= 100) return;
           moves.push({
             type: 'swap',
+            targetPlayer: owner,
             myBallIdx,
             oppPlayer: opp,
             oppBallIdx
@@ -330,9 +378,9 @@ export function getLegalMoves(state, player, card) {
     });
   }
 
-  // Q & 10: Discard opponent card
-  if (rank === 'Q' || rank === '10') {
-    const opponents = getOpponents(state.playerCount, player);
+  // 10: Optional opponent discard
+  if (rule.discardOpp) {
+    const opponents = getOpponents(state.playerCount, turnPlayer);
     for (const opp of opponents) {
       if (state.hands[opp].length > 0) {
         moves.push({ type: 'discard_opp', oppPlayer: opp });
@@ -340,7 +388,6 @@ export function getLegalMoves(state, player, card) {
     }
   }
 
-  // Fallback burn/discard if no moves
   if (moves.length === 0) {
     moves.push({ type: 'burn' });
   }
@@ -349,26 +396,25 @@ export function getLegalMoves(state, player, card) {
 }
 
 export function checkJackarooWinner(state) {
-  const isHome = (pl) => state.marbles[pl].every((p) => p >= 100);
   if (state.playerCount === 2) {
-    if (isHome('p1')) return 'p1';
-    if (isHome('p2')) return 'p2';
+    if (isPlayerAllHome(state, 'p1')) return 'p1';
+    if (isPlayerAllHome(state, 'p2')) return 'p2';
     return null;
   }
-  if (isHome('p1') && isHome('p3')) return 'team_1_3';
-  if (isHome('p2') && isHome('p4')) return 'team_2_4';
+  if (isPlayerAllHome(state, 'p1') && isPlayerAllHome(state, 'p3')) return 'team_1_3';
+  if (isPlayerAllHome(state, 'p2') && isPlayerAllHome(state, 'p4')) return 'team_2_4';
   return null;
 }
 
-export function applyJackarooMove(state, player, cardId, move, rng = Math.random) {
-  const hand = state.hands[player];
+export function applyJackarooMove(state, turnPlayer, cardId, move, rng = Math.random) {
+  const hand = state.hands[turnPlayer];
   const cardIdx = hand.findIndex((c) => c.id === cardId);
   if (cardIdx === -1) return { state, log: 'Card not in hand.' };
 
   const card = hand[cardIdx];
   const nextHands = {
     ...state.hands,
-    [player]: hand.filter((_, i) => i !== cardIdx)
+    [turnPlayer]: hand.filter((_, i) => i !== cardIdx)
   };
   const nextMarbles = {
     p1: [...state.marbles.p1],
@@ -378,6 +424,7 @@ export function applyJackarooMove(state, player, cardId, move, rng = Math.random
   };
   const nextDiscard = [...state.discardPile, card];
   let log = '';
+  const owner = move.targetPlayer || getControlledPlayer(state, turnPlayer);
 
   const applyKills = (kills = []) => {
     for (const k of kills) {
@@ -387,41 +434,44 @@ export function applyJackarooMove(state, player, cardId, move, rng = Math.random
 
   if (move.type === 'enter') {
     applyKills(move.kills);
-    nextMarbles[player][move.ballIdx] = move.dest;
-    log = `${player.toUpperCase()} played ${card.id} to bring out a new marble!`;
+    nextMarbles[owner][move.ballIdx] = move.dest;
+    log = `${turnPlayer.toUpperCase()} played ${card.id} to bring out a new stone!`;
   } else if (move.type === 'move') {
-    const tp = move.targetPlayer || player;
     applyKills(move.kills);
-    nextMarbles[tp][move.ballIdx] = move.dest;
-    log = `${player.toUpperCase()} played ${card.id} (${move.steps > 0 ? '+' : ''}${move.steps} steps)${move.kills?.length ? ` · Killed ${move.kills.length}!` : ''}`;
+    nextMarbles[owner][move.ballIdx] = move.dest;
+    const laneMsg = move.dest >= 100 ? ' (Home Lane!)' : '';
+    log = `${turnPlayer.toUpperCase()} played ${card.id} (${move.steps > 0 ? `+${move.steps}` : move.steps})${laneMsg}${move.kills?.length ? ` · Sent ${move.kills.length} home!` : ''}`;
   } else if (move.type === 'split7') {
     applyKills(move.kills);
-    nextMarbles[player][move.ballA] = move.destA;
-    nextMarbles[player][move.ballB] = move.destB;
-    log = `${player.toUpperCase()} split 7 (${move.stepsA} + ${move.stepsB})!`;
+    nextMarbles[owner][move.ballA] = move.destA;
+    nextMarbles[owner][move.ballB] = move.destB;
+    log = `${turnPlayer.toUpperCase()} split 7 (${move.stepsA} + ${move.stepsB})!`;
   } else if (move.type === 'swap') {
-    const myPos = nextMarbles[player][move.myBallIdx];
+    const myPos = nextMarbles[owner][move.myBallIdx];
     const oppPos = nextMarbles[move.oppPlayer][move.oppBallIdx];
-    nextMarbles[player][move.myBallIdx] = oppPos;
+    nextMarbles[owner][move.myBallIdx] = oppPos;
     nextMarbles[move.oppPlayer][move.oppBallIdx] = myPos;
-    log = `${player.toUpperCase()} played J to swap with ${move.oppPlayer.toUpperCase()}!`;
+    log = `${turnPlayer.toUpperCase()} played ${card.id} to swap with ${move.oppPlayer.toUpperCase()}!`;
   } else if (move.type === 'discard_opp') {
     const oppHand = nextHands[move.oppPlayer];
     if (oppHand.length > 0) {
-      const rIdx = Math.floor(rng() * oppHand.length);
-      const removed = oppHand[rIdx];
-      nextHands[move.oppPlayer] = oppHand.filter((_, i) => i !== rIdx);
+      const idxToRemove =
+        typeof move.oppCardIdx === 'number' && move.oppCardIdx >= 0 && move.oppCardIdx < oppHand.length
+          ? move.oppCardIdx
+          : Math.floor(rng() * oppHand.length);
+      const removed = oppHand[idxToRemove];
+      nextHands[move.oppPlayer] = oppHand.filter((_, i) => i !== idxToRemove);
       nextDiscard.push(removed);
-      log = `${player.toUpperCase()} played ${card.id}: ${move.oppPlayer.toUpperCase()} discarded ${removed.id}!`;
+      log = `${turnPlayer.toUpperCase()} made ${move.oppPlayer.toUpperCase()} discard a card!`;
     } else {
-      log = `${player.toUpperCase()} played ${card.id}.`;
+      log = `${turnPlayer.toUpperCase()} played ${card.id}.`;
     }
   } else {
-    log = `${player.toUpperCase()} discarded ${card.id}.`;
+    log = `${turnPlayer.toUpperCase()} discarded ${card.id}.`;
   }
 
   const active = getActivePlayers(state.playerCount);
-  const nextTurn = active[(active.indexOf(player) + 1) % active.length];
+  const nextTurn = active[(active.indexOf(turnPlayer) + 1) % active.length];
 
   let nextState = {
     ...state,
@@ -439,4 +489,70 @@ export function applyJackarooMove(state, player, cardId, move, rng = Math.random
   }
 
   return { state: nextState, log };
+}
+
+export function chooseJackarooBotMove(state, turnPlayer, difficulty = 'medium', rng = Math.random) {
+  const hand = state.hands[turnPlayer] || [];
+  if (hand.length === 0) return null;
+
+  const allCandidates = [];
+  for (const card of hand) {
+    const moves = getLegalMoves(state, turnPlayer, card);
+    for (const move of moves) {
+      allCandidates.push({ card, move });
+    }
+  }
+
+  const nonBurn = allCandidates.filter((c) => c.move.type !== 'burn');
+  if (nonBurn.length === 0) return allCandidates[0] || null;
+
+  if (difficulty === 'easy') {
+    return nonBurn[Math.floor(rng() * nonBurn.length)];
+  }
+
+  const cfg = getBoardConfig(state.playerCount);
+  const opponents = getOpponents(state.playerCount, turnPlayer);
+  const oppPositions = opponents.flatMap((o) => state.marbles[o].filter((p) => p >= 0 && p < 100));
+
+  let best = nonBurn[0];
+  let bestScore = -Infinity;
+
+  for (const cand of nonBurn) {
+    const { move } = cand;
+    let score = 0;
+
+    if (move.type === 'enter') score += 45;
+    if (move.type === 'move') {
+      score += move.steps > 0 ? move.steps * 2 : -2;
+      if (move.dest >= 100) score += 90;
+      if (move.targetPlayer !== turnPlayer && move.targetPlayer !== getPartner(state.playerCount, turnPlayer)) {
+        // 5 on opponent: prefer not advancing opponent into lane
+        score = move.dest >= 100 ? -50 : 10;
+      }
+    }
+    if (move.type === 'split7') {
+      score += 20;
+      if (move.destA >= 100) score += 80;
+      if (move.destB >= 100) score += 80;
+    }
+    if (move.type === 'swap') score += 18;
+    if (move.type === 'discard_opp') score += 14;
+    if (move.kills?.length) score += move.kills.length * 60;
+
+    if (difficulty === 'hard' && typeof move.dest === 'number' && move.dest < 100) {
+      const inDanger = oppPositions.some((op) => {
+        const dist = (move.dest - op + cfg.trackLen) % cfg.trackLen;
+        return dist >= 1 && dist <= 13;
+      });
+      if (inDanger) score -= 35;
+    }
+
+    score += rng() * 2;
+    if (score > bestScore) {
+      bestScore = score;
+      best = cand;
+    }
+  }
+
+  return best;
 }

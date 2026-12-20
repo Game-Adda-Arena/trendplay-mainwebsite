@@ -1,27 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BOARDS,
+  getEntryIndex,
   buildDeck52,
   createJackarooState,
   dealRoundIfEmpty,
   getLegalMoves,
-  applyJackarooMove
+  applyJackarooMove,
+  chooseJackarooBotMove
 } from '../src/lib/jackarooRules.js';
 
-test('Jackaroo deck has 52 unique cards', () => {
-  const deck = buildDeck52();
-  assert.equal(deck.length, 52);
-  const unique = new Set(deck.map((c) => c.id));
-  assert.equal(unique.size, 52);
+test('Jackaroo board configs have 56 (2P) and 76 (4P) holes with middle-tip entry', () => {
+  assert.equal(BOARDS[2].trackLen, 56);
+  assert.deepEqual(BOARDS[2].starts, { p1: 0, p2: 28 });
+  assert.equal(getEntryIndex(2, 'p1'), 54);
+  assert.equal(getEntryIndex(2, 'p2'), 26);
+
+  assert.equal(BOARDS[4].trackLen, 76);
+  assert.deepEqual(BOARDS[4].starts, { p1: 0, p2: 19, p3: 38, p4: 57 });
+  assert.equal(getEntryIndex(4, 'p1'), 74);
 });
 
-test('Jackaroo deals 4 cards per player and reshuffles discard pile when deck runs out', () => {
+test('Jackaroo deck has 52 unique cards and reshuffles discard pile when deck runs out', () => {
+  const deck = buildDeck52();
+  assert.equal(deck.length, 52);
+  assert.equal(new Set(deck.map((c) => c.id)).size, 52);
+
   let state = createJackarooState({ playerCount: 2 });
   assert.equal(state.hands.p1.length, 4);
   assert.equal(state.hands.p2.length, 4);
-  assert.equal(state.deck.length, 44);
 
-  // Empty hands and shrink deck to trigger reshuffle from discardPile
   state = {
     ...state,
     hands: { p1: [], p2: [], p3: [], p4: [] },
@@ -34,7 +43,7 @@ test('Jackaroo deals 4 cards per player and reshuffles discard pile when deck ru
   assert.equal(next.reshuffleCount, 1);
 });
 
-test('A, 2, and K allow entering a marble from base while 3 does not', () => {
+test('A, 2, and K allow entering a stone from nest while 3 does not', () => {
   const state = createJackarooState({ playerCount: 2 });
   assert.ok(getLegalMoves(state, 'p1', { id: 'A♠', rank: 'A', suit: '♠' }).some((m) => m.type === 'enter'));
   assert.ok(getLegalMoves(state, 'p1', { id: '2♥', rank: '2', suit: '♥' }).some((m) => m.type === 'enter'));
@@ -42,78 +51,107 @@ test('A, 2, and K allow entering a marble from base while 3 does not', () => {
   assert.ok(!getLegalMoves(state, 'p1', { id: '3♣', rank: '3', suit: '♣' }).some((m) => m.type === 'enter'));
 });
 
-test('4 moves backwards by 4 steps', () => {
+test('Home lane requires exact steps, blocks overshoot, and blocks jumping own stone in lane', () => {
   const state = {
     ...createJackarooState({ playerCount: 2 }),
-    marbles: { p1: [10, -1, -1, -1], p2: [-1, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+    marbles: { p1: [54, 101, -1, -1], p2: [-1, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
   };
-  const card = { id: '4♠', rank: '4', suit: '♠' };
-  state.hands.p1 = [card];
-  const moves = getLegalMoves(state, 'p1', card);
-  const moveBack = moves.find((m) => m.type === 'move' && m.steps === -4);
-  assert.ok(moveBack);
-  assert.equal(moveBack.dest, 6);
+  // At entry 54 (walked=54), 1 step -> slot 1 (100) is legal; 2 steps -> slot 2 (101) blocked by own stone
+  const m1 = getLegalMoves(state, 'p1', { id: 'A♠', rank: 'A', suit: '♠' }).find((m) => m.type === 'move' && m.ballIdx === 0 && m.steps === 1);
+  assert.equal(m1?.dest, 100);
+  const m2 = getLegalMoves(state, 'p1', { id: '2♠', rank: '2', suit: '♠' }).find((m) => m.type === 'move' && m.ballIdx === 0);
+  assert.equal(m2, undefined);
+  // 3 steps would jump over slot 2 (101) -> blocked
+  const m3 = getLegalMoves(state, 'p1', { id: '3♠', rank: '3', suit: '♠' }).find((m) => m.type === 'move' && m.ballIdx === 0);
+  assert.equal(m3, undefined);
+  // 6 steps overshoots lane -> blocked
+  const m6 = getLegalMoves(state, 'p1', { id: '6♠', rank: '6', suit: '♠' }).find((m) => m.type === 'move' && m.ballIdx === 0);
+  assert.equal(m6, undefined);
 });
 
-test('5 can move any open marble including opponent marble', () => {
+test('4 moves backwards on outer track and wraps past start', () => {
+  const state = {
+    ...createJackarooState({ playerCount: 2 }),
+    marbles: { p1: [1, -1, -1, -1], p2: [-1, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+  };
+  const moves = getLegalMoves(state, 'p1', { id: '4♠', rank: '4', suit: '♠' });
+  const back = moves.find((m) => m.type === 'move' && m.steps === -4);
+  assert.equal(back?.dest, 53);
+});
+
+test('5 moves any open stone including opponent stone', () => {
   const state = {
     ...createJackarooState({ playerCount: 2 }),
     marbles: { p1: [-1, -1, -1, -1], p2: [10, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
   };
-  const card = { id: '5♥', rank: '5', suit: '♥' };
-  const moves = getLegalMoves(state, 'p1', card);
+  const moves = getLegalMoves(state, 'p1', { id: '5♥', rank: '5', suit: '♥' });
   assert.ok(moves.some((m) => m.type === 'move' && m.targetPlayer === 'p2' && m.dest === 15));
 });
 
-test('7 split totals exactly 7 across two open marbles', () => {
+test('7 split totals exactly 7 across two stones', () => {
   const state = {
     ...createJackarooState({ playerCount: 2 }),
-    marbles: { p1: [30, 35, -1, -1], p2: [-1, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+    marbles: { p1: [0, 10, -1, -1], p2: [-1, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
   };
-  const card = { id: '7♣', rank: '7', suit: '♣' };
-  const moves = getLegalMoves(state, 'p1', card).filter((m) => m.type === 'split7');
-  assert.ok(moves.length > 0);
-  for (const m of moves) {
-    assert.equal(m.stepsA + m.stepsB, 7);
-  }
+  const splits = getLegalMoves(state, 'p1', { id: '7♣', rank: '7', suit: '♣' }).filter((m) => m.type === 'split7');
+  assert.ok(splits.length > 0);
+  for (const m of splits) assert.equal(m.stepsA + m.stepsB, 7);
 });
 
-test('J swaps player marble with opponent marble', () => {
+test('J swaps stone with opponent, Q moves 12, K kills along path, 10 discards chosen opponent card', () => {
   const state = {
     ...createJackarooState({ playerCount: 2 }),
-    marbles: { p1: [30, -1, -1, -1], p2: [12, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+    marbles: { p1: [0, -1, -1, -1], p2: [3, 9, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
   };
-  const card = { id: 'J♠', rank: 'J', suit: '♠' };
-  state.hands.p1 = [card];
-  const swap = getLegalMoves(state, 'p1', card).find((m) => m.type === 'swap');
-  assert.ok(swap);
-  const { state: next } = applyJackarooMove(state, 'p1', 'J♠', swap);
-  assert.equal(next.marbles.p1[0], 12);
-  assert.equal(next.marbles.p2[0], 30);
+  // Q = 12
+  const qMoves = getLegalMoves(state, 'p1', { id: 'Q♦', rank: 'Q', suit: '♦' });
+  assert.equal(qMoves.find((m) => m.type === 'move')?.steps, 12);
+
+  // K kills all opponent stones on path
+  state.hands.p1 = [{ id: 'K♠', rank: 'K', suit: '♠' }];
+  const k13 = getLegalMoves(state, 'p1', state.hands.p1[0]).find((m) => m.type === 'move' && m.steps === 13);
+  assert.equal(k13?.kills.length, 2);
+  const afterK = applyJackarooMove(state, 'p1', 'K♠', k13).state;
+  assert.equal(afterK.marbles.p2[0], -1);
+  assert.equal(afterK.marbles.p2[1], -1);
+
+  // J swaps
+  const s2 = { ...state, hands: { ...state.hands, p1: [{ id: 'J♠', rank: 'J', suit: '♠' }] } };
+  const swap = getLegalMoves(s2, 'p1', s2.hands.p1[0]).find((m) => m.type === 'swap');
+  const afterJ = applyJackarooMove(s2, 'p1', 'J♠', swap).state;
+  assert.equal(afterJ.marbles.p1[0], 3);
+  assert.equal(afterJ.marbles.p2[0], 0);
+
+  // 10 discards specific chosen card index
+  const s3 = { ...state, hands: { ...state.hands, p1: [{ id: '10♣', rank: '10', suit: '♣' }] } };
+  const targetCardId = s3.hands.p2[1].id;
+  const after10 = applyJackarooMove(s3, 'p1', '10♣', { type: 'discard_opp', oppPlayer: 'p2', oppCardIdx: 1 }).state;
+  assert.equal(after10.hands.p2.length, 3);
+  assert.ok(!after10.hands.p2.some((c) => c.id === targetCardId));
 });
 
-test('K moves 13 steps and kills all opponent marbles along the path', () => {
+test('4P finished player controls partner stones and team wins when both partners finish', () => {
   const state = {
-    ...createJackarooState({ playerCount: 2 }),
-    marbles: { p1: [30, -1, -1, -1], p2: [33, 39, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+    ...createJackarooState({ playerCount: 4 }),
+    marbles: {
+      p1: [100, 101, 102, 103],
+      p2: [-1, -1, -1, -1],
+      p3: [53, 101, 102, 103], // p3 entry is 36 -> wait: p3 start=38, entry=36!
+      p4: [-1, -1, -1, -1]
+    }
   };
-  const card = { id: 'K♠', rank: 'K', suit: '♠' };
-  state.hands.p1 = [card];
-  const move13 = getLegalMoves(state, 'p1', card).find((m) => m.type === 'move' && m.steps === 13);
-  assert.ok(move13);
-  assert.equal(move13.kills.length, 2);
-  const { state: next } = applyJackarooMove(state, 'p1', 'K♠', move13);
-  assert.equal(next.marbles.p2[0], -1);
-  assert.equal(next.marbles.p2[1], -1);
+  state.marbles.p3 = [36, 101, 102, 103];
+  state.hands.p1 = [{ id: 'A♠', rank: 'A', suit: '♠' }];
+  const m1 = getLegalMoves(state, 'p1', state.hands.p1[0]).find((m) => m.type === 'move' && m.steps === 1);
+  assert.equal(m1?.targetPlayer, 'p3');
+  assert.equal(m1?.dest, 100);
+  const { state: next } = applyJackarooMove(state, 'p1', 'A♠', m1);
+  assert.equal(next.winner, 'team_1_3');
 });
 
-test('Q forces opponent to discard 1 card', () => {
-  const state = createJackarooState({ playerCount: 2 });
-  const qCard = { id: 'Q♦', rank: 'Q', suit: '♦' };
-  state.hands.p1 = [qCard, { id: '3♠', rank: '3', suit: '♠' }];
-  const oppBefore = state.hands.p2.length;
-  const move = getLegalMoves(state, 'p1', qCard).find((m) => m.type === 'discard_opp');
-  assert.ok(move);
-  const { state: next } = applyJackarooMove(state, 'p1', 'Q♦', move);
-  assert.equal(next.hands.p2.length, oppBefore - 1);
+test('chooseJackarooBotMove returns legal move and no-legal-move falls back to burn', () => {
+  const state = createJackarooState({ playerCount: 2, difficulty: 'hard' });
+  state.hands.p2 = [{ id: '3♠', rank: '3', suit: '♠' }];
+  const botPick = chooseJackarooBotMove(state, 'p2', 'hard');
+  assert.equal(botPick?.move.type, 'burn');
 });

@@ -215,13 +215,13 @@ const VISUAL_EXAMPLES = {
     end: 'Bring all 4 tokens home!'
   },
   jackaroo: {
-    start: 'Play A, 2, or K to exit base',
+    start: 'Play A, 2, or K to exit nest',
     mid: [
       { ch: 'J ↔', cls: 'tile-present' },
-      { ch: 'K 13', cls: 'tile-correct' }
+      { ch: 'Q 12', cls: 'tile-correct' }
     ],
-    midCaption: 'Use 4 (-4), 5, 7 (split), J (swap), Q, K',
-    end: 'Move all 4 marbles home!'
+    midCaption: '56/76-hole track · 4 (-4), 5 (any), 7 (split), J, Q (12), K (13)',
+    end: 'Fill all 4 home lane slots!'
   },
   'undercover-imposter': {
     start: 'Pass phone & peek at your word',

@@ -1,28 +1,30 @@
 # Jackaroo Rules (TRENDPLAY)
 
-This document specifies the Jackaroo rules implemented in `src/lib/jackarooRules.js` and `src/components/games/JackarooGame.js`.
+This document specifies the Jackaroo rules implemented in `src/lib/jackarooRules.js` (`BOARDS` and `CARD_RULES`) and `src/components/games/JackarooGame.js`.
+
+## Board Geometry & Movement *(defaults flagged)*
+- **2-Player Board**: **56** outer track holes (`starts: { p1: 0, p2: 28 }`), plus a **4-hole home lane** (`100–103`) per player.
+- **4-Player Plus Board**: **76** outer track holes (`starts: { p1: 0, p2: 19, p3: 38, p4: 57 }`), plus a **4-hole home lane** (`100–103`) per player. Partners sit opposite (`P1 + P3` vs `P2 + P4`).
+- **Home Lane Entry**: Each player enters their 4-hole home lane from the **middle hole of their tip row**, which is **2 holes before their start hole** (`(start - 2 + trackLen) % trackLen`).
+- **Exact Count [Default]**: Entering and advancing inside the home lane requires the exact step count; you cannot overshoot slot 4 or jump over your own stone inside the home lane. No second lap.
+- **Star Holes**: Visual landmarks showing clockwise flow; no special rule.
+- **4P Team Rule [Default]**: Once a player brings all 4 stones home, they play their partner's stones on their turn. First team with all 8 stones home wins.
 
 ## Deck, Shuffle & Deal *(defaults flagged)*
-- **Deck [Default]**: One standard 52-card deck (no jokers), shuffled using Fisher–Yates (`buildDeck52`). For online matches, the server shuffles, deals, keeps hands private, and validates moves.
-- **Deal [Default]**: Each active player is dealt **4 cards**.
-- **Turn & Reshuffle [Default]**: Players play one card per turn clockwise. When all active players' hands are empty, 4 new cards are dealt to each player from the deck. When the deck runs out, the discard pile is reshuffled into a new deck.
-- **Players & Teams [Default]**:
-  - **2 Players**: 1v1 on opposite sides of the board.
-  - **4 Players**: 2 teams of 2 (partners sit opposite: `P1 + P3` vs `P2 + P4`).
-- **Marbles & Base [Default]**: Each player has **4 marbles**, starting in base (`-1`). A marble can only enter the track using an entry card (`A`, `2`, or `K`). Landing on an opponent's marble sends it back to base (`-1`).
-- **No Legal Move [Default]**: If a player has no legal move for any card in hand, they must discard one card.
-- **Win Condition [Default]**: First player (in 2P) or team (in 4P, when both partners have all 4 marbles in their home lane) to get all marbles into their home lane (`100–103`) wins.
+- **Deck [Default]**: One standard 52-card deck (no jokers), shuffled with Fisher–Yates.
+- **Deal [Default]**: 4 cards dealt per player; when all hands are empty, deal 4 more. Discard pile reshuffles into a new deck when short.
+- **No Legal Move [Default]**: If no card has a legal move, the player must discard one card.
 
-## Card Rules
-| Card | Effect |
+## Card Rules (`CARD_RULES`)
+| Card | Rule |
 | --- | --- |
-| **A** | Move **1** or **11** steps forward, OR bring a new marble into play. |
-| **2** | Move **2** steps forward, OR bring a new marble into play. |
-| **3, 6, 8, 9** *(Default)* | Move **3, 6, 8, or 9** steps forward (owner did not list these; standard forward movement assumed). |
-| **4** | Move **4 steps backwards**. |
-| **5** | Move **any open marble** (yours or another player's) **5 steps forward**. |
-| **7** | Move **7 steps** split between two of your open marbles (e.g., `3 + 4`, totaling exactly 7). |
-| **10** | Move **10 steps forward**, OR discard to force an opponent to discard. |
-| **J** | **Swap** one of your open marbles with an opponent's open marble. |
-| **Q** | Force an opponent to **discard** one card. |
-| **K** | Move **13 steps forward** and **kill (send home) all marbles along the path**, OR bring a new marble into play. |
+| **A** | Move **1** or **11** steps forward, OR bring a new stone out. |
+| **2** | Move **2** steps forward, OR bring a new stone out. |
+| **3, 6, 8, 9** *(Default)* | Move **3, 6, 8, or 9** steps forward. |
+| **4** | Move **4 steps backward** (outer track only). |
+| **5** | Move **any open stone** (yours or opponent's) **5 steps forward**. |
+| **7** | **7 steps** split across two of your stones (or all 7 on one). |
+| **10** | Move **10 steps forward**, OR make an opponent discard a card of your choice. |
+| **J** | **Swap** one of your outer-track stones with an opponent's outer-track stone. |
+| **Q** *(Default)* | Move **12 steps forward** (configurable in `CARD_RULES`). |
+| **K** | Move **13 steps forward** killing every opponent stone along the path, OR bring a new stone out. |

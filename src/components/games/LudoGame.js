@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
+import { readEconomy } from '@/lib/economy';
 import { playSound } from '@/lib/sound';
+import { MARBLE_SKINS, BOARD_THEMES } from './JackarooGame';
 import {
   OUTER_PATH,
   HOME_STRETCH,
@@ -80,6 +82,17 @@ export function LudoGame({ lobbyConfig }) {
   const [timeLeft, setTimeLeft] = useState(FAST_MODE_SECS);
   const [status, setStatus] = useState('Roll Dice to start!');
   const [finished, setFinished] = useState(null);
+  const [boardTheme, setBoardTheme] = useState('board-wood');
+  const [marbleSkin, setMarbleSkin] = useState('marble-neon');
+
+  useEffect(() => {
+    const eco = readEconomy();
+    if (eco.equippedBoard) setBoardTheme(eco.equippedBoard);
+    if (eco.equippedMarble) setMarbleSkin(eco.equippedMarble);
+  }, []);
+
+  const ludoTheme = BOARD_THEMES[boardTheme] || BOARD_THEMES['board-wood'];
+  const ludoSkin = MARBLE_SKINS[marbleSkin] || MARBLE_SKINS['marble-neon'];
   const hopRef = useRef(null);
 
   useEffect(() => {
@@ -281,7 +294,7 @@ export function LudoGame({ lobbyConfig }) {
 
       {/* === CLASSIC LUDO BOARD WITH CENTER CSS 3D CUBE DICE === */}
       <div style={{ position: 'relative', width: '100%', maxWidth: 370, margin: '0 auto 12px' }}>
-        <svg viewBox="0 0 300 300" style={{ width: '100%', display: 'block', borderRadius: 16, border: '3px solid #D97706', background: '#FFFFFF', boxShadow: '0 16px 40px rgba(0,0,0,0.55)' }}>
+        <svg viewBox="0 0 300 300" style={{ width: '100%', display: 'block', borderRadius: 16, border: `3px solid ${ludoTheme.boardStroke}`, background: '#FFFFFF', boxShadow: `0 16px 40px rgba(0,0,0,0.55), 0 0 18px ${ludoSkin.ring}33` }}>
           <defs>
             {Object.entries(LUDO_PLAYERS).map(([pl, cfg]) => (
               <radialGradient key={pl} id={`goti-${pl}`} cx="35%" cy="30%" r="70%">
