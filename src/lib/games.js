@@ -290,9 +290,9 @@ export const GAMES = [
     trending: true,
     accent: '#00E5FF',
     hasDaily: false,
-    multiplayer: false,
+    multiplayer: true,
     maxAttempts: 6,
-    description: 'Guess hidden letters to reveal the secret word blank-by-blank, solo or Pass & Play with friends.',
+    description: 'Guess hidden letters to reveal the secret word blank-by-blank — Solo, vs Bot, Pass & Play, or Online Rooms!',
     instructions: [
       'See the blank slots for the secret word (e.g. _ _ _ _).',
       'Guess one letter at a time — correct letters snap into all matching positions.',

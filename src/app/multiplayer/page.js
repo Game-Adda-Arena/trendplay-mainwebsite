@@ -1039,7 +1039,7 @@ function MultiplayerHubInner() {
                                   <button
                                     key={ch}
                                     type="button"
-                                    className={`qwerty-key ${kc ? `tile-${kc}` : ''}`}
+                                    className={`qwerty-key ${kc ? `qwerty-key-${kc}` : ''}`}
                                     onClick={() => updateGuess((p) => (p.length < 5 ? p + ch : p))}
                                   >
                                     {ch}
@@ -1082,6 +1082,120 @@ function MultiplayerHubInner() {
                       </div>
                     )}
                   </div>
+                  );
+                })()}
+
+                {roundPrompt.type === 'word-blanks' && (() => {
+                  const isSetter = roundPrompt.setterId === userId;
+                  const blanks = roundPrompt.blanks || [];
+                  const guessed = roundPrompt.guessed || [];
+                  const wrong = roundPrompt.wrong || [];
+                  const pending = roundPrompt.pendingLetter;
+
+                  return (
+                    <div style={{ display: 'grid', gap: 14 }}>
+                      {roundFeedback && (
+                        <p style={{ margin: 0, textAlign: 'center', color: 'var(--lime)', fontWeight: 700, fontSize: '0.9rem' }}>
+                          {roundFeedback}
+                        </p>
+                      )}
+
+                      {!roundPrompt.secretReady ? (
+                        !spectating && isSetter ? (
+                          <form
+                            onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ action: 'set_secret', secret: mpSecretInput }); }}
+                            style={{ display: 'flex', gap: 10, flexWrap: 'wrap', maxWidth: 420, margin: '0 auto' }}
+                          >
+                            <input
+                              className="input"
+                              maxLength={10}
+                              value={mpSecretInput}
+                              onChange={(e) => setMpSecretInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
+                              placeholder="Set 3–10 letter word (e.g. APPLE)"
+                              style={{ flex: 1, minWidth: 200, textAlign: 'center', letterSpacing: '0.16em', fontWeight: 700 }}
+                            />
+                            <button type="submit" className="btn btn-primary" disabled={busy || mpSecretInput.length < 3}>Lock Word</button>
+                          </form>
+                        ) : (
+                          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>Waiting for Player 1 to set the Word Blanks word...</p>
+                        )
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                            <span className="muted" style={{ fontSize: '0.84rem' }}>
+                              Lives: <strong style={{ color: 'var(--cyan)' }}>{roundPrompt.lives ?? 6} / 6</strong>
+                            </span>
+                            {wrong.length > 0 && (
+                              <span className="muted" style={{ fontSize: '0.82rem' }}>
+                                Wrong: <strong style={{ color: 'var(--magenta)' }}>{wrong.join(' ')}</strong>
+                              </span>
+                            )}
+                          </div>
+
+                          <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            {blanks.map((ch, idx) => (
+                              <div
+                                key={idx}
+                                className={`tile ${ch ? 'tile-correct' : ''}`}
+                                style={{ width: 38, height: 44, fontSize: '1.05rem' }}
+                              >
+                                {ch || ''}
+                              </div>
+                            ))}
+                          </div>
+
+                          {pending ? (
+                            isSetter && !spectating ? (
+                              <div className="tp-glass" style={{ padding: 14, textAlign: 'center', display: 'grid', gap: 10 }}>
+                                <div style={{ fontWeight: 700 }}>
+                                  Opponent guessed: <span style={{ color: 'var(--cyan)', fontSize: '1.2rem' }}>{pending}</span>
+                                </div>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary"
+                                  disabled={busy}
+                                  onClick={() => handleSubmitMove({ action: 'resolve_letter' })}
+                                >
+                                  Check &amp; Approve / Reject Letter
+                                </button>
+                              </div>
+                            ) : (
+                              <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
+                                Waiting for Player 1 to approve or reject &ldquo;{pending}&rdquo;...
+                              </p>
+                            )
+                          ) : !isSetter && !spectating ? (
+                            <div className="qwerty-board">
+                              {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row) => (
+                                <div key={row} className="qwerty-row">
+                                  {row.split('').map((ch) => {
+                                    const used = guessed.includes(ch);
+                                    const isMiss = wrong.includes(ch);
+                                    const isHit = used && !isMiss;
+                                    return (
+                                      <button
+                                        key={ch}
+                                        type="button"
+                                        disabled={used || busy}
+                                        className={`qwerty-key ${isHit ? 'qwerty-key-correct' : isMiss ? 'qwerty-key-absent' : ''}`}
+                                        style={isMiss ? { opacity: 0.14 } : undefined}
+                                        onClick={() => handleSubmitMove({ action: 'guess_letter', letter: ch })}
+                                      >
+                                        {ch}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
+                              Watching opponent pick a letter...
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
                   );
                 })()}
 

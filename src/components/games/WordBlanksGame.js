@@ -39,12 +39,15 @@ function pickRandomEntry(excludeWord = '') {
 }
 
 export function WordBlanksGame() {
+  const [mode, setMode] = useState('solo'); // 'solo' | 'bot'
+  const [botWordInput, setBotWordInput] = useState('');
+  const [botLockedWord, setBotLockedWord] = useState('');
   const [entry, setEntry] = useState(() => pickRandomEntry());
   const [guessed, setGuessed] = useState([]);
   const [showHint, setShowHint] = useState(false);
   const [finished, setFinished] = useState(null);
 
-  const word = entry.word;
+  const word = mode === 'bot' ? botLockedWord : entry.word;
   const wrongGuesses = guessed.filter((ch) => !word.includes(ch));
   const livesLeft = Math.max(0, MAX_LIVES - wrongGuesses.length);
   const allRevealed = word.split('').every((ch) => guessed.includes(ch));
@@ -72,7 +75,7 @@ export function WordBlanksGame() {
   );
 
   useEffect(() => {
-    if (finished) return undefined;
+    if (finished || mode !== 'solo') return undefined;
     function onKeyDown(e) {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -84,10 +87,23 @@ export function WordBlanksGame() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [finished, guessLetter]);
+  }, [finished, mode, guessLetter]);
+
+  useEffect(() => {
+    if (mode !== 'bot' || !botLockedWord || finished) return undefined;
+    const freqOrder = 'ETAOINSRHDLUCMFYWGPBVKXQJZ'.split('');
+    const nextChar = freqOrder.find((ch) => !guessed.includes(ch));
+    if (!nextChar) return undefined;
+    const id = setTimeout(() => {
+      guessLetter(nextChar);
+    }, 900);
+    return () => clearTimeout(id);
+  }, [mode, botLockedWord, finished, guessed, guessLetter]);
 
   function reset() {
     setEntry((prev) => pickRandomEntry(prev.word));
+    setBotLockedWord('');
+    setBotWordInput('');
     setGuessed([]);
     setShowHint(false);
     setFinished(null);
@@ -96,18 +112,65 @@ export function WordBlanksGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        <span className="badge badge-lime">Practice Mode</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === 'solo' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => { setMode('solo'); reset(); }}
+          >
+            Solo
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === 'bot' ? 'btn-primary' : 'btn-secondary'}`}
+            onClick={() => { setMode('bot'); reset(); }}
+          >
+            vs Bot (Set Word)
+          </button>
+        </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: '0.85rem', fontWeight: 700, color: livesLeft <= 2 ? '#FF5C7A' : 'var(--cyan)' }}>
             Lives: {livesLeft} / {MAX_LIVES}
           </span>
-          {!showHint && !finished && (
+          {mode === 'solo' && !showHint && !finished && (
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowHint(true)}>
               Show Hint
             </button>
           )}
         </div>
       </div>
+
+      {mode === 'bot' && !botLockedWord && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (/^[A-Z]{3,10}$/.test(botWordInput)) {
+              setBotLockedWord(botWordInput);
+              setGuessed([]);
+              setFinished(null);
+            }
+          }}
+          style={{ display: 'flex', gap: 10, flexWrap: 'wrap', maxWidth: 420, margin: '12px auto 20px' }}
+        >
+          <input
+            className="input"
+            maxLength={10}
+            value={botWordInput}
+            onChange={(e) => setBotWordInput(e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
+            placeholder="Set 3–10 letter word for Bot (e.g. APPLE)"
+            style={{ flex: 1, minWidth: 200, textAlign: 'center', letterSpacing: '0.16em', fontWeight: 700 }}
+          />
+          <button type="submit" className="btn btn-primary" disabled={botWordInput.length < 3}>
+            Challenge Bot
+          </button>
+        </form>
+      )}
+
+      {mode === 'bot' && botLockedWord && !finished && (
+        <p className="muted" style={{ fontSize: '0.85rem', marginBottom: 10 }}>
+          Bot is guessing your {botLockedWord.length}-letter word...
+        </p>
+      )}
 
       {showHint && (
         <p style={{ color: 'var(--amber)', fontSize: '0.88rem', marginBottom: 14 }}>
@@ -143,7 +206,7 @@ export function WordBlanksGame() {
         </p>
       )}
 
-      {!finished && (
+      {!finished && mode === 'solo' && (
         <div className="qwerty-board">
           {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row) => (
             <div key={row} className="qwerty-row">
@@ -157,7 +220,7 @@ export function WordBlanksGame() {
                     type="button"
                     disabled={used}
                     className={`qwerty-key ${isHit ? 'qwerty-key-correct' : isMiss ? 'qwerty-key-absent' : ''}`}
-                    style={isMiss ? { opacity: 0.25 } : undefined}
+                    style={isMiss ? { opacity: 0.14 } : undefined}
                     onClick={() => guessLetter(ch)}
                   >
                     {ch}
