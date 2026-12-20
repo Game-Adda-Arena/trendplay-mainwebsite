@@ -24,6 +24,7 @@ const inter = Inter({
 });
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+const GA_ID = process.env.NEXT_PUBLIC_GA_ID || 'G-SWQX4DVEGG';
 const DEFAULT_DESC = `Play ${GAME_COUNT} free Instagram-style reel games: Shabd Guess (Hindi + English), Emoji Film, Lock Code, Film Link and more. Daily puzzles, no signup.`;
 
 export const metadata = {
@@ -101,11 +102,11 @@ export default function RootLayout({ children }) {
         <Script id="google-tag-manager" strategy="afterInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TVX7CH6P');`}
         </Script>
-        {process.env.NEXT_PUBLIC_GA_ID && (
+        {GA_ID && (
           <>
-            <Script src={`https://www.googletagmanager.com/gtag/js?id=${process.env.NEXT_PUBLIC_GA_ID}`} strategy="afterInteractive" />
+            <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />
             <Script id="ga4-init" strategy="afterInteractive">
-              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${process.env.NEXT_PUBLIC_GA_ID}');`}
+              {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');`}
             </Script>
           </>
         )}
