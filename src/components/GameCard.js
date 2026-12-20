@@ -56,9 +56,11 @@ export function GameFallbackArt({ game }) {
 }
 
 export default function GameCard({ game, variant = 'tile', showNewBadge = false }) {
+  const [bannerFailed, setBannerFailed] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const hasArt = MATCHING_ARTWORK.has(game.slug) && !imgFailed;
   const imgSrc = getStorageAssetUrl(`artwork/games/${game.slug}.webp`);
+  const slantedSrc = !bannerFailed ? `/artwork/banners/${game.slug}.webp` : imgSrc;
 
   const badges = (
     <div className="game-card-badges">
@@ -73,7 +75,17 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
       <Link href={`/games/${game.slug}`} className="tp-slanted-card" style={{ '--accent': game.accent }}>
         <div className="tp-slanted-bg">
           {hasArt ? (
-            <img src={imgSrc} alt={`${game.title} game artwork`} width="320" height="220" loading="lazy" onError={() => setImgFailed(true)} />
+            <img
+              src={slantedSrc}
+              alt={`${game.title} game artwork`}
+              width="320"
+              height="220"
+              loading="lazy"
+              onError={() => {
+                if (!bannerFailed) setBannerFailed(true);
+                else setImgFailed(true);
+              }}
+            />
           ) : (
             <GameFallbackArt game={game} />
           )}

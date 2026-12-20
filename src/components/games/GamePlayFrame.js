@@ -15,6 +15,7 @@ export default function GamePlayFrame({ game }) {
   const [vote, setVote] = useState(null); // 'like' | 'dislike' | null
   const [reported, setReported] = useState(false);
   const [shareMsg, setShareMsg] = useState('');
+  const [bannerFailed, setBannerFailed] = useState(false);
   const adsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
 
   useEffect(() => {
@@ -103,11 +104,12 @@ export default function GamePlayFrame({ game }) {
       <div className="tp-info-bar">
         <div className="tp-info-bar-left">
           <img
-            src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
+            src={!bannerFailed ? `/artwork/banners/${game.slug}.webp` : getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
             alt={game.title}
             width="48"
             height="48"
             className="tp-info-thumb"
+            onError={() => { if (!bannerFailed) setBannerFailed(true); }}
           />
           <div>
             <h1 className="tp-info-title">{game.title}</h1>

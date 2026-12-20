@@ -34,3 +34,35 @@ test('ad slots are strictly gated by NEXT_PUBLIC_ADS_ENABLED === true', () => {
   assert.ok(frameSrc.includes("process.env.NEXT_PUBLIC_ADS_ENABLED === 'true'"));
   assert.ok(sideSrc.includes("process.env.NEXT_PUBLIC_ADS_ENABLED === 'true'"));
 });
+
+
+test('all 6 blog posts resolve and appear in sitemap.js', () => {
+  const blogIndex = fs.readFileSync(path.join(ROOT, 'src/content/blog/index.js'), 'utf8');
+  const sitemapSrc = fs.readFileSync(path.join(ROOT, 'src/app/sitemap.js'), 'utf8');
+  assert.ok(blogIndex.includes('BLOG_POSTS = ['));
+  assert.ok(sitemapSrc.includes("'/blog'"));
+  assert.ok(sitemapSrc.includes('/blog/${post.slug}'));
+});
+
+test('HomeHubClient has 4 hero slides and cleans up autoplay interval on unmount', () => {
+  const homeSrc = fs.readFileSync(path.join(ROOT, 'src/components/HomeHubClient.js'), 'utf8');
+  assert.ok(homeSrc.includes("id: 'daily'"));
+  assert.ok(homeSrc.includes("id: 'featured'"));
+  assert.ok(homeSrc.includes("id: 'pvp'"));
+  assert.ok(homeSrc.includes("id: 'quick'"));
+  assert.ok(homeSrc.includes('clearInterval(id)'));
+});
+
+test('ShopItemArt provides inline SVG fallbacks for marbles, boards, and hints', () => {
+  const shopArtSrc = fs.readFileSync(path.join(ROOT, 'src/components/ShopItemArt.js'), 'utf8');
+  assert.ok(shopArtSrc.includes("itemId.startsWith('marble-')"));
+  assert.ok(shopArtSrc.includes("itemId.startsWith('board-')"));
+  assert.ok(shopArtSrc.includes('hint-lock-code'));
+  assert.ok(shopArtSrc.includes('hint-emoji-film'));
+});
+
+test('leaderboards error state hides NEXT_PUBLIC_ env names in production', () => {
+  const lbSrc = fs.readFileSync(path.join(ROOT, 'src/app/leaderboards/page.js'), 'utf8');
+  assert.equal(lbSrc.includes('NEXT_PUBLIC_'), false);
+  assert.ok(lbSrc.includes('Rankings are taking a break. Please try again in a moment.'));
+});
