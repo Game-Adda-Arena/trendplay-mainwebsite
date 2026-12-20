@@ -1,4 +1,4 @@
-import { awardWinCoins } from './economy.js';
+import { awardWinCoins, recordDailyTaskProgress } from './economy.js';
 
 const STORAGE_KEY = 'trendplay_local_v1';
 const LEGACY_STORAGE_KEY = 'gameadda_arena_local_v1';
@@ -80,6 +80,7 @@ export function recordLocalGameResult({ slug, won, score, meta = {} }) {
     // Ignore storage quota failures gracefully
   }
   if (won) awardWinCoins(25);
+  recordDailyTaskProgress({ slug, won });
   return updated;
 }
 

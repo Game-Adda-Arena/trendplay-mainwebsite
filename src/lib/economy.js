@@ -29,8 +29,31 @@ const DEFAULT_ECONOMY = {
     'shabd-guess': 1,
     'lock-code': 1,
     'emoji-film': 1
+  },
+  dailyTasks: {
+    dateIst: '',
+    claimedTasks: [],
+    claimedChests: [],
+    gamesPlayedToday: 0,
+    winsToday: 0,
+    uniqueSlugsToday: []
   }
 };
+
+export const DAILY_TASKS_LIST = [
+  { id: 'daily_checkin', title: 'Daily Check-in', desc: 'Visit TRENDPLAY today and claim your starter boost.', points: 10, coins: 15, target: 1, href: null },
+  { id: 'play_1_game', title: 'Play Any Game', desc: 'Finish at least 1 round in any game.', points: 20, coins: 20, target: 1, href: '/games' },
+  { id: 'win_1_game', title: 'Win a Match', desc: 'Score a victory in any solo, bot, or PvP match.', points: 25, coins: 30, target: 1, href: '/games/shabd-guess' },
+  { id: 'try_2_categories', title: 'Explore 2 Games', desc: 'Play 2 different games today.', points: 20, coins: 35, target: 2, href: '/games' },
+  { id: 'play_3_games', title: 'Arena Hat-Trick', desc: 'Complete 3 games in a single IST day.', points: 25, coins: 40, target: 3, href: '/daily' }
+];
+
+export const MILESTONE_CHESTS = [
+  { points: 10, coins: 20, label: 'Bronze' },
+  { points: 40, coins: 40, label: 'Silver' },
+  { points: 70, coins: 60, label: 'Gold' },
+  { points: 100, coins: 100, label: 'Grand' }
+];
 
 function notifyEconomy() {
   if (typeof window !== 'undefined') {
@@ -158,4 +181,92 @@ export function grantRewardedAdBonus(type = 'coins') {
   }
   const next = saveEconomy({ ...cur, coins: cur.coins + 100 });
   return { ok: true, economy: next };
+}
+
+function normalizeDailyTasks(cur) {
+  const today = getIstDateString();
+  const dt = cur.dailyTasks || DEFAULT_ECONOMY.dailyTasks;
+  if (dt.dateIst === today) return dt;
+  return {
+    dateIst: today,
+    claimedTasks: [],
+    claimedChests: [],
+    gamesPlayedToday: 0,
+    winsToday: 0,
+    uniqueSlugsToday: []
+  };
+}
+
+export function getDailyTasksState() {
+  const cur = readEconomy();
+  const dt = normalizeDailyTasks(cur);
+  const progressMap = {
+    daily_checkin: 1,
+    play_1_game: Math.min(1, dt.gamesPlayedToday),
+    win_1_game: Math.min(1, dt.winsToday),
+    try_2_categories: Math.min(2, (dt.uniqueSlugsToday || []).length),
+    play_3_games: Math.min(3, dt.gamesPlayedToday)
+  };
+  const points = DAILY_TASKS_LIST.reduce(
+    (sum, t) => (dt.claimedTasks.includes(t.id) ? sum + t.points : sum),
+    0
+  );
+  return { ...dt, progressMap, points, coins: cur.coins };
+}
+
+export function recordDailyTaskProgress({ slug, won }) {
+  if (typeof window === 'undefined') return;
+  const cur = readEconomy();
+  const dt = normalizeDailyTasks(cur);
+  const slugs = new Set(dt.uniqueSlugsToday || []);
+  if (slug) slugs.add(slug);
+  saveEconomy({
+    ...cur,
+    dailyTasks: {
+      ...dt,
+      gamesPlayedToday: dt.gamesPlayedToday + 1,
+      winsToday: dt.winsToday + (won ? 1 : 0),
+      uniqueSlugsToday: Array.from(slugs)
+    }
+  });
+}
+
+export function claimDailyTask(taskId) {
+  const task = DAILY_TASKS_LIST.find((t) => t.id === taskId);
+  if (!task) return { ok: false, error: 'Task not found.' };
+  const cur = readEconomy();
+  const dt = normalizeDailyTasks(cur);
+  if (dt.claimedTasks.includes(taskId)) return { ok: false, error: 'Already claimed.' };
+  const state = getDailyTasksState();
+  if ((state.progressMap[taskId] || 0) < task.target) {
+    return { ok: false, error: 'Complete the task first.' };
+  }
+  const next = saveEconomy({
+    ...cur,
+    coins: cur.coins + task.coins,
+    dailyTasks: {
+      ...dt,
+      claimedTasks: [...dt.claimedTasks, taskId]
+    }
+  });
+  return { ok: true, added: task.coins, economy: next };
+}
+
+export function claimMilestoneChest(pointsThreshold) {
+  const chest = MILESTONE_CHESTS.find((c) => c.points === pointsThreshold);
+  if (!chest) return { ok: false, error: 'Chest not found.' };
+  const cur = readEconomy();
+  const dt = normalizeDailyTasks(cur);
+  if (dt.claimedChests.includes(pointsThreshold)) return { ok: false, error: 'Chest already claimed.' };
+  const state = getDailyTasksState();
+  if (state.points < pointsThreshold) return { ok: false, error: `Need ${pointsThreshold} task points.` };
+  const next = saveEconomy({
+    ...cur,
+    coins: cur.coins + chest.coins,
+    dailyTasks: {
+      ...dt,
+      claimedChests: [...dt.claimedChests, pointsThreshold]
+    }
+  });
+  return { ok: true, added: chest.coins, economy: next };
 }

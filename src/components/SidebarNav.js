@@ -11,6 +11,7 @@ const RAIL_ITEMS = [
   { href: '/', label: 'Home', icon: '🏠' },
   { href: '/games', label: 'All Games', icon: '🎮' },
   { href: '/daily', label: 'Daily', icon: '🔥' },
+  { href: '/tasks', label: 'Tasks', icon: '✅' },
   { href: '/multiplayer', label: 'Multiplayer', icon: '👥' },
   { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },
   { href: '/shop', label: 'Shop', icon: '🪙' },
