@@ -286,8 +286,9 @@ export function LudoGame() {
         </div>
       </div>
 
-      {/* === CLASSIC PLAY-STORE LUDO BOARD === */}
-      <svg viewBox="0 0 300 300" style={{ width: '100%', maxWidth: 360, margin: '0 auto 14px', display: 'block', borderRadius: 16, border: '3px solid #1F2937', background: '#FFFFFF', boxShadow: '0 16px 40px rgba(0,0,0,0.55)' }}>
+      {/* === CLASSIC PLAY-STORE LUDO BOARD WITH CENTER ROLLING 3D DICE === */}
+      <div style={{ position: 'relative', width: '100%', maxWidth: 360, margin: '0 auto 14px' }}>
+        <svg viewBox="0 0 300 300" style={{ width: '100%', display: 'block', borderRadius: 16, border: '3px solid #1F2937', background: '#FFFFFF', boxShadow: '0 16px 40px rgba(0,0,0,0.55)' }}>
         <defs>
           {Object.entries(LUDO_PLAYERS).map(([pl, cfg]) => (
             <radialGradient key={pl} id={`goti-${pl}`} cx="35%" cy="30%" r="70%">
@@ -400,6 +401,30 @@ export function LudoGame() {
           })
         )}
       </svg>
+
+        {(isRolling || dice !== null) && (
+          <div
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: `translate(-50%, ${isRolling ? '-62%' : '-50%'}) scale(${isRolling ? 1.25 : 1})`,
+              transition: 'transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1)',
+              pointerEvents: 'none',
+              zIndex: 5,
+              padding: 8,
+              borderRadius: 18,
+              background: 'rgba(7, 6, 11, 0.48)',
+              backdropFilter: 'blur(3px)',
+              boxShadow: '0 12px 30px rgba(0,0,0,0.55)'
+            }}
+          >
+            <div style={{ transform: 'scale(1.45)', transformOrigin: 'center' }}>
+              <Dice3DRedSvg value={isRolling ? rollFace : dice} rolling={isRolling} rollTick={rollTick} />
+            </div>
+          </div>
+        )}
+      </div>
 
       {!finished ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>

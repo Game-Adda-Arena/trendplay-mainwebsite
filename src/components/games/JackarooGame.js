@@ -252,16 +252,40 @@ export function JackarooGame() {
     }
   }, [activePlayers, deck, playerCount, dealHands]);
 
+  const startHoleMap = playerCount === 2 ? { p1: 33, p2: 9 } : { p1: 0, p2: 12, p3: 24, p4: 36 };
+  const toGlobal = useCallback((pl, prog) => {
+    if (prog < 0 || prog >= 48) return -1;
+    return (startHoleMap[pl] + prog) % TRACK_LEN;
+  }, [startHoleMap]);
+
   function moveForward(arr, idx, steps) {
     const next = [...arr];
     const cur = next[idx];
     if (cur < 0) return next;
     let target = cur + steps;
-    if (target < 0) target = (target + TRACK_LEN) % TRACK_LEN;
+    if (target < 0) target = Math.max(0, TRACK_LEN + target);
     else if (target > 51) target = 51;
     next[idx] = target;
     return next;
   }
+
+  const canCardPlay = useCallback((actor, card) => {
+    if (!card) return false;
+    const hasBase = marbles[actor].some((m) => m < 0);
+    const hasOpen = marbles[actor].some((m) => m >= 0 && m < 48);
+    if (card.rank === 'A' || card.rank === '2' || card.rank === 'K') return hasBase || hasOpen;
+    if (card.rank === 'Q') return activePlayers.some((p) => p !== actor && hands[p]?.length > 0);
+    if (card.rank === 'J') {
+      return hasOpen && activePlayers.some((p) => p !== actor && marbles[p].some((m) => m >= 0 && m < 48));
+    }
+    if (card.rank === '5') {
+      return activePlayers.some((p) => marbles[p].some((m) => m >= 0 && m < 48));
+    }
+    if (card.rank === '10') {
+      return hasOpen || activePlayers.some((p) => p !== actor && hands[p]?.length > 0);
+    }
+    return hasOpen;
+  }, [marbles, hands, activePlayers]);
 
   function applyCardAction(actor, card, mode, ballIdx = 0, targetOpp = 'p2', targetBall = 0) {
     const nextM = {
@@ -276,12 +300,11 @@ export function JackarooGame() {
       p3: [...hands.p3],
       p4: [...hands.p4]
     };
-    const startMap = playerCount === 2 ? { p1: 0, p2: 24 } : { p1: 0, p2: 12, p3: 24, p4: 36 };
 
     if (mode === 'new_ball') {
       const baseIdx = nextM[actor].findIndex((m) => m < 0);
       if (baseIdx < 0) return;
-      nextM[actor][baseIdx] = startMap[actor] || 0;
+      nextM[actor][baseIdx] = 0; // personal progress 0 = player's own start hole
       playSound('correct');
     } else if (mode === 'discard_opp') {
       if (nextH[targetOpp]?.length > 0) {
@@ -290,26 +313,32 @@ export function JackarooGame() {
       }
       playSound('tap');
     } else if (mode === 'swap') {
-      const myVal = nextM[actor][ballIdx];
-      const oppVal = nextM[targetOpp][targetBall];
-      if (myVal < 0 || myVal >= 48 || oppVal < 0 || oppVal >= 48) return;
-      nextM[actor][ballIdx] = oppVal;
-      nextM[targetOpp][targetBall] = myVal;
+      const myGlob = toGlobal(actor, nextM[actor][ballIdx]);
+      const oppGlob = toGlobal(targetOpp, nextM[targetOpp][targetBall]);
+      if (myGlob < 0 || oppGlob < 0) return;
+      nextM[actor][ballIdx] = (oppGlob - startHoleMap[actor] + TRACK_LEN) % TRACK_LEN;
+      nextM[targetOpp][targetBall] = (myGlob - startHoleMap[targetOpp] + TRACK_LEN) % TRACK_LEN;
       playSound('correct');
     } else if (mode === 'move_any_5') {
       nextM[targetOpp] = moveForward(nextM[targetOpp], ballIdx, 5);
       playSound('tap');
     } else {
       const steps = Number(mode);
-      const oldPos = nextM[actor][ballIdx];
+      const oldProg = nextM[actor][ballIdx];
       nextM[actor] = moveForward(nextM[actor], ballIdx, steps);
-      const newPos = nextM[actor][ballIdx];
+      const newProg = nextM[actor][ballIdx];
+      const newGlob = toGlobal(actor, newProg);
       for (const opp of activePlayers) {
         if (opp === actor) continue;
         if (card.rank === 'K' && steps === 13) {
-          nextM[opp] = nextM[opp].map((op) => (op >= oldPos && op <= newPos && op < 48 ? -1 : op));
-        } else if (newPos < 48) {
-          nextM[opp] = nextM[opp].map((op) => (op === newPos ? -1 : op));
+          const passed = new Set();
+          for (let s = 1; s <= 13; s++) {
+            const p = oldProg + s;
+            if (p < 48) passed.add((startHoleMap[actor] + p) % TRACK_LEN);
+          }
+          nextM[opp] = nextM[opp].map((op) => (op >= 0 && op < 48 && passed.has(toGlobal(opp, op)) ? -1 : op));
+        } else if (newGlob >= 0) {
+          nextM[opp] = nextM[opp].map((op) => (op >= 0 && op < 48 && toGlobal(opp, op) === newGlob ? -1 : op));
         }
       }
       playSound('tap');
@@ -469,9 +498,9 @@ export function JackarooGame() {
           ))}
 
           {/* 3D Glass Marbles */}
-          {marbles.p1.map((pos, idx) => {
+          {marbles.p1.map((prog, idx) => {
             const baseCoords = [[54, 282], [68, 296], [54, 310], [40, 296]];
-            const [cx, cy] = pos < 0 ? baseCoords[idx] : pos >= 48 ? [130, 314 - (pos - 48) * 18] : get2PTrackPoint(pos);
+            const [cx, cy] = prog < 0 ? baseCoords[idx] : prog >= 48 ? [130, 314 - (prog - 48) * 18] : get2PTrackPoint(toGlobal('p1', prog));
             const active = canClickMarbleOnBoard(idx);
             return (
               <g key={`m1-${idx}`} onClick={() => handleBoardMarbleClick(idx)} style={{ cursor: active ? 'pointer' : 'default' }}>
@@ -480,9 +509,9 @@ export function JackarooGame() {
               </g>
             );
           })}
-          {marbles.p2.map((pos, idx) => {
+          {marbles.p2.map((prog, idx) => {
             const baseCoords = [[206, 50], [220, 64], [206, 78], [192, 64]];
-            const [cx, cy] = pos < 0 ? baseCoords[idx] : pos >= 48 ? [130, 46 + (pos - 48) * 18] : get2PTrackPoint(pos);
+            const [cx, cy] = prog < 0 ? baseCoords[idx] : prog >= 48 ? [130, 46 + (prog - 48) * 18] : get2PTrackPoint(toGlobal('p2', prog));
             return (
               <g key={`m2-${idx}`}>
                 <circle cx={cx} cy={cy} r="6.8" fill="url(#jmarble-p2)" stroke="#FFFFFF" strokeWidth="1.1" />
@@ -570,9 +599,9 @@ export function JackarooGame() {
 
           {/* Active Track & Home Lane 3D Glass Marbles */}
           {activePlayers.map((pl) =>
-            marbles[pl].map((pos, idx) => {
-              if (pos < 0) return null;
-              const [cx, cy] = pos >= 48 ? get4PHomePoint(pl, pos - 48) : get4PTrackPoint(pos);
+            marbles[pl].map((prog, idx) => {
+              if (prog < 0) return null;
+              const [cx, cy] = prog >= 48 ? get4PHomePoint(pl, prog - 48) : get4PTrackPoint(toGlobal(pl, prog));
               const active = pl === 'p1' && canClickMarbleOnBoard(idx);
               return (
                 <g key={`${pl}-${idx}`} onClick={() => pl === 'p1' && handleBoardMarbleClick(idx)} style={{ cursor: active ? 'pointer' : 'default' }}>
@@ -599,7 +628,16 @@ export function JackarooGame() {
                   key={card.id}
                   type="button"
                   disabled={turn !== 'p1'}
-                  onClick={() => setSelectedCard(card)}
+                  onClick={() => {
+                    if (canCardPlay('p1', card)) {
+                      setSelectedCard(card);
+                    } else if (!hands.p1.some((c) => canCardPlay('p1', c))) {
+                      playSound('tap');
+                      finishCardTurn('p1', card, marbles, hands);
+                    } else {
+                      setStatus('You have a playable card in hand — select that card!');
+                    }
+                  }}
                   style={{
                     width: 72,
                     height: 102,
@@ -678,9 +716,11 @@ export function JackarooGame() {
                     </button>
                   );
                 })}
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => finishCardTurn('p1', selectedCard, marbles, hands)}>
-                  Burn / Pass Card
-                </button>
+                {!canCardPlay('p1', selectedCard) && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => finishCardTurn('p1', selectedCard, marbles, hands)}>
+                    Discard Card (No Valid Move)
+                  </button>
+                )}
               </div>
             </div>
           )}
