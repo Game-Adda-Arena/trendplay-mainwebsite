@@ -66,3 +66,17 @@ test('leaderboards error state hides NEXT_PUBLIC_ env names in production', () =
   assert.equal(lbSrc.includes('NEXT_PUBLIC_'), false);
   assert.ok(lbSrc.includes('Rankings are taking a break. Please try again in a moment.'));
 });
+
+test('mobile hero has explicit non-zero height, top clearance, and visible initial slide', () => {
+  const css = fs.readFileSync(path.join(process.cwd(), 'src/app/globals.css'), 'utf8');
+  assert.match(css, /\.tp-main-col\s*\{[\s\S]*padding-top:\s*68px/);
+  assert.match(css, /\.tp-hero-slider\s*\{[\s\S]*min-height:\s*280px/);
+  assert.match(css, /\.tp-hero-slide-bg:first-child\s*\{[\s\S]*opacity:\s*1/);
+});
+
+test('SiteHeader coin chip uses coin-pill with default numeric coins rather than hidden streak-pill', () => {
+  const hdr = fs.readFileSync(path.join(process.cwd(), 'src/components/SiteHeader.js'), 'utf8');
+  assert.match(hdr, /useState\(100\)/);
+  assert.match(hdr, /className="coin-pill"/);
+  assert.match(hdr, /<span>\{coins\}<\/span>/);
+});

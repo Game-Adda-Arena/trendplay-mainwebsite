@@ -3830,3 +3830,111 @@ button {
     height: auto;
   }
 }
+
+/* === PHASE G: MOBILE HERO, COIN CHIP & /DAILY COMPACT === */
+.tp-main-col {
+  padding-top: 68px;
+}
+.coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.12);
+  color: #FDE047;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.tp-hero-slider {
+  background: linear-gradient(135deg, #1b102d 0%, #0b0914 100%);
+}
+.tp-hero-slide-bg:first-child {
+  opacity: 1;
+}
+.tp-daily-rows-mobile {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .tp-home-container {
+    padding-inline: 16px;
+  }
+  .tp-hero-slider {
+    min-height: 380px;
+  }
+}
+
+@media (max-width: 699px) {
+  .tp-hero-slider {
+    height: clamp(280px, 66vw, 340px);
+    min-height: 280px;
+    border-radius: 20px;
+    padding: 20px 16px 38px;
+  }
+  .tp-hero-slide-title {
+    font-size: clamp(1.5rem, 6.5vw, 2.2rem);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .tp-hero-slide-sub {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 12px;
+    font-size: 0.84rem;
+  }
+  .tp-hero-thumbs {
+    margin-top: 8px;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+  }
+  .tp-hero-thumbs::-webkit-scrollbar {
+    display: none;
+  }
+  .coin-pill {
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 0.74rem;
+    gap: 4px;
+  }
+  .missions-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .mission-card {
+    padding: 8px !important;
+  }
+  .mission-art-wrap {
+    aspect-ratio: 1 / 1;
+    height: auto !important;
+  }
+  .mission-card .muted {
+    display: none;
+  }
+  .tp-daily-section {
+    padding-top: 10px !important;
+  }
+  .tp-daily-grid-desktop {
+    display: none !important;
+  }
+  .tp-daily-rows-mobile {
+    display: grid;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tp-header-sound-btn {
+    display: none !important;
+  }
+  .header-actions {
+    gap: 4px;
+  }
+}

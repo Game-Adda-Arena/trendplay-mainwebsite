@@ -175,7 +175,7 @@ export default function SiteHeader() {
         <div className="header-actions">
           <button
             type="button"
-            className="icon-btn"
+            className="icon-btn tp-header-sound-btn"
             aria-label={soundOn ? 'Mute game sounds' : 'Enable game sounds'}
             title={soundOn ? 'Sound On' : 'Sound Muted'}
             onClick={() => {
@@ -190,7 +190,7 @@ export default function SiteHeader() {
 
           {!isProfilePage && (
             <>
-              <Link href="/shop" className="streak-pill" title="TrendPlay Shop & Daily Coins" style={{ color: 'var(--amber)' }}>
+              <Link href="/shop" className="coin-pill" title="TrendPlay Shop & Daily Coins">
                 <span aria-hidden="true">🪙</span>
                 <span>{coins}</span>
               </Link>
