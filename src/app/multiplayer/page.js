@@ -158,6 +158,14 @@ function MultiplayerHubInner() {
     return () => clearInterval(id);
   }, [roomState?.currentRound?.prompt_payload?.expiresAt, roomState?.room?.status]);
 
+  const enterRoom = useCallback(async (code, sb, uid, accessToken) => {
+    setRoomCode(code);
+    setMoveSeq(1);
+    setRoundFeedback('');
+    const state = await refreshRoom(code, accessToken);
+    subscribeRoom(sb, code, uid, accessToken, state?.room?.id || null);
+  }, [refreshRoom, subscribeRoom]);
+
   useEffect(() => {
     if (!initialInviteCode || !/^[A-Z0-9]{6}$/.test(initialInviteCode) || roomCode) return;
     let active = true;
@@ -221,14 +229,6 @@ function MultiplayerHubInner() {
       setBusy(false);
     }
   }
-
-  const enterRoom = useCallback(async (code, sb, uid, accessToken) => {
-    setRoomCode(code);
-    setMoveSeq(1);
-    setRoundFeedback('');
-    const state = await refreshRoom(code, accessToken);
-    subscribeRoom(sb, code, uid, accessToken, state?.room?.id || null);
-  }, [refreshRoom, subscribeRoom]);
 
   // --- LIVE PLAYERS MATCHMAKING ---
   async function handleEnterQueue() {
