@@ -25,7 +25,10 @@ const MATCHING_ARTWORK = new Set([
   'dots-and-boxes',
   'chess',
   'ludo',
-  'jackaroo'
+  'jackaroo',
+  'undercover-imposter',
+  'name-place-animal-thing',
+  'bollywood-cricket-trivia'
 ]);
 
 const VS_COMPUTER_SLUGS = new Set(['emoji-film', 'flag-guess', 'reaction-speed']);
