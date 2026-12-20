@@ -7,6 +7,7 @@ import { getStorageAssetUrl } from '@/lib/assets';
 import { isSoundEnabled, setSoundEnabled, playSound } from '@/lib/sound';
 import { useGameStatus } from '@/components/GameStatusProvider';
 import Icon from '@/components/Icon';
+import ReportModal from '@/components/ReportModal';
 
 const VOTE_KEY_PREFIX = 'trendplay_vote_v1_';
 
@@ -16,6 +17,7 @@ export default function GamePlayFrame({ game }) {
   const [soundOn, setSoundOn] = useState(true);
   const [vote, setVote] = useState(null); // 'like' | 'dislike' | null
   const [reported, setReported] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [shareMsg, setShareMsg] = useState('');
   const [bannerFailed, setBannerFailed] = useState(false);
   const liveStatus = useGameStatus(game.slug);
@@ -162,7 +164,7 @@ export default function GamePlayFrame({ game }) {
           <button
             type="button"
             className="tp-act-btn"
-            onClick={() => setReported(true)}
+            onClick={() => setReportOpen(true)}
             aria-label="Report issue"
             title={reported ? 'Thanks! Reported.' : 'Report a bug'}
           >
@@ -185,6 +187,14 @@ export default function GamePlayFrame({ game }) {
           <span>Sponsored</span>
         </div>
       )}
+
+      <ReportModal
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        onSent={() => setReported(true)}
+        source="game"
+        gameSlug={game.slug}
+      />
     </div>
   );
 }

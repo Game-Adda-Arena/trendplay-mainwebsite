@@ -1,6 +1,10 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 import BrandMark from './BrandMark';
 import { GAME_COUNT } from '@/lib/games';
+import ReportModal from './ReportModal';
 
 const FOOTER_COLUMNS = [
   {
@@ -49,6 +53,8 @@ const FOOTER_COLUMNS = [
 ];
 
 export default function SiteFooter() {
+  const [reportOpen, setReportOpen] = useState(false);
+
   return (
     <footer className="site-footer tp-footer-v2">
       <div className="container">
@@ -71,6 +77,15 @@ export default function SiteFooter() {
                 {col.links.map((l) => (
                   <Link key={`${col.title}-${l.href}`} href={l.href}>{l.label}</Link>
                 ))}
+                {col.title === 'Help & Support' && (
+                  <button
+                    type="button"
+                    onClick={() => setReportOpen(true)}
+                    style={{ background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+                  >
+                    Report a Problem
+                  </button>
+                )}
               </div>
             </div>
           ))}
@@ -87,6 +102,15 @@ export default function SiteFooter() {
                   {col.links.map((l) => (
                     <Link key={`m-${col.title}-${l.href}`} href={l.href}>{l.label}</Link>
                   ))}
+                  {col.title === 'Help & Support' && (
+                    <button
+                      type="button"
+                      onClick={() => setReportOpen(true)}
+                      style={{ background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+                    >
+                      Report a Problem
+                    </button>
+                  )}
                 </div>
               </details>
             ))}
@@ -103,6 +127,8 @@ export default function SiteFooter() {
           </div>
         </div>
       </div>
+
+      <ReportModal open={reportOpen} onClose={() => setReportOpen(false)} source="footer" />
     </footer>
   );
 }
