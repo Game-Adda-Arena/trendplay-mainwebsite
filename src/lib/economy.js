@@ -1,8 +1,31 @@
 /* NOTE: Coins and unlocks are client-side play-money in localStorage and can be edited by the user. */
 import { getIstDateString } from './games.js';
 
-const ECONOMY_KEY = 'trendplay_economy_v1';
+const LEGACY_ECONOMY_KEY = 'trendplay_economy_v1';
+const ACTIVE_ACCOUNT_KEY = 'trendplay_active_account_v1';
+const COSMETICS_QUEUE_KEY = 'trendplay_cosmetics_queue_v1';
 export const DAILY_WIN_COIN_CAP = 8;
+export const DEFAULT_MARBLE = 'marble-neon';
+export const DEFAULT_BOARD = 'board-dark';
+export const VALID_MARBLES = new Set(['marble-neon', 'marble-gold', 'marble-fire', 'marble-emoji']);
+export const VALID_BOARDS = new Set(['board-dark', 'board-cyber', 'board-wood']);
+
+let activeAccountId = 'guest';
+let activeSupabaseClient = null;
+let syncTimer = null;
+
+export function getEconomyStorageKey(userId = activeAccountId) {
+  return `trendplay_economy_v2:${userId || 'guest'}`;
+}
+
+export function resolveEquipped(eco) {
+  const rawMarble = eco?.equippedMarble;
+  const rawBoard = eco?.equippedBoard;
+  return {
+    marble: VALID_MARBLES.has(rawMarble) ? rawMarble : DEFAULT_MARBLE,
+    board: VALID_BOARDS.has(rawBoard) ? rawBoard : DEFAULT_BOARD
+  };
+}
 
 export const SHOP_ITEMS = [
   // Balls / Marbles
@@ -81,11 +104,11 @@ export function applyBoardThemeToDom(eco) {
   document.documentElement.setAttribute('data-board-theme', theme);
 }
 
-export function readEconomy() {
-  if (typeof window === 'undefined') return DEFAULT_ECONOMY;
+function readByKey(key) {
+  if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(ECONOMY_KEY);
-    if (!raw) return DEFAULT_ECONOMY;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
     return {
       ...DEFAULT_ECONOMY,
@@ -93,19 +116,178 @@ export function readEconomy() {
       hints: { ...DEFAULT_ECONOMY.hints, ...(parsed.hints || {}) }
     };
   } catch {
+    return null;
+  }
+}
+
+export function mergeGuestIntoAccount(guestEco, accountEco, userId) {
+  const g = guestEco || DEFAULT_ECONOMY;
+  const a = accountEco || DEFAULT_ECONOMY;
+  if (g.mergedInto === userId) return a;
+  const unlocked = Array.from(new Set([...(a.unlockedItems || ['marble-neon', 'board-dark']), ...(g.unlockedItems || [])]));
+  const eqAccount = resolveEquipped(a);
+  const eqGuest = resolveEquipped(g);
+  return {
+    ...DEFAULT_ECONOMY,
+    ...a,
+    coins: Math.max(a.coins || 0, g.coins || 0),
+    unlockedItems: unlocked,
+    equippedMarble: accountEco?.equippedMarble && VALID_MARBLES.has(accountEco.equippedMarble) ? eqAccount.marble : eqGuest.marble,
+    equippedBoard: accountEco?.equippedBoard && VALID_BOARDS.has(accountEco.equippedBoard) ? eqAccount.board : eqGuest.board,
+    hints: {
+      'shabd-guess': Math.max(a.hints?.['shabd-guess'] || 0, g.hints?.['shabd-guess'] || 0),
+      'lock-code': Math.max(a.hints?.['lock-code'] || 0, g.hints?.['lock-code'] || 0),
+      'emoji-film': Math.max(a.hints?.['emoji-film'] || 0, g.hints?.['emoji-film'] || 0)
+    }
+  };
+}
+
+export function setActiveEconomyAccount(userId) {
+  const nextId = userId || 'guest';
+  if (typeof window === 'undefined') {
+    activeAccountId = nextId;
     return DEFAULT_ECONOMY;
+  }
+  try {
+    window.localStorage.setItem(ACTIVE_ACCOUNT_KEY, nextId);
+    const guestKey = getEconomyStorageKey('guest');
+    let guestEco = readByKey(guestKey);
+    if (!guestEco) {
+      const legacy = readByKey(LEGACY_ECONOMY_KEY);
+      if (legacy) {
+        guestEco = legacy;
+        window.localStorage.setItem(guestKey, JSON.stringify(legacy));
+      }
+    }
+
+    if (nextId !== 'guest') {
+      const accKey = getEconomyStorageKey(nextId);
+      const accEco = readByKey(accKey);
+      if (guestEco && guestEco.mergedInto !== nextId) {
+        const merged = mergeGuestIntoAccount(guestEco, accEco, nextId);
+        window.localStorage.setItem(accKey, JSON.stringify(merged));
+        window.localStorage.setItem(guestKey, JSON.stringify({ ...guestEco, mergedInto: nextId }));
+      } else if (!accEco) {
+        window.localStorage.setItem(accKey, JSON.stringify(DEFAULT_ECONOMY));
+      }
+    } else if (guestEco && guestEco.mergedInto) {
+      // Logout after guest was merged into a user: isolate next guest session
+      window.localStorage.setItem(guestKey, JSON.stringify(DEFAULT_ECONOMY));
+    }
+  } catch {
+    // ignore storage errors
+  }
+  activeAccountId = nextId;
+  const current = readEconomy();
+  applyBoardThemeToDom(current);
+  notifyEconomy();
+  return current;
+}
+
+export function readEconomy() {
+  if (typeof window === 'undefined') return DEFAULT_ECONOMY;
+  try {
+    const storedAcc = window.localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+    if (storedAcc && activeAccountId === 'guest') {
+      activeAccountId = storedAcc;
+    }
+    const key = getEconomyStorageKey(activeAccountId);
+    const found = readByKey(key);
+    if (found) return found;
+    if (activeAccountId === 'guest') {
+      const legacy = readByKey(LEGACY_ECONOMY_KEY);
+      if (legacy) {
+        window.localStorage.setItem(key, JSON.stringify(legacy));
+        return legacy;
+      }
+    }
+    return DEFAULT_ECONOMY;
+  } catch {
+    return DEFAULT_ECONOMY;
+  }
+}
+
+function scheduleCosmeticsUpsert(eco) {
+  if (typeof window === 'undefined' || !activeSupabaseClient || !activeAccountId || activeAccountId === 'guest') {
+    return;
+  }
+  const userId = activeAccountId;
+  const payload = {
+    user_id: userId,
+    owned: eco.unlockedItems || ['marble-neon', 'board-dark'],
+    equipped: resolveEquipped(eco),
+    hints: eco.hints || {}
+  };
+  try {
+    window.localStorage.setItem(COSMETICS_QUEUE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore
+  }
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      const { error } = await activeSupabaseClient.from('user_cosmetics').upsert(payload, { onConflict: 'user_id' });
+      if (!error) window.localStorage.removeItem(COSMETICS_QUEUE_KEY);
+    } catch {
+      // keep queued for retry
+    }
+  }, 500);
+}
+
+export async function syncCosmeticsWithSupabase(supabase, userId) {
+  if (!supabase || !userId) return;
+  activeSupabaseClient = supabase;
+  setActiveEconomyAccount(userId);
+  try {
+    const { data, error } = await supabase
+      .from('user_cosmetics')
+      .select('owned, equipped, hints')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) return;
+    const local = readEconomy();
+    if (data) {
+      const mergedOwned = Array.from(new Set([...(local.unlockedItems || []), ...(data.owned || [])]));
+      const serverEq = resolveEquipped({
+        equippedMarble: data.equipped?.marble,
+        equippedBoard: data.equipped?.board
+      });
+      const next = saveEconomy({
+        ...local,
+        unlockedItems: mergedOwned,
+        equippedMarble: serverEq.marble,
+        equippedBoard: serverEq.board,
+        hints: { ...local.hints, ...(data.hints || {}) }
+      });
+      await supabase.from('user_cosmetics').upsert({
+        user_id: userId,
+        owned: next.unlockedItems,
+        equipped: resolveEquipped(next),
+        hints: next.hints
+      }, { onConflict: 'user_id' });
+    } else {
+      await supabase.from('user_cosmetics').upsert({
+        user_id: userId,
+        owned: local.unlockedItems || ['marble-neon', 'board-dark'],
+        equipped: resolveEquipped(local),
+        hints: local.hints || {}
+      }, { onConflict: 'user_id' });
+    }
+  } catch {
+    // non-blocking
   }
 }
 
 function saveEconomy(next) {
   if (typeof window === 'undefined') return next;
   try {
-    window.localStorage.setItem(ECONOMY_KEY, JSON.stringify(next));
+    window.localStorage.setItem(getEconomyStorageKey(activeAccountId), JSON.stringify(next));
   } catch {
     // Ignore storage quota issues
   }
   applyBoardThemeToDom(next);
   notifyEconomy();
+  scheduleCosmeticsUpsert(next);
   return next;
 }
 
@@ -229,6 +411,24 @@ export function buyOrEquipShopItem(itemId) {
     ...cur,
     coins,
     unlockedItems: Array.from(unlocked),
+    equippedMarble: item.category === 'marble' ? item.id : cur.equippedMarble,
+    equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard
+  });
+  return { ok: true, action: 'equipped', economy: next };
+}
+
+export function equipItem(itemId) {
+  const item = SHOP_ITEMS.find((i) => i.id === itemId);
+  if (!item || (item.category !== 'marble' && item.category !== 'board')) {
+    return { ok: false, error: 'Item not found.' };
+  }
+  const cur = readEconomy();
+  const unlocked = new Set(cur.unlockedItems || []);
+  if (!unlocked.has(itemId)) {
+    return { ok: false, error: 'Item not owned.' };
+  }
+  const next = saveEconomy({
+    ...cur,
     equippedMarble: item.category === 'marble' ? item.id : cur.equippedMarble,
     equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard
   });

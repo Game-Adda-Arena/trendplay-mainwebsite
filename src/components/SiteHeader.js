@@ -8,7 +8,8 @@ import Icon from './Icon';
 import { CATEGORIES, GAME_COUNT, GAMES } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { readLocalProgress } from '@/lib/storage';
-import { applyBoardThemeToDom, readEconomy } from '@/lib/economy';
+import { applyBoardThemeToDom, readEconomy, setActiveEconomyAccount, syncCosmeticsWithSupabase } from '@/lib/economy';
+import { getBrowserSupabase } from '@/lib/supabase';
 import { isSoundEnabled, playSound, setSoundEnabled } from '@/lib/sound';
 
 export default function SiteHeader() {
@@ -33,8 +34,26 @@ export default function SiteHeader() {
       applyBoardThemeToDom(eco);
     };
     syncEco();
+    const sb = getBrowserSupabase();
+    let authSub = null;
+    if (sb) {
+      sb.auth.getUser().then(({ data }) => {
+        const uid = data?.user?.id || null;
+        setActiveEconomyAccount(uid);
+        if (uid) syncCosmeticsWithSupabase(sb, uid);
+      }).catch(() => {});
+      const { data } = sb.auth.onAuthStateChange((_evt, session) => {
+        const uid = session?.user?.id || null;
+        setActiveEconomyAccount(uid);
+        if (uid) syncCosmeticsWithSupabase(sb, uid);
+      });
+      authSub = data?.subscription || null;
+    }
     window.addEventListener('trendplay:economy-updated', syncEco);
-    return () => window.removeEventListener('trendplay:economy-updated', syncEco);
+    return () => {
+      window.removeEventListener('trendplay:economy-updated', syncEco);
+      authSub?.unsubscribe?.();
+    };
   }, []);
 
   useEffect(() => {

@@ -146,7 +146,7 @@ export default function ShopPage() {
       return;
     }
     setConfirmItem(null);
-    showToast(res.action === 'bought_hint' ? `${item.name} added!` : `${item.name} equipped!`);
+    showToast(res.action === 'bought_hint' ? `${item.name} added!` : `Equipped: ${item.name} — Try it in Jackaroo, Ludo, Chess or TTT!`);
   }
 
   function handleItemClick(item, owned) {

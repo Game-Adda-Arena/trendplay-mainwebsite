@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { recordLocalGameResult, readLocalProgress } from '@/lib/storage';
-import { readEconomy } from '@/lib/economy';
+import { useEquipped } from '@/lib/useEquipped';
 import { playSound } from '@/lib/sound';
 import { cardImageSrc, cardImageAlt, cardBackSrc } from '@/lib/jackarooCardArt';
 import Icon from '@/components/Icon';
@@ -312,17 +312,13 @@ export function JackarooGame({ lobbyConfig }) {
   const [showHelp, setShowHelp] = useState(false);
   const [toast, setToast] = useState('');
   const [status, setStatus] = useState('52 cards shuffled! Tap a card to begin.');
-  const [marbleSkin, setMarbleSkin] = useState('marble-neon');
-  const [boardTheme, setBoardTheme] = useState('board-wood');
+  const { marble: marbleSkin, board: boardTheme } = useEquipped();
   const [profileAvatar, setProfileAvatar] = useState('🎮');
   const [profileName, setProfileName] = useState('You');
   const recordedWinRef = useRef(false);
   const timersRef = useRef([]);
 
   useEffect(() => {
-    const eco = readEconomy();
-    if (eco.equippedMarble) setMarbleSkin(eco.equippedMarble);
-    if (eco.equippedBoard) setBoardTheme(eco.equippedBoard);
     const prof = readLocalProgress();
     if (prof.avatar) setProfileAvatar(prof.avatar);
     if (prof.displayName) setProfileName(prof.displayName);
@@ -330,7 +326,7 @@ export function JackarooGame({ lobbyConfig }) {
   }, []);
 
   const skin = MARBLE_SKINS[marbleSkin] || MARBLE_SKINS['marble-neon'];
-  const theme = BOARD_THEMES[boardTheme] || BOARD_THEMES['board-wood'];
+  const theme = BOARD_THEMES[boardTheme] || BOARD_THEMES['board-dark'];
   const activePlayers = getActivePlayers(game.playerCount);
   const controlledPlayer = getControlledPlayer(game, game.turn);
   const allMovesForCard = selectedCard ? getLegalMoves(game, game.turn, selectedCard) : [];

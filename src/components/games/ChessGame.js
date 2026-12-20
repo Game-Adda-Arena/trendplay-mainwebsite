@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
-import { readEconomy } from '@/lib/economy';
+import { useEquipped } from '@/lib/useEquipped';
 import { playSound } from '@/lib/sound';
 import { getIconUrls } from '@/lib/icons';
 import Icon from '@/components/Icon';
@@ -227,13 +227,8 @@ export function ChessGame({ lobbyConfig }) {
   const [selected, setSelected] = useState(null);
   const [lastMove, setLastMove] = useState(null);
   const [captured, setCaptured] = useState({ w: [], b: [] });
-  const [boardTheme, setBoardTheme] = useState('board-dark');
+  const { board: boardTheme } = useEquipped();
   const [finished, setFinished] = useState(null);
-
-  useEffect(() => {
-    const eco = readEconomy();
-    setBoardTheme(eco.equippedBoard || 'board-dark');
-  }, []);
 
   const palette = BOARD_PALETTES[boardTheme] || BOARD_PALETTES['board-dark'];
   const legalForSelected = selected !== null ? getLegalMoves(board, selected) : [];

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
-import { readEconomy } from '@/lib/economy';
+import { useEquipped } from '@/lib/useEquipped';
 import { playSound } from '@/lib/sound';
 import Icon from '@/components/Icon';
 import {
@@ -75,15 +75,12 @@ export function TicTacToeGame({ lobbyConfig }) {
   const [board, setBoard] = useState(() => Array(9).fill(null));
   const [turn, setTurn] = useState('X');
   const [result, setResult] = useState(null);
-  const [skinSuffix, setSkinSuffix] = useState('neon');
-
-  useEffect(() => {
-    const eco = readEconomy();
-    const m = eco.equippedMarble || 'marble-neon';
-    if (m.includes('gold')) setSkinSuffix('gold');
-    else if (m.includes('fire')) setSkinSuffix('fire');
-    else setSkinSuffix('neon');
-  }, []);
+  const { marble: equippedMarble, board: equippedBoard } = useEquipped();
+  const skinSuffix = equippedMarble.includes('gold') ? 'gold' : equippedMarble.includes('fire') ? 'fire' : 'neon';
+  const boardBg =
+    equippedBoard === 'board-cyber' ? 'rgba(0, 229, 255, 0.08)' :
+    equippedBoard === 'board-wood' ? 'rgba(217, 119, 6, 0.12)' :
+    '#0E0B1A';
 
   const reset = useCallback(
     (newSize = size, newVsBot = vsBot) => {
@@ -195,7 +192,7 @@ export function TicTacToeGame({ lobbyConfig }) {
                   aspectRatio: '1 / 1',
                   borderRadius: 12,
                   border: isWinCell ? '2px solid rgba(0,229,255,0.65)' : '1px solid rgba(168,85,247,0.45)',
-                  background: isWinCell ? 'rgba(0,229,255,0.1)' : '#0E0B1A',
+                  background: isWinCell ? 'rgba(0,229,255,0.1)' : boardBg,
                   boxShadow: 'inset 0 0 12px rgba(168,85,247,0.16)',
                   display: 'flex',
                   alignItems: 'center',
@@ -270,6 +267,14 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
   const [dotsState, setDotsState] = useState(() => createDotsState(4));
   const [toast, setToast] = useState('');
   const [finished, setFinished] = useState(null);
+  const { marble: equippedMarble, board: equippedBoard } = useEquipped();
+  const p1Stroke = equippedMarble === 'marble-gold' ? '#FDE047' : equippedMarble === 'marble-fire' ? '#FB923C' : '#FF2EA6';
+  const boardFrameStyle =
+    equippedBoard === 'board-cyber'
+      ? { background: 'rgba(0,229,255,0.06)', borderRadius: 16, padding: 8, border: '1px solid rgba(0,229,255,0.35)' }
+      : equippedBoard === 'board-wood'
+        ? { background: 'rgba(180,83,9,0.14)', borderRadius: 16, padding: 8, border: '1px solid rgba(245,158,11,0.35)' }
+        : undefined;
 
   const { p1: p1Score, p2: p2Score } = getDotsScore(dotsState);
   const turn = dotsState.turn === 1 ? 'P1' : 'P2';
@@ -368,7 +373,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
 
       <svg
         viewBox={`0 0 ${svgSize} ${svgSize}`}
-        style={{ width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', display: 'block', touchAction: 'manipulation', position: 'relative', zIndex: 2 }}
+        style={{ width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', display: 'block', touchAction: 'manipulation', position: 'relative', zIndex: 2, ...(boardFrameStyle || {}) }}
         aria-label="Dots and Boxes board"
       >
         {dotsState.boxes.map((owner, bIdx) => {
@@ -420,7 +425,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
                 y1={y}
                 x2={x1 + step - 6}
                 y2={y}
-                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.18)'}
+                stroke={owner === 1 ? p1Stroke : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.18)'}
                 strokeWidth={isLast ? 7 : owner ? 5 : 3}
                 strokeLinecap="round"
               />
@@ -458,7 +463,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
                 y1={y1 + 6}
                 x2={x}
                 y2={y1 + step - 6}
-                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.18)'}
+                stroke={owner === 1 ? p1Stroke : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.18)'}
                 strokeWidth={isLast ? 7 : owner ? 5 : 3}
                 strokeLinecap="round"
               />

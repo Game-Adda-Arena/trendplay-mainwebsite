@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
-import { readEconomy } from '@/lib/economy';
+import { useEquipped } from '@/lib/useEquipped';
 import { playSound } from '@/lib/sound';
 import { MARBLE_SKINS, BOARD_THEMES } from './JackarooGame';
 import Icon from '@/components/Icon';
@@ -83,16 +83,9 @@ export function LudoGame({ lobbyConfig }) {
   const [timeLeft, setTimeLeft] = useState(FAST_MODE_SECS);
   const [status, setStatus] = useState('Roll Dice to start!');
   const [finished, setFinished] = useState(null);
-  const [boardTheme, setBoardTheme] = useState('board-wood');
-  const [marbleSkin, setMarbleSkin] = useState('marble-neon');
+  const { marble: marbleSkin, board: boardTheme } = useEquipped();
 
-  useEffect(() => {
-    const eco = readEconomy();
-    if (eco.equippedBoard) setBoardTheme(eco.equippedBoard);
-    if (eco.equippedMarble) setMarbleSkin(eco.equippedMarble);
-  }, []);
-
-  const ludoTheme = BOARD_THEMES[boardTheme] || BOARD_THEMES['board-wood'];
+  const ludoTheme = BOARD_THEMES[boardTheme] || BOARD_THEMES['board-dark'];
   const ludoSkin = MARBLE_SKINS[marbleSkin] || MARBLE_SKINS['marble-neon'];
   const hopRef = useRef(null);
 

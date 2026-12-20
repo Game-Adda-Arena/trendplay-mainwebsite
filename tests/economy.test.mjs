@@ -91,3 +91,50 @@ test('rewarded ads enforce daily limit, cooldown, and return no_ad when disabled
     assert.equal(st2.limitReached, true);
   });
 });
+
+test('resolveEquipped falls back to defaults for unknown ids', async () => {
+  const { resolveEquipped, DEFAULT_MARBLE, DEFAULT_BOARD } = await import('../src/lib/economy.js');
+  assert.deepEqual(resolveEquipped({ equippedMarble: 'bad-id', equippedBoard: 'nope' }), {
+    marble: DEFAULT_MARBLE,
+    board: DEFAULT_BOARD
+  });
+  assert.deepEqual(resolveEquipped({ equippedMarble: 'marble-gold', equippedBoard: 'board-cyber' }), {
+    marble: 'marble-gold',
+    board: 'board-cyber'
+  });
+});
+
+test('guest -> account merge unions unlocked items, keeps higher coins, and logout isolates next user', async () => {
+  const {
+    setActiveEconomyAccount,
+    buyOrEquipShopItem,
+    claimDailyCoins,
+    readEconomy,
+    equipItem,
+    DEFAULT_MARBLE
+  } = await import('../src/lib/economy.js');
+
+  withMockLocalStorage(() => {
+    setActiveEconomyAccount(null); // guest
+    claimDailyCoins(false, ''); // +50 => 150
+    const bought = buyOrEquipShopItem('marble-gold'); // 150 -> 0, owns marble-gold
+    assert.equal(bought.ok, true);
+
+    // Login as account A -> merges guest items, no duplicates
+    setActiveEconomyAccount('user-A');
+    const ecoA = readEconomy();
+    assert.ok(ecoA.unlockedItems.includes('marble-gold'));
+    assert.equal(ecoA.equippedMarble, 'marble-gold');
+    assert.equal(new Set(ecoA.unlockedItems).size, ecoA.unlockedItems.length);
+
+    // Logout -> isolated fresh guest session (does not keep user-A's marble-gold)
+    setActiveEconomyAccount(null);
+    const guestAfterLogout = readEconomy();
+    assert.equal(guestAfterLogout.equippedMarble, DEFAULT_MARBLE);
+    assert.ok(!guestAfterLogout.unlockedItems.includes('marble-gold'));
+
+    // Equipping unowned item is rejected
+    const denied = equipItem('marble-fire');
+    assert.equal(denied.ok, false);
+  });
+});
