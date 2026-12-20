@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import BrandMark from './BrandMark';
 import { CATEGORIES, GAME_COUNT, GAMES } from '@/lib/games';
 import { readLocalProgress } from '@/lib/storage';
+import { applyBoardThemeToDom, readEconomy } from '@/lib/economy';
 import { isSoundEnabled, playSound, setSoundEnabled } from '@/lib/sound';
 
 export default function SiteHeader() {
@@ -19,10 +20,19 @@ export default function SiteHeader() {
   const [query, setQuery] = useState('');
   const [mobileMenu, setMobileMenu] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  const [coins, setCoins] = useState(100);
   const wrapRef = useRef(null);
 
   useEffect(() => {
     setSoundOn(isSoundEnabled());
+    const syncEco = () => {
+      const eco = readEconomy();
+      setCoins(eco.coins ?? 100);
+      applyBoardThemeToDom(eco);
+    };
+    syncEco();
+    window.addEventListener('trendplay:economy-updated', syncEco);
+    return () => window.removeEventListener('trendplay:economy-updated', syncEco);
   }, []);
 
   useEffect(() => {
@@ -116,6 +126,9 @@ export default function SiteHeader() {
           <Link href="/how-to-play" className={`nav-link${pathname.startsWith('/how-to-play') ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
             How to Play
           </Link>
+          <Link href="/shop" className={`nav-link${pathname.startsWith('/shop') ? ' nav-pill-active' : ''}`} onClick={() => setMobileMenu(false)}>
+            Shop
+          </Link>
         </nav>
 
         {/* CrazyGames-style Centered Pill Search */}
@@ -161,6 +174,11 @@ export default function SiteHeader() {
           >
             <span style={{ fontSize: '1rem' }} aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span>
           </button>
+
+          <Link href="/shop" className="streak-pill" title="TrendPlay Shop & Daily Coins" style={{ color: 'var(--amber)' }}>
+            <span aria-hidden="true">🪙</span>
+            <span>{coins}</span>
+          </Link>
 
           <Link href="/profile" className="streak-pill" data-streak={streak} title="Your Daily Streak">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">

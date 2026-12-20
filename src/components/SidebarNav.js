@@ -11,6 +11,7 @@ const TOP_ITEMS = [
   { href: '/games', label: 'All Games', icon: '🎮' },
   { href: '/multiplayer', label: 'Multiplayer', icon: '👥' },
   { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },
+  { href: '/shop', label: 'Shop & Coins', icon: '🪙' },
   { href: '/how-to-play', label: 'How to Play', icon: '❓' }
 ];
 

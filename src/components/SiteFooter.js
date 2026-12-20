@@ -47,6 +47,7 @@ export default function SiteFooter() {
               <Link href="/daily">Daily Challenges</Link>
               <Link href="/multiplayer">Play with Friends &amp; Live PvP</Link>
               <Link href="/leaderboards">Global Leaderboards</Link>
+              <Link href="/shop">TrendPlay Shop</Link>
               <Link href="/how-to-play">How to Play &amp; Points</Link>
               <Link href="/profile">Player Profile</Link>
             </div>

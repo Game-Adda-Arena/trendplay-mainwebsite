@@ -1548,3 +1548,13 @@ button {
     aspect-ratio: 374 / 246;
   }
 }
+
+[data-board-theme="cyber"] .game-stage {
+  border-color: rgba(0, 229, 255, 0.55);
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.14), 0 0 48px rgba(255, 46, 166, 0.08);
+}
+
+[data-board-theme="wood"] .game-stage {
+  border-color: rgba(217, 119, 6, 0.55);
+  background: linear-gradient(160deg, #1b140d, #120e0a);
+}

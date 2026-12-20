@@ -4,7 +4,7 @@ export default function sitemap() {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
   const now = new Date();
 
-  const staticRoutes = ['', '/games', '/daily', '/how-to-play', '/leaderboards', '/multiplayer', '/about', '/contact', '/privacy', '/terms'].map(
+  const staticRoutes = ['', '/games', '/daily', '/shop', '/how-to-play', '/leaderboards', '/multiplayer', '/about', '/contact', '/privacy', '/terms'].map(
     (route) => ({
       url: `${baseUrl}${route}`,
       lastModified: now,
