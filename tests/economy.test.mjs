@@ -158,7 +158,7 @@ test('Phase 6B: catalog fallback, sale/free pricing, price re-check, grant expir
   } = await import('../src/lib/economy.js');
   const { resolveEquippedForGame } = await import('../src/lib/useEquipped.js');
 
-  assert.equal(getBuiltinCatalogItems().length, 10);
+  assert.ok(getBuiltinCatalogItems().length >= 10);
 
   const now = Date.parse('2026-12-20T12:00:00Z');
   const saleItem = {

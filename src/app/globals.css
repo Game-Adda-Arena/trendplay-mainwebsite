@@ -2767,7 +2767,7 @@ button {
 }
 
 .tp-carousel-item {
-  flex: 0 0 72%;
+  flex: 0 0 68%;
   scroll-snap-align: start;
 }
 
@@ -2779,7 +2779,7 @@ button {
 
 @media (min-width: 1024px) {
   .tp-carousel-item {
-    flex: 0 0 19%;
+    flex: 0 0 232px;
   }
 }
 

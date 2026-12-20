@@ -47,7 +47,16 @@ export const SHOP_ITEMS = [
   // Hint Tokens
   { id: 'hint-shabd-guess', category: 'hint', slug: 'shabd-guess', name: 'Shabd Guess Hint', price: 40, preview: '🔤', desc: '+1 Hint token for Shabd Guess.', badge: 'Popular' },
   { id: 'hint-lock-code', category: 'hint', slug: 'lock-code', name: 'Lock Code Hint', price: 40, preview: '🔢', desc: '+1 Hint token for Lock Code.' },
-  { id: 'hint-emoji-film', category: 'hint', slug: 'emoji-film', name: 'Emoji Film Hint', price: 40, preview: '🎬', desc: '+1 Hint token for Emoji Film.' }
+  { id: 'hint-emoji-film', category: 'hint', slug: 'emoji-film', name: 'Emoji Film Hint', price: 40, preview: '🎬', desc: '+1 Hint token for Emoji Film.' },
+  { id: 'jk-back-neon', category: 'cardback', name: 'Neon Deck Back', price: 0, badge: 'New', preview: '🃏', desc: 'Signature TRENDPLAY neon card back for Jackaroo.' },
+  { id: 'avatar-neon-fox', category: 'avatar', name: 'Neon Fox', price: 0, badge: 'New', preview: '🦊', desc: 'Cyber-neon fox profile avatar.' },
+  { id: 'avatar-cyber-bolt', category: 'avatar', name: 'Cyber Bolt', price: 120, badge: 'Hot', preview: '⚡', desc: 'High-voltage cyber bolt avatar.' },
+  { id: 'avatar-arena-crown', category: 'avatar', name: 'Arena Crown', price: 200, badge: 'Popular', preview: '👑', desc: 'Royal neon crown for arena champions.' },
+  { id: 'avatar-pixel-dragon', category: 'avatar', name: 'Pixel Dragon', price: 180, badge: 'New', preview: '🐉', desc: 'Retro arcade dragon profile avatar.' },
+  { id: 'avatar-rocket-ace', category: 'avatar', name: 'Rocket Ace', price: 140, preview: '🚀', desc: 'Supersonic neon rocket avatar.' },
+  { id: 'avatar-shadow-ninja', category: 'avatar', name: 'Shadow Ninja', price: 160, preview: '🥷', desc: 'Stealth cyber ninja profile avatar.' },
+  { id: 'avatar-cosmic-star', category: 'avatar', name: 'Cosmic Star', price: 150, preview: '🌟', desc: 'Glowing galaxy star profile avatar.' },
+  { id: 'avatar-game-pad', category: 'avatar', name: 'Arcade Pad', price: 100, preview: '🎮', desc: 'Classic neon gamepad profile avatar.' }
 ];
 
 const DEFAULT_ECONOMY = {
@@ -56,9 +65,11 @@ const DEFAULT_ECONOMY = {
   lastDailyClaimAmount: 0,
   welcomeBonusClaimed: false,
   welcomeBonusClaimedFor: '',
-  unlockedItems: ['marble-neon', 'board-dark'],
+  unlockedItems: ['marble-neon', 'board-dark', 'jk-back-neon', 'avatar-neon-fox'],
   equippedMarble: 'marble-neon',
   equippedBoard: 'board-dark',
+  equippedCardback: 'jk-back-neon',
+  equippedAvatar: 'avatar-neon-fox',
   hints: {
     'shabd-guess': 1,
     'lock-code': 1,
@@ -500,7 +511,8 @@ export function buyOrEquipShopItem(itemId, opts = {}) {
     unlockedItems: Array.from(unlocked),
     equippedMarble: item.category === 'marble' ? item.id : cur.equippedMarble,
     equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard,
-    equippedCardback: item.category === 'cardback' ? item.id : cur.equippedCardback
+    equippedCardback: item.category === 'cardback' ? item.id : cur.equippedCardback,
+    equippedAvatar: item.category === 'avatar' ? item.id : cur.equippedAvatar
   });
   return { ok: true, action: 'equipped', economy: next };
 }
@@ -508,7 +520,7 @@ export function buyOrEquipShopItem(itemId, opts = {}) {
 export function equipItem(itemId, catalogItems = null) {
   const list = Array.isArray(catalogItems) && catalogItems.length ? catalogItems : SHOP_ITEMS;
   const item = list.find((i) => i.id === itemId);
-  if (!item || !['marble', 'board', 'cardback'].includes(item.category)) {
+  if (!item || !['marble', 'board', 'cardback', 'avatar'].includes(item.category)) {
     return { ok: false, error: 'Item not found.' };
   }
   const cur = readEconomy();
@@ -523,7 +535,8 @@ export function equipItem(itemId, catalogItems = null) {
     ...cur,
     equippedMarble: item.category === 'marble' ? item.id : cur.equippedMarble,
     equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard,
-    equippedCardback: item.category === 'cardback' ? item.id : cur.equippedCardback
+    equippedCardback: item.category === 'cardback' ? item.id : cur.equippedCardback,
+    equippedAvatar: item.category === 'avatar' ? item.id : cur.equippedAvatar
   });
   return { ok: true, action: 'equipped', economy: next };
 }

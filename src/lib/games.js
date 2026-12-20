@@ -402,18 +402,18 @@ export const GAMES = [
   {
     slug: 'undercover-imposter',
     title: 'Undercover / Imposter',
-    tagline: 'Pass-and-play social deduction with secret words.',
+    tagline: 'Online room & pass-and-play social deduction.',
     category: 'quick',
     categoryLabel: 'Party Games',
     trending: true,
     accent: '#FF2EA6',
     hasDaily: false,
-    multiplayer: false,
-    description: 'Pass one phone around for 3–6 players! Everyone gets the secret word except 1 Imposter. Give clues and vote them out.',
+    multiplayer: true,
+    description: 'Create a 3–6 player room or pass one phone! Vote on a topic, then N−1 Crew members see the secret word while 1 Imposter only gets a vague category hint. Write 2 rounds of 30s clues and vote out the Imposter!',
     instructions: [
-      'Choose 3 to 6 players and pass the phone so each player taps to peek at their secret word.',
-      'Everyone gives a 1-word clue out loud without giving away the exact word.',
-      'Discuss and tap to vote out who you think is the Imposter!'
+      'Join a 3–6 player room (or Pass & Play) and vote on the round topic by majority.',
+      'N−1 Crew members see the exact secret word; 1 Imposter is told they are the Imposter with only a vague category hint.',
+      'Write a short clue in 2 rounds (30s each), then vote in the Majority Vote popup to catch the Imposter!'
     ]
   },
   {
@@ -425,12 +425,12 @@ export const GAMES = [
     trending: true,
     accent: '#00E5FF',
     hasDaily: false,
-    multiplayer: false,
-    description: 'Spin a random letter and fill Name, Place, Animal, and Thing within 30 seconds to beat the Bot!',
+    multiplayer: true,
+    description: 'Spin a shared random letter and race to fill Name, Place, Animal, and Thing in solo vs Bot or online rooms with opponent word verification!',
     instructions: [
-      'Tap Spin Letter & Start to get your round letter.',
-      'Type a valid Name, Place, Animal, and Thing starting with that letter before 30s runs out.',
-      'Earn +250 pts for unique answers and +100 pts for ties!'
+      'Get the shared round letter (simultaneously for all players in a room).',
+      'Type a valid Name, Place, Animal, and Thing starting with that letter before the timer runs out.',
+      'In rooms, opponents verify each other’s words: +10 unique, +5 duplicate, 0 if rejected!'
     ]
   },
   {

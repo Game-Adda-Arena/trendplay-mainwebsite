@@ -27,7 +27,7 @@ const SHOP_TABS = [
   { id: 'board', label: 'Board Themes', disabled: false },
   { id: 'cardback', label: 'Card Backs', disabled: false },
   { id: 'hint', label: 'Hints', disabled: false },
-  { id: 'avatars', label: 'Avatars (Coming soon)', disabled: true }
+  { id: 'avatar', label: 'Avatars', disabled: false }
 ];
 
 const ENTERED_KEY = 'trendplay_shop_entered_v1';
@@ -476,7 +476,7 @@ export default function ShopPage() {
                   const grant = grantById.get(item.id);
                   const effPrice = getEffectivePrice(item, nowMs);
                   const unlocked = !isHint && (eco.unlockedItems?.includes(item.id) || Boolean(grant) || effPrice === 0);
-                  const equipped = eco.equippedMarble === item.id || eco.equippedBoard === item.id || eco.equippedCardback === item.id;
+                  const equipped = eco.equippedMarble === item.id || eco.equippedBoard === item.id || eco.equippedCardback === item.id || eco.equippedAvatar === item.id;
                   const needMore = (isHint || !unlocked) && coins < effPrice;
                   const hintKey = item.hintSlug || item.slug;
                   const hintCount = isHint ? eco.hints?.[hintKey] || 0 : 0;

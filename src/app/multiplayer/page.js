@@ -61,6 +61,8 @@ function MultiplayerHubInner() {
   // Live Gameplay state
   const [guessInput, setGuessInput] = useState('');
   const [mpSecretInput, setMpSecretInput] = useState('');
+  const [npatInputs, setNpatInputs] = useState({ name: '', place: '', animal: '', thing: '' });
+  const [imposterHintInput, setImposterHintInput] = useState('');
   const [mpGuesses, setMpGuesses] = useState([]);
   const [moveSeq, setMoveSeq] = useState(1);
   const [roundFeedback, setRoundFeedback] = useState('');
@@ -1209,6 +1211,297 @@ function MultiplayerHubInner() {
                               </button>
                             </div>
                           )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* NAME, PLACE, ANIMAL, THING ONLINE ROOM */}
+                {roundPrompt?.type === 'npat' && (() => {
+                  const pIds = roundPrompt.playerIds || [];
+                  const subs = roundPrompt.submissions || {};
+                  const rejs = roundPrompt.rejections || {};
+                  const scores = roundPrompt.scores || {};
+                  const mySub = subs[userId];
+                  const myConfirmed = (roundPrompt.confirmed || []).includes(userId);
+                  const isExpired = roundPrompt.expiresAt && Date.now() >= new Date(roundPrompt.expiresAt).getTime();
+
+                  return (
+                    <div style={{ display: 'grid', gap: 14 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                        <span className="pill" style={{ background: 'rgba(0,229,255,0.14)', border: '1px solid var(--cyan)', color: 'var(--cyan)', fontWeight: 800 }}>
+                          Letter: {roundPrompt.letter}
+                        </span>
+                        <span className="muted" style={{ fontSize: '0.84rem' }}>
+                          Phase: <strong style={{ color: '#fff', textTransform: 'uppercase' }}>{roundPrompt.phase}</strong>
+                        </span>
+                      </div>
+
+                      {roundPrompt.phase === 'typing' && (
+                        <>
+                          {!mySub && !spectating ? (
+                            <div style={{ display: 'grid', gap: 10 }}>
+                              <div className="grid-2" style={{ gap: 10 }}>
+                                {['name', 'place', 'animal', 'thing'].map((cat) => (
+                                  <div key={cat}>
+                                    <label className="muted" style={{ fontSize: '0.78rem', textTransform: 'capitalize', display: 'block', marginBottom: 4 }}>{cat}</label>
+                                    <input
+                                      className="input"
+                                      placeholder={`${cat} starting with ${roundPrompt.letter}...`}
+                                      value={npatInputs[cat]}
+                                      onChange={(e) => setNpatInputs((prev) => ({ ...prev, [cat]: e.target.value }))}
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                disabled={busy}
+                                onClick={() => handleSubmitMove({ action: 'submit_npat', ...npatInputs })}
+                              >
+                                Submit Answers
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="tp-glass" style={{ padding: 14, textAlign: 'center' }}>
+                              <p style={{ margin: 0, fontWeight: 700 }}>
+                                {spectating ? 'Players are typing...' : `Answers submitted (${Object.keys(subs).length}/${pIds.length})`}
+                              </p>
+                              {isExpired && !spectating && (
+                                <button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: 10 }} disabled={busy} onClick={() => handleSubmitMove({ action: 'advance_phase' })}>
+                                  Time Up — Verify Words
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {(roundPrompt.phase === 'verify' || roundPrompt.phase === 'result') && (
+                        <div style={{ display: 'grid', gap: 10 }}>
+                          <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>
+                            Verify opponent words (+10 unique, +5 duplicate, 0 rejected). Tap a word to reject/accept it.
+                          </p>
+                          {pIds.map((uid) => {
+                            const pName = players.find((p) => p.user_id === uid)?.display_name || 'Player';
+                            const s = subs[uid] || {};
+                            const isSelf = uid === userId;
+                            return (
+                              <div key={uid} className="tp-glass" style={{ padding: 12, display: 'grid', gap: 8 }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <strong>{pName} {isSelf ? '(You)' : ''}</strong>
+                                  <span style={{ color: 'var(--lime)', fontWeight: 800 }}>{scores[uid] ?? 0} pts</span>
+                                </div>
+                                <div className="grid-2" style={{ gap: 8 }}>
+                                  {['name', 'place', 'animal', 'thing'].map((cat) => {
+                                    const val = s[cat] || '—';
+                                    const rejCount = (rejs[uid]?.[cat] || []).length;
+                                    const iRejected = (rejs[uid]?.[cat] || []).includes(userId);
+                                    return (
+                                      <button
+                                        key={cat}
+                                        type="button"
+                                        disabled={isSelf || spectating || roundPrompt.phase !== 'verify' || busy}
+                                        onClick={() => handleSubmitMove({ action: 'toggle_reject', targetUid: uid, category: cat })}
+                                        style={{
+                                          textAlign: 'left',
+                                          padding: '8px 10px',
+                                          borderRadius: 10,
+                                          background: rejCount > 0 ? 'rgba(255,46,166,0.14)' : 'rgba(255,255,255,0.04)',
+                                          border: `1px solid ${rejCount > 0 ? 'var(--magenta)' : 'var(--border)'}`,
+                                          color: '#fff',
+                                          cursor: isSelf || roundPrompt.phase !== 'verify' ? 'default' : 'pointer'
+                                        }}
+                                      >
+                                        <div className="muted" style={{ fontSize: '0.72rem', textTransform: 'uppercase' }}>{cat}</div>
+                                        <div style={{ fontWeight: 700, textDecoration: rejCount > 0 ? 'line-through' : 'none' }}>{val}</div>
+                                        {!isSelf && roundPrompt.phase === 'verify' && (
+                                          <div style={{ fontSize: '0.7rem', color: iRejected ? 'var(--magenta)' : 'var(--muted)' }}>
+                                            {iRejected ? 'Rejected (tap to undo)' : 'Tap to reject'}
+                                          </div>
+                                        )}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                          {roundPrompt.phase === 'verify' && !spectating && (
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              disabled={myConfirmed || busy}
+                              onClick={() => handleSubmitMove({ action: 'confirm_npat' })}
+                            >
+                              {myConfirmed ? `Confirmed (${(roundPrompt.confirmed || []).length}/${pIds.length})` : 'Confirm Scores'}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* UNDERCOVER / IMPOSTER ONLINE ROOM */}
+                {roundPrompt?.type === 'imposter' && (() => {
+                  const pIds = roundPrompt.playerIds || [];
+                  const rNum = roundPrompt.hintRound || 1;
+                  const myTopicVote = roundPrompt.topicVotes?.[userId];
+                  const myHintSent = Boolean(roundPrompt.hints?.[rNum]?.[userId]);
+                  const myVote = roundPrompt.votes?.[userId];
+                  const isExpired = roundPrompt.expiresAt && Date.now() >= new Date(roundPrompt.expiresAt).getTime();
+
+                  return (
+                    <div style={{ display: 'grid', gap: 14 }}>
+                      {roundPrompt.phase === 'topic_vote' && (
+                        <div style={{ display: 'grid', gap: 10 }}>
+                          <p style={{ margin: 0, fontWeight: 700 }}>Vote on the Round Topic (Majority Wins):</p>
+                          <div className="grid-2" style={{ gap: 10 }}>
+                            {(roundPrompt.topics || []).map((topic) => {
+                              const votesFor = Object.values(roundPrompt.topicVotes || {}).filter((t) => t === topic).length;
+                              return (
+                                <button
+                                  key={topic}
+                                  type="button"
+                                  disabled={spectating || busy}
+                                  onClick={() => handleSubmitMove({ action: 'vote_topic', topic })}
+                                  className={`btn ${myTopicVote === topic ? 'btn-primary' : 'btn-secondary'}`}
+                                >
+                                  {topic} ({votesFor})
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {isExpired && !spectating && (
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'advance_phase' })}>
+                              Lock Topic Now
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {roundPrompt.phase !== 'topic_vote' && !spectating && (
+                        <div
+                          className="tp-glass"
+                          style={{
+                            padding: 14,
+                            border: `1px solid ${roundPrompt.myRole === 'imposter' ? 'var(--magenta)' : 'var(--cyan)'}`,
+                            background: roundPrompt.myRole === 'imposter' ? 'rgba(255,46,166,0.1)' : 'rgba(0,229,255,0.08)'
+                          }}
+                        >
+                          {roundPrompt.myRole === 'imposter' ? (
+                            <>
+                              <div style={{ fontWeight: 800, color: 'var(--magenta)', fontSize: '1.05rem' }}>🎭 YOU ARE THE IMPOSTER!</div>
+                              <p className="muted" style={{ margin: '4px 0 0', fontSize: '0.86rem' }}>
+                                Topic: <strong>{roundPrompt.chosenTopic}</strong> · Vague Hint: <strong style={{ color: '#fff' }}>{roundPrompt.topicHint}</strong>. Blend in without knowing the exact word!
+                              </p>
+                            </>
+                          ) : (
+                            <>
+                              <div style={{ fontWeight: 800, color: 'var(--cyan)', fontSize: '1.05rem' }}>🕵️ CREW MEMBER ({roundPrompt.chosenTopic})</div>
+                              <p style={{ margin: '4px 0 0', fontSize: '0.96rem' }}>
+                                Secret Word: <strong style={{ color: 'var(--lime)', fontSize: '1.1rem' }}>{roundPrompt.myWord}</strong>
+                              </p>
+                            </>
+                          )}
+                        </div>
+                      )}
+
+                      {(roundPrompt.phase === 'hints_1' || roundPrompt.phase === 'hints_2') && (
+                        <div style={{ display: 'grid', gap: 10 }}>
+                          <div style={{ fontWeight: 700 }}>Round {rNum} of 2 — Written Clues (30s)</div>
+                          <div style={{ display: 'grid', gap: 6 }}>
+                            {pIds.map((uid) => {
+                              const pName = players.find((p) => p.user_id === uid)?.display_name || 'Player';
+                              const h1 = roundPrompt.hints?.[1]?.[uid];
+                              const h2 = roundPrompt.hints?.[2]?.[uid];
+                              return (
+                                <div key={uid} className="tp-glass" style={{ padding: '8px 12px', display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                                  <strong>{pName}</strong>
+                                  <span className="muted" style={{ fontSize: '0.84rem' }}>
+                                    R1: <strong style={{ color: '#fff' }}>{h1 || '…'}</strong>
+                                    {rNum === 2 && <> · R2: <strong style={{ color: '#fff' }}>{h2 || '…'}</strong></>}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          {!myHintSent && !spectating && (
+                            <div style={{ display: 'flex', gap: 8 }}>
+                              <input
+                                className="input"
+                                placeholder="Write a 1–2 word clue..."
+                                value={imposterHintInput}
+                                maxLength={60}
+                                onChange={(e) => setImposterHintInput(e.target.value)}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                disabled={busy || !imposterHintInput.trim()}
+                                onClick={() => {
+                                  const txt = imposterHintInput.trim();
+                                  setImposterHintInput('');
+                                  handleSubmitMove({ action: 'submit_hint', text: txt });
+                                }}
+                              >
+                                Send
+                              </button>
+                            </div>
+                          )}
+                          {isExpired && !spectating && (
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'advance_phase' })}>
+                              Next Phase
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {roundPrompt.phase === 'vote' && (
+                        <div className="tp-glass" style={{ padding: 16, border: '1px solid var(--amber)', display: 'grid', gap: 12 }}>
+                          <div style={{ fontWeight: 800, color: 'var(--amber)', fontSize: '1.05rem' }}>🗳️ GUESS THE IMPOSTER — MAJORITY VOTE</div>
+                          <div style={{ display: 'grid', gap: 8 }}>
+                            {pIds.map((uid) => {
+                              const pName = players.find((p) => p.user_id === uid)?.display_name || 'Player';
+                              const h1 = roundPrompt.hints?.[1]?.[uid] || '—';
+                              const h2 = roundPrompt.hints?.[2]?.[uid] || '—';
+                              const vCount = Object.values(roundPrompt.votes || {}).filter((v) => v === uid).length;
+                              return (
+                                <button
+                                  key={uid}
+                                  type="button"
+                                  disabled={spectating || busy}
+                                  onClick={() => handleSubmitMove({ action: 'vote_imposter', targetUid: uid })}
+                                  className={`btn ${myVote === uid ? 'btn-primary' : 'btn-secondary'}`}
+                                  style={{ justifyContent: 'space-between', textAlign: 'left', height: 'auto', padding: '10px 14px' }}
+                                >
+                                  <span>
+                                    <strong>{pName}</strong> <span className="muted" style={{ fontSize: '0.78rem' }}>({h1} · {h2})</span>
+                                  </span>
+                                  <span>{vCount} vote{vCount === 1 ? '' : 's'}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          {isExpired && !spectating && (
+                            <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'advance_phase' })}>
+                              Tally Votes Now
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {roundPrompt.phase === 'result' && (
+                        <div className="tp-glass" style={{ padding: 14, border: `1px solid ${roundPrompt.winnerSide === 'crew' ? 'var(--lime)' : 'var(--magenta)'}` }}>
+                          <div style={{ fontWeight: 800, fontSize: '1.08rem', color: roundPrompt.winnerSide === 'crew' ? 'var(--lime)' : 'var(--magenta)' }}>
+                            {roundPrompt.winnerSide === 'crew' ? '🎉 CREW WINS! Imposter Caught!' : '😈 IMPOSTER WINS!'}
+                          </div>
+                          <p style={{ margin: '6px 0 0', fontSize: '0.88rem' }}>
+                            Imposter: <strong>{players.find((p) => p.user_id === roundPrompt.imposterUid)?.display_name || 'Unknown'}</strong> · Secret Word: <strong>{roundPrompt.secretWord}</strong>
+                          </p>
                         </div>
                       )}
                     </div>

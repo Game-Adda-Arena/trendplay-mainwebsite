@@ -76,11 +76,18 @@ export default function ShopItemArt({ item, size = 84 }) {
   const [remoteFailed, setRemoteFailed] = useState(false);
   const [localFailed, setLocalFailed] = useState(false);
 
+  const localFallback =
+    item.category === 'cardback' || item.id.startsWith('jk-back-')
+      ? `/artwork/games/jackaroo/${item.id}.webp`
+      : item.category === 'avatar' || item.id.startsWith('avatar-')
+        ? `/artwork/avatars/${item.id}-192.webp`
+        : `/artwork/shop/${item.id}.jpg`;
+
   const src =
     item.imageUrl && !remoteFailed
       ? item.imageUrl
       : !localFailed
-        ? `/artwork/shop/${item.id}.jpg`
+        ? localFallback
         : null;
 
   if (!src) {

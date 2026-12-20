@@ -56,7 +56,7 @@ const TAB_DEFS = [
   { id: 'daily', label: 'Daily' }
 ];
 
-function CarouselSection({ title, icon, seeAllHref, games, variant = 'slanted' }) {
+function CarouselSection({ title, icon, seeAllHref, games, variant = 'tile' }) {
   return (
     <section className="tp-home-section">
       <div className="tp-section-head">
