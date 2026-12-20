@@ -4,8 +4,10 @@ import dynamic from 'next/dynamic';
 import ModeRunner from './ModeRunner';
 
 const Loading = () => (
-  <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: 48 }}>
-    Loading Arena module...
+  <div className="tp-game-loading">
+    <div className="tp-game-loading-icon" aria-hidden="true">🎮</div>
+    <div className="tp-game-loading-bar"><span /></div>
+    <div className="muted" style={{ fontSize: '0.84rem', fontWeight: 600 }}>Loading…</div>
   </div>
 );
 

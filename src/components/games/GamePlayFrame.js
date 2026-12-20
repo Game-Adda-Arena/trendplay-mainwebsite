@@ -1,0 +1,161 @@
+'use client';
+
+import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
+import GameRunner from './GameRunner';
+import { getStorageAssetUrl } from '@/lib/assets';
+import { isSoundEnabled, setSoundEnabled, playSound } from '@/lib/sound';
+
+const VOTE_KEY_PREFIX = 'trendplay_vote_v1_';
+
+export default function GamePlayFrame({ game }) {
+  const frameRef = useRef(null);
+  const [runKey, setRunKey] = useState(0);
+  const [soundOn, setSoundOn] = useState(true);
+  const [vote, setVote] = useState(null); // 'like' | 'dislike' | null
+  const [reported, setReported] = useState(false);
+  const [shareMsg, setShareMsg] = useState('');
+  const adsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
+
+  useEffect(() => {
+    setSoundOn(isSoundEnabled());
+    try {
+      const saved = window.localStorage.getItem(`${VOTE_KEY_PREFIX}${game.slug}`);
+      if (saved === 'like' || saved === 'dislike') setVote(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, [game.slug]);
+
+  function handleVote(nextVote) {
+    const finalVote = vote === nextVote ? null : nextVote;
+    setVote(finalVote);
+    playSound('tap');
+    try {
+      if (finalVote) window.localStorage.setItem(`${VOTE_KEY_PREFIX}${game.slug}`, finalVote);
+      else window.localStorage.removeItem(`${VOTE_KEY_PREFIX}${game.slug}`);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function handleFullscreen() {
+    const el = frameRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  }
+
+  function handleToggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setSoundEnabled(next);
+    if (next) playSound('tap');
+  }
+
+  async function handleShare() {
+    const url = typeof window !== 'undefined' ? window.location.href : `https://www.trendplay.online/games/${game.slug}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${game.title} — TRENDPLAY`, text: game.tagline, url });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        setShareMsg('Link copied!');
+        setTimeout(() => setShareMsg(''), 2000);
+      }
+    } catch {
+      // user cancelled share
+    }
+  }
+
+  return (
+    <div>
+      {/* Mobile Compact Header */}
+      <div className="tp-game-mobile-head">
+        <Link href="/games" className="icon-btn" aria-label="Back to All Games">←</Link>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <h1 style={{ fontSize: '1.15rem', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{game.title}</h1>
+        </div>
+        <span className="badge" style={{ flexShrink: 0 }}>{game.categoryLabel}</span>
+      </div>
+
+      {/* Player Frame */}
+      <div className="tp-player-frame" ref={frameRef}>
+        <div className="tp-player-controls">
+          <button type="button" className="tp-frame-btn" onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
+            {soundOn ? '🔊' : '🔇'}
+          </button>
+          <button type="button" className="tp-frame-btn" onClick={() => setRunKey((k) => k + 1)} title="Restart Game" aria-label="Restart Game">
+            ↻
+          </button>
+          <button type="button" className="tp-frame-btn" onClick={handleFullscreen} title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+            ⛶
+          </button>
+        </div>
+
+        <GameRunner key={runKey} slug={game.slug} />
+      </div>
+
+      {/* Info Bar Under Frame */}
+      <div className="tp-info-bar">
+        <div className="tp-info-bar-left">
+          <img
+            src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
+            alt={game.title}
+            width="48"
+            height="48"
+            className="tp-info-thumb"
+          />
+          <div>
+            <h1 className="tp-info-title">{game.title}</h1>
+            <div className="muted" style={{ fontSize: '0.8rem' }}>
+              by TRENDPLAY · {game.categoryLabel}
+            </div>
+          </div>
+        </div>
+
+        <div className="tp-info-actions">
+          <button
+            type="button"
+            className={`tp-act-btn${vote === 'like' ? ' is-liked' : ''}`}
+            onClick={() => handleVote('like')}
+            aria-pressed={vote === 'like'}
+            aria-label="Like game"
+          >
+            👍 <span>Like</span>
+          </button>
+          <button
+            type="button"
+            className={`tp-act-btn${vote === 'dislike' ? ' is-disliked' : ''}`}
+            onClick={() => handleVote('dislike')}
+            aria-pressed={vote === 'dislike'}
+            aria-label="Dislike game"
+          >
+            👎
+          </button>
+          <button
+            type="button"
+            className="tp-act-btn"
+            onClick={() => setReported(true)}
+            aria-label="Report issue"
+            title={reported ? 'Thanks! Reported.' : 'Report a bug'}
+          >
+            🚩 {reported && <span style={{ fontSize: '0.72rem' }}>Sent</span>}
+          </button>
+          <button type="button" className="tp-act-btn is-share" onClick={handleShare}>
+            ↗ <span>{shareMsg || 'Share'}</span>
+          </button>
+        </div>
+      </div>
+
+      {adsEnabled && (
+        <div className="tp-ad-slot" aria-label="Advertisement">
+          <span>Sponsored</span>
+        </div>
+      )}
+    </div>
+  );
+}

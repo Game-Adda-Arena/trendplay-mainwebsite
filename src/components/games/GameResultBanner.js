@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { playSound } from '@/lib/sound';
 import { GAME_COUNT } from '@/lib/games';
 import { readLocalProgress } from '@/lib/storage';
@@ -300,6 +301,9 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
               {restartLabel}
             </button>
           )}
+          <Link href="/games" className="btn btn-secondary btn-sm" style={{ minHeight: 44 }}>
+            Next game →
+          </Link>
         </div>
       </div>
     </div>

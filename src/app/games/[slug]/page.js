@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import { GAMES, getGameBySlug, getRelatedGames } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { GAME_GUIDES } from '@/lib/gameGuides';
-import GameRunner from '@/components/games/GameRunner';
-import HowToPlayVisual from '@/components/games/HowToPlayVisual';
-import GameCard from '@/components/GameCard';
+import GamePlayFrame from '@/components/games/GamePlayFrame';
+import GameDetailTabs from '@/components/games/GameDetailTabs';
+import GameSidebarWidgets from '@/components/games/GameSidebarWidgets';
 
 export function generateStaticParams() {
   return GAMES.map((g) => ({ slug: g.slug }));
@@ -71,7 +71,9 @@ export default async function GameDetailPage({ params }) {
   const game = getGameBySlug(slug);
   if (!game) notFound();
 
-  const related = getRelatedGames(game.slug, 3);
+  const related = getRelatedGames(game.slug, 10);
+  const leftRailGames = GAMES.filter((g) => g.slug !== game.slug).slice(0, 8);
+  const playNextGames = related.slice(0, 5);
   const guide = GAME_GUIDES[game.slug];
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
   const jsonLd = {
@@ -91,103 +93,37 @@ export default async function GameDetailPage({ params }) {
   };
 
   return (
-    <section className="section">
+    <section className="section tp-game-page-section">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <div className="container">
-        <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
-          <div>
-            <Link href="/games" className="muted" style={{ fontSize: '0.88rem' }}>← Back to All Games</Link>
-            <div className="game-badges" style={{ marginTop: 12 }}>
-              <span className="badge" style={{ borderColor: game.accent, color: game.accent }}>{game.categoryLabel}</span>
-              {game.multiplayer && <span className="badge">Multiplayer</span>}
-            </div>
-            <h1 style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.8rem)', marginTop: 4 }}>{game.title}</h1>
-            <p className="muted" style={{ margin: '6px 0 0', maxWidth: 640 }}>{game.description}</p>
-          </div>
-          <Link href="/leaderboards" className="btn btn-secondary btn-sm">Rankings</Link>
+      <div className="tp-game-shell">
+        {/* Left Thumbnail Rail (~120px desktop, sticky) */}
+        <aside className="tp-game-left-rail" aria-label="Quick Switch Games">
+          {leftRailGames.map((g) => (
+            <Link key={g.slug} href={`/games/${g.slug}`} className="tp-left-thumb" title={g.title}>
+              <img
+                src={getStorageAssetUrl(`artwork/games/${g.slug}.webp`)}
+                alt={g.title}
+                width="84"
+                height="84"
+                loading="lazy"
+              />
+            </Link>
+          ))}
+        </aside>
+
+        {/* Center Play Area */}
+        <div className="tp-game-center">
+          <GamePlayFrame game={game} />
+          <GameDetailTabs
+            game={game}
+            guide={guide}
+            pointsBreakdown={getPointsBreakdown(game)}
+            relatedGames={related}
+          />
         </div>
 
-        <GameRunner slug={game.slug} />
-
-        <div className="panel game-stage" style={{ marginTop: 22 }}>
-          <h2 style={{ fontSize: '1.2rem', marginBottom: 12 }}>How to Play {game.title}</h2>
-          <HowToPlayVisual slug={game.slug} />
-          {guide ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, lineHeight: 1.7 }}>
-              <p style={{ color: 'var(--text)', margin: 0 }}>{guide.overview}</p>
-              <div>
-                <h3 style={{ fontSize: '0.96rem', color: 'var(--cyan)', marginBottom: 6 }}>Step-by-Step Gameplay</h3>
-                <ol style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)' }}>
-                  {guide.steps.map((step, i) => (
-                    <li key={i}>{step}</li>
-                  ))}
-                </ol>
-              </div>
-              <div>
-                <h3 style={{ fontSize: '0.96rem', color: 'var(--lime)', marginBottom: 6 }}>Rules, Scoring &amp; Tips</h3>
-                <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)' }}>
-                  {guide.bullets.map((b, i) => (
-                    <li key={i}>{b}</li>
-                  ))}
-                </ul>
-              </div>
-              <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>
-                <div style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--cyan)', marginBottom: 4 }}>Points by Attempt</div>
-                <div className="muted" style={{ fontSize: '0.84rem', display: 'flex', flexWrap: 'wrap', gap: '6px 14px' }}>
-                  {getPointsBreakdown(game).map((line) => (
-                    <span key={line}>{line}</span>
-                  ))}
-                </div>
-              </div>
-              <p className="muted" style={{ margin: 0, fontSize: '0.9rem' }}>
-                <strong style={{ color: 'var(--text)' }}>Replay &amp; Share:</strong> {guide.replay}
-              </p>
-              <div>
-                <h3 style={{ fontSize: '0.96rem', color: 'var(--amber)', marginBottom: 6 }}>3 Quick Tips to Score Higher</h3>
-                <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)' }}>
-                  <li>Start strong with high-information moves to narrow down possibilities early.</li>
-                  <li>Use Practice Mode to warm up before locking in your official Daily Challenge attempt.</li>
-                  <li>{game.slug === 'shabd-guess' ? 'Hinglish words like SHABD, PYAAR, and MASAL bhi valid hain — keep them in mind!' : 'Watch your remaining attempts and pace each move carefully.'}</li>
-                </ul>
-              </div>
-              <div>
-                <h3 style={{ fontSize: '0.96rem', color: 'var(--cyan)', marginBottom: 6 }}>Frequently Asked Questions</h3>
-                <dl style={{ margin: 0, display: 'grid', gap: 8, fontSize: '0.88rem' }}>
-                  <div>
-                    <dt style={{ fontWeight: 700, color: 'var(--text)' }}>Do I need an account to play {game.title}?</dt>
-                    <dd className="muted" style={{ margin: '2px 0 0' }}>No. {game.title} works free in guest mode with zero sign-up required.</dd>
-                  </div>
-                  <div>
-                    <dt style={{ fontWeight: 700, color: 'var(--text)' }}>When do daily puzzles reset?</dt>
-                    <dd className="muted" style={{ margin: '2px 0 0' }}>Official daily challenges reset every midnight at 00:00 IST (Asia/Kolkata).</dd>
-                  </div>
-                  <div>
-                    <dt style={{ fontWeight: 700, color: 'var(--text)' }}>Can I share my {game.title} score on Instagram?</dt>
-                    <dd className="muted" style={{ margin: '2px 0 0' }}>Yes! Tap Share to IG Story after any round to generate a 9:16 score card without spoiling the answer.</dd>
-                  </div>
-                </dl>
-              </div>
-            </div>
-          ) : (
-            <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--muted)', lineHeight: 1.7 }}>
-              {game.instructions.map((line, i) => (
-                <li key={i}>{line}</li>
-              ))}
-            </ul>
-          )}
-          <p className="muted" style={{ fontSize: '0.82rem', marginTop: 14, marginBottom: 0 }}>
-            Local guest rounds save automatically in this browser. Verified daily leaderboard scores require syncing with the Arena backend.
-          </p>
-        </div>
-
-        <div style={{ marginTop: 44 }}>
-          <h2 className="section-title" style={{ marginBottom: 18 }}>More Arena Challenges</h2>
-          <div className="games-grid">
-            {related.map((g) => (
-              <GameCard key={g.slug} game={g} />
-            ))}
-          </div>
-        </div>
+        {/* Right Sticky Column (~300px desktop) */}
+        <GameSidebarWidgets slug={game.slug} playNextGames={playNextGames} />
       </div>
     </section>
   );
