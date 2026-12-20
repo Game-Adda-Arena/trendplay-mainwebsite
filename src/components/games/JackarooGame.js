@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { recordLocalGameResult, readLocalProgress } from '@/lib/storage';
 import { readEconomy } from '@/lib/economy';
 import { playSound } from '@/lib/sound';
+import { cardImageSrc, cardImageAlt, cardBackSrc } from '@/lib/jackarooCardArt';
 import Icon from '@/components/Icon';
 import Avatar from '@/components/Avatar';
 import {
@@ -258,12 +259,28 @@ function getPoint(playerCount, pl, pos) {
   return PTS_4P[((pos % 76) + 76) % 76];
 }
 
-function CardVisual({ card }) {
+function CardVisual({ card, eager = false }) {
+  const [imgErr, setImgErr] = useState(false);
+  const src = cardImageSrc(card);
+  if (src && !imgErr) {
+    return (
+      <img
+        src={src}
+        alt={cardImageAlt(card)}
+        width={240}
+        height={360}
+        loading={eager ? 'eager' : 'lazy'}
+        draggable={false}
+        onError={() => setImgErr(true)}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 9, display: 'block', pointerEvents: 'none' }}
+      />
+    );
+  }
   const isRed = card.suit === '♥' || card.suit === '♦';
   const ink = isRed ? '#DC2626' : '#111827';
   const badge = CARD_RULES[card.rank]?.badge || card.rank;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', width: '100%', color: ink }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', width: '100%', color: ink, background: '#FFFFFF', borderRadius: 9, padding: '5px 6px' }}>
       <div style={{ alignSelf: 'flex-start', lineHeight: 1, fontWeight: 900, fontSize: '0.8rem' }}>
         {card.rank}<span style={{ fontSize: '0.68rem', marginLeft: 1 }}>{card.suit}</span>
       </div>
@@ -614,12 +631,28 @@ export function JackarooGame({ lobbyConfig }) {
             );
           })}
           {/* Center Discard Pile */}
-          {lastPlayed && (
+          {lastPlayed ? (
             <g transform="translate(140 200) rotate(-6)">
-              <rect x="-20" y="-28" width="40" height="56" rx="6" fill="#FFFFFF" stroke="#D1D5DB" strokeWidth="1.5" />
-              <text x="0" y="6" textAnchor="middle" fill={lastPlayed.suit === '♥' || lastPlayed.suit === '♦' ? '#DC2626' : '#111827'} fontSize="15" fontWeight="900">
-                {lastPlayed.rank}{lastPlayed.suit}
-              </text>
+              <rect x="-22" y="-33" width="44" height="66" rx="6" fill="#0D0A18" stroke="#D1D5DB" strokeWidth="1" />
+              <image
+                href={cardImageSrc(lastPlayed) || undefined}
+                x="-22"
+                y="-33"
+                width="44"
+                height="66"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </g>
+          ) : (
+            <g transform="translate(140 200)">
+              <image
+                href="/artwork/games/jackaroo/jk-discard-pile-192.webp"
+                x="-20"
+                y="-20"
+                width="40"
+                height="40"
+                opacity="0.7"
+              />
             </g>
           )}
           {/* Stones */}
@@ -784,9 +817,16 @@ export function JackarooGame({ lobbyConfig }) {
                     key={idx}
                     type="button"
                     onClick={() => executeMove(game.turn, selectedCard, { type: 'discard_opp', oppPlayer: discardTargetOpp, oppCardIdx: idx })}
-                    style={{ width: 46, height: 64, padding: 2, borderRadius: 8, border: '2px solid #FF2EA6', background: 'linear-gradient(135deg, #2D1B4E, #140D24)', color: '#FDE047', fontWeight: 900, cursor: 'pointer', overflow: 'hidden' }}
+                    style={{ width: 52, height: 78, padding: 0, borderRadius: 8, border: '2px solid #FF2EA6', background: '#140D24', cursor: 'pointer', overflow: 'hidden' }}
                   >
-                    <Icon name="jk-card-back" size={40} alt="Card back" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 6 }} />
+                    <img
+                      src={cardBackSrc()}
+                      alt="Face-down card"
+                      width={240}
+                      height={360}
+                      draggable={false}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 6, display: 'block' }}
+                    />
                   </button>
                 ))}
               </div>
@@ -794,9 +834,10 @@ export function JackarooGame({ lobbyConfig }) {
           )}
 
           {/* Hand Cards */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', paddingTop: 14 }}>
             {activeHand.map((card, i) => {
               const active = selectedCard?.id === card.id;
+              const playable = !isHumanTurn || getLegalMoves(game, game.turn, card).length > 0;
               const finishBadge = isHumanTurn && canEnterLane(card);
               return (
                 <button
@@ -812,24 +853,28 @@ export function JackarooGame({ lobbyConfig }) {
                   }}
                   style={{
                     position: 'relative',
-                    width: 64,
-                    height: 92,
+                    width: 'clamp(74px, 18vw, 108px)',
+                    aspectRatio: '2 / 3',
                     borderRadius: 11,
-                    padding: '5px 6px',
-                    border: active ? '2.5px solid #C5F36A' : '1px solid #D1D5DB',
-                    background: '#FFFFFF',
-                    boxShadow: active ? '0 0 18px rgba(197,243,106,0.55)' : '0 6px 14px rgba(0,0,0,0.45)',
-                    transform: active ? 'translateY(-8px) scale(1.04)' : `rotate(${(i - (activeHand.length - 1) / 2) * 2.5}deg)`,
-                    transition: 'transform 0.15s ease',
+                    padding: 0,
+                    border: active ? '2.5px solid #C5F36A' : '1px solid rgba(255,255,255,0.18)',
+                    background: 'transparent',
+                    boxShadow: active
+                      ? '0 0 24px rgba(255,46,166,0.65), 0 0 14px rgba(0,229,255,0.45)'
+                      : '0 8px 18px rgba(0,0,0,0.48)',
+                    opacity: playable ? 1 : 0.5,
+                    filter: playable ? 'none' : 'grayscale(0.4)',
+                    transform: active ? 'translateY(-14px) scale(1.06)' : `rotate(${(i - (activeHand.length - 1) / 2) * 2.5}deg)`,
+                    transition: 'transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease',
                     cursor: isHumanTurn ? 'pointer' : 'default'
                   }}
                 >
                   {finishBadge && (
-                    <span style={{ position: 'absolute', top: -8, right: -4, fontSize: '0.58rem', fontWeight: 900, padding: '2px 5px', borderRadius: 99, background: '#C5F36A', color: '#07060B' }}>
+                    <span style={{ position: 'absolute', top: -8, right: -4, zIndex: 2, fontSize: '0.58rem', fontWeight: 900, padding: '2px 5px', borderRadius: 99, background: '#C5F36A', color: '#07060B' }}>
                       Finish
                     </span>
                   )}
-                  <CardVisual card={card} />
+                  <CardVisual card={card} eager />
                 </button>
               );
             })}

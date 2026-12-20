@@ -27,6 +27,7 @@ export const RULE_DESC = Object.fromEntries(
 );
 
 export const TURN_SECONDS = 15;
+export const DISCARD_TARGET = 'next';
 export const STAR_SHORTCUTS_2P = { 47: 5, 19: 33 };
 
 export function getBoardConfig(playerCount = 2) {

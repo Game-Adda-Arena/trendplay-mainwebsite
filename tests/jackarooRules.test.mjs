@@ -176,3 +176,41 @@ test('chooseJackarooBotMove returns legal move and no-legal-move falls back to b
   const botPick = chooseJackarooBotMove(state, 'p2', 'hard');
   assert.equal(botPick?.move.type, 'burn');
 });
+
+test('confirmed Q (discard only) and 4 (no Home Lane backward) rules hold', () => {
+  const state = createJackarooState({ playerCount: 2 });
+  const qMoves = getLegalMoves(state, 'p1', { id: 'Q♦', rank: 'Q', suit: '♦' });
+  assert.ok(qMoves.some((m) => m.type === 'discard_opp'));
+  assert.ok(!qMoves.some((m) => m.type === 'move'));
+
+  const emptyOppHand = { ...state, hands: { ...state.hands, p2: [] } };
+  const qEmpty = getLegalMoves(emptyOppHand, 'p1', { id: 'Q♦', rank: 'Q', suit: '♦' });
+  assert.equal(qEmpty.length, 1);
+  assert.equal(qEmpty[0].type, 'burn');
+
+  const laneState = {
+    ...createJackarooState({ playerCount: 2 }),
+    marbles: { p1: [101, -1, -1, -1], p2: [-1, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+  };
+  const fourLane = getLegalMoves(laneState, 'p1', { id: '4♥', rank: '4', suit: '♥' });
+  assert.equal(fourLane.length, 1);
+  assert.equal(fourLane[0].type, 'burn');
+});
+
+test('all 52 Jackaroo card art files and default card back exist on disk', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { cardImageSrc, cardBackSrc } = await import('../src/lib/jackarooCardArt.js');
+
+  const deck = buildDeck52();
+  for (const card of deck) {
+    const src = cardImageSrc(card);
+    assert.ok(src, `missing src for ${card.id}`);
+    const full = path.resolve('public', src.replace(/^\/+/, ''));
+    assert.ok(fs.existsSync(full), `missing file ${full}`);
+  }
+
+  const back = cardBackSrc();
+  assert.equal(back, '/artwork/games/jackaroo/jk-back-neon.webp');
+  assert.ok(fs.existsSync(path.resolve('public', back.replace(/^\/+/, ''))));
+});
