@@ -5,6 +5,7 @@ import { recordLocalGameResult } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
+import HintTokenButton from './HintTokenButton';
 
 function makePin(seed) {
   let x = (seed + 13) * 9301 + 49297;
@@ -176,6 +177,11 @@ export function LockCodeGame() {
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
         )}
       </div>
+      <HintTokenButton
+        slug="lock-code"
+        disabled={Boolean(finished)}
+        getClue={() => liveDaily?.puzzle?.public_payload?.hint || `First digit is ${secret[0]}`}
+      />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {guesses.map((row, idx) => (
           <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>

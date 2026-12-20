@@ -3938,3 +3938,243 @@ button {
     gap: 4px;
   }
 }
+
+/* === SHOP REDESIGN (PHASE 2) === */
+.tp-shop-toast {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 95;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+.tp-shop-toast.is-ok {
+  background: #14532D;
+  border: 1px solid #4ADE80;
+  color: #BBF7D0;
+}
+.tp-shop-toast.is-err {
+  background: #7F1D1D;
+  border: 1px solid #F87171;
+  color: #FECACA;
+}
+.tp-store-entrance {
+  position: relative;
+  height: clamp(320px, 60vh, 520px);
+  border-radius: 24px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  border: 1px solid rgba(255, 46, 166, 0.35);
+  background: #0D0A18;
+  transition: transform 0.55s ease, opacity 0.55s ease;
+}
+.tp-store-entrance.is-opening {
+  transform: scale(1.08);
+  opacity: 0;
+}
+.tp-store-entrance-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.tp-store-entrance-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0D0A18 0%, transparent 14%, transparent 86%, #0D0A18 100%),
+    linear-gradient(180deg, transparent 52%, rgba(13, 10, 24, 0.88) 78%, #0D0A18 100%);
+}
+.tp-store-side-labels {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  z-index: 2;
+}
+.tp-sign-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(13, 10, 24, 0.78);
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  color: #00E5FF;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.tp-store-door-overlay {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.tp-door-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 2px solid #FDE047;
+  background: linear-gradient(135deg, #FF2EA6, #FF9F1C);
+  color: #07060B;
+  font-weight: 900;
+  font-size: 0.94rem;
+  cursor: pointer;
+  box-shadow: 0 0 24px rgba(255, 46, 166, 0.55);
+}
+.tp-store-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.82);
+  font-weight: 600;
+}
+.tp-shop-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tp-shop-coinbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tp-shop-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+@media (min-width: 900px) {
+  .tp-store-entrance {
+    height: clamp(380px, 72vh, 620px);
+  }
+  .tp-shop-layout {
+    grid-template-columns: 200px 1fr;
+    align-items: start;
+  }
+}
+.tp-shop-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.tp-shop-rail::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 900px) {
+  .tp-shop-rail {
+    flex-direction: column;
+    position: sticky;
+    top: 84px;
+  }
+}
+.tp-shop-tab {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(25, 22, 38, 0.7);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.86rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tp-shop-tab.active {
+  border-color: #FF2EA6;
+  background: rgba(255, 46, 166, 0.18);
+  color: #FFFFFF;
+  box-shadow: 0 0 16px rgba(255, 46, 166, 0.35);
+}
+.tp-shop-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tp-daily-offer-box {
+  margin-bottom: 20px;
+}
+.tp-daily-offer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tp-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 900px) {
+  .tp-shop-grid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 14px;
+  }
+}
+.tp-shop-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 14px 12px 12px;
+  border-radius: 18px;
+  background: rgba(22, 18, 36, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 8px;
+}
+.tp-shop-tile.is-daily-gold {
+  border-color: #FDE047;
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.2);
+}
+.tp-tile-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  background: rgba(255, 46, 166, 0.85);
+  color: #FFF;
+}
+.tp-tile-badge.is-ok {
+  background: #15803D;
+}
+.tp-tile-badge.is-gold {
+  background: #FDE047;
+  color: #07060B;
+}
+.tp-tile-art {
+  margin-top: 8px;
+}
+.tp-tile-name {
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+.tp-tile-desc {
+  font-size: 0.74rem;
+  line-height: 1.3;
+  flex: 1;
+}

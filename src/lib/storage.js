@@ -79,7 +79,12 @@ export function recordLocalGameResult({ slug, won, score, meta = {} }) {
   } catch {
     // Ignore storage quota failures gracefully
   }
-  if (won) awardWinCoins(25);
+  if (won) {
+    const coinRes = awardWinCoins(25);
+    if (coinRes?.capped && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('trendplay:win-coins-capped'));
+    }
+  }
   recordDailyTaskProgress({ slug, won });
   return updated;
 }

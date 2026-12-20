@@ -8,6 +8,7 @@ import { isValidLadderWord } from '@/lib/wordDictionary';
 import { SHABD_MAX_ATTEMPTS, SHABD_WORD_LIST, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
 import { checkWordWithBackendFallback } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
+import HintTokenButton from './HintTokenButton';
 
 function dailyPick(list, offset = 0) {
   const istStr = getIstDateString();
@@ -196,6 +197,11 @@ export function ShabdGuessGame() {
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
         )}
       </div>
+      <HintTokenButton
+        slug="shabd-guess"
+        disabled={Boolean(finished)}
+        getClue={() => liveDaily?.puzzle?.public_payload?.hint || `Starts with "${target[0]}" · ${new Set(target).size} unique letters`}
+      />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {Array.from({ length: SHABD_MAX_ATTEMPTS }).map((_, r) => {
           const entry = guesses[r];

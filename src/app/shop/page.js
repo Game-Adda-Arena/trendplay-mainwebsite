@@ -1,38 +1,68 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import {
   SHOP_ITEMS,
   applyBoardThemeToDom,
   buyOrEquipShopItem,
   claimDailyCoins,
-  grantRewardedAdBonus,
-  readEconomy
+  getAdStatus,
+  readEconomy,
+  recordRewardedAdCoin
 } from '@/lib/economy';
 import { getIstDateString } from '@/lib/games';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
+import { requestRewardedAd } from '@/lib/rewardedAds';
 import ShopItemArt from '@/components/ShopItemArt';
+import DailyCountdown from '@/components/DailyCountdown';
 
 const SHOP_TABS = [
+  { id: 'recommended', label: 'Recommended', disabled: false },
   { id: 'marble', label: 'Marbles', disabled: false },
   { id: 'board', label: 'Board Themes', disabled: false },
   { id: 'hint', label: 'Hints', disabled: false },
   { id: 'avatars', label: 'Avatars (Coming soon)', disabled: true }
 ];
 
+const ENTERED_KEY = 'trendplay_shop_entered_v1';
+
 export default function ShopPage() {
   const [eco, setEco] = useState(null);
-  const [activeTab, setActiveTab] = useState('marble');
+  const [activeTab, setActiveTab] = useState('recommended');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [adsConfig, setAdsConfig] = useState({ rewardedAdsEnabled: false, adSlotId: '' });
-  const [notice, setNotice] = useState('');
-  const [sparkleId, setSparkleId] = useState(null);
+  const [userId, setUserId] = useState('');
+  const [adsConfig, setAdsConfig] = useState({
+    rewardedAdsEnabled: false,
+    adClientId: '',
+    adSlotId: '',
+    rewardCoins: 20,
+    dailyLimit: 5,
+    cooldownSec: 60
+  });
+  const [entered, setEntered] = useState(false);
+  const [doorOpening, setDoorOpening] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const envAdsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
+  const [toast, setToast] = useState(null); // { msg, type: 'ok'|'err' }
+  const [confirmItem, setConfirmItem] = useState(null);
+  const [getCoinsModal, setGetCoinsModal] = useState(null); // { needed: number }
+  const [adBusy, setAdBusy] = useState(false);
+  const [adMsg, setAdMsg] = useState('');
+  const shelfRef = useRef(null);
+
+  const showToast = (msg, type = 'ok') => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 2600);
+  };
 
   useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(ENTERED_KEY) === '1') setEntered(true);
+    } catch {
+      // ignore storage issues
+    }
+
     const current = readEconomy();
     setEco(current);
     applyBoardThemeToDom(current);
@@ -43,13 +73,26 @@ export default function ShopPage() {
     const sb = getBrowserSupabase();
     if (sb) {
       sb.auth.getSession().then(({ data }) => {
-        setIsLoggedIn(Boolean(data?.session?.user && !data.session.user.is_anonymous));
+        const u = data?.session?.user;
+        if (u && !u.is_anonymous) {
+          setIsLoggedIn(true);
+          setUserId(u.id || '');
+        }
       });
     }
 
     apiFetch('/api/settings/public')
       .then((res) => {
-        if (res) setAdsConfig({ rewardedAdsEnabled: Boolean(res.rewardedAdsEnabled), adSlotId: res.adSlotId || '' });
+        if (res) {
+          setAdsConfig({
+            rewardedAdsEnabled: Boolean(res.rewardedAdsEnabled),
+            adClientId: res.adClientId || '',
+            adSlotId: res.adSlotId || '',
+            rewardCoins: res.rewardCoins || 20,
+            dailyLimit: res.dailyLimit ?? 5,
+            cooldownSec: res.cooldownSec ?? 60
+          });
+        }
       })
       .catch(() => {});
 
@@ -58,222 +101,387 @@ export default function ShopPage() {
 
   const today = getIstDateString();
   const coins = eco?.coins ?? 100;
-  const canClaimDaily = eco ? eco.lastDailyClaimIst !== today || (isLoggedIn && !eco.welcomeBonusClaimed) : false;
+  const canUpgradeDaily = eco && isLoggedIn && eco.lastDailyClaimIst === today && (eco.lastDailyClaimAmount || 50) < 100;
+  const canWelcome = eco && isLoggedIn && (userId ? eco.welcomeBonusClaimedFor !== userId : !eco.welcomeBonusClaimed);
+  const canClaimDaily = eco ? eco.lastDailyClaimIst !== today || canUpgradeDaily || canWelcome : false;
+
+  function handleEnterDoor() {
+    if (doorOpening) return;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    try {
+      window.sessionStorage.setItem(ENTERED_KEY, '1');
+    } catch {
+      // ignore
+    }
+    if (reduced) {
+      setEntered(true);
+      shelfRef.current?.scrollIntoView({ behavior: 'auto' });
+      return;
+    }
+    setDoorOpening(true);
+    setTimeout(() => {
+      setDoorOpening(false);
+      setEntered(true);
+      shelfRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, 580);
+  }
 
   function handleDailyClaim() {
-    const res = claimDailyCoins(isLoggedIn);
+    const res = claimDailyCoins(isLoggedIn, userId);
     if (!res.claimed) {
-      setNotice('Today’s IST daily coins already claimed! Come back after 12:00 AM IST.');
+      showToast('Today’s IST daily coins already claimed!', 'err');
       return;
     }
     const parts = [];
     if (res.added > 0) parts.push(`+${res.added} Daily Coins`);
-    if (res.welcomeAdded > 0) parts.push(`+${res.welcomeAdded} Google Welcome Bonus`);
-    setNotice(`Claimed ${parts.join(' & ')}!`);
+    if (res.welcomeAdded > 0) parts.push(`+${res.welcomeAdded} Welcome Bonus`);
+    showToast(`Claimed ${parts.join(' & ')}!`);
   }
 
-  function handleItemAction(itemId) {
-    const res = buyOrEquipShopItem(itemId);
+  function executeBuyOrEquip(item) {
+    const res = buyOrEquipShopItem(item.id);
     if (!res.ok) {
-      setNotice(res.error);
+      showToast(res.error, 'err');
       return;
     }
-    setSparkleId(itemId);
-    setTimeout(() => setSparkleId(null), 900);
-    setNotice(res.action === 'bought_hint' ? 'Hint token added!' : 'Item equipped!');
+    setConfirmItem(null);
+    showToast(res.action === 'bought_hint' ? `${item.name} added!` : `${item.name} equipped!`);
   }
 
-  function handleRewardedAd(type) {
-    grantRewardedAdBonus(type);
-    setNotice(type === 'hint' ? '+1 Free Hint token awarded!' : '+100 Free Coins awarded!');
+  function handleItemClick(item, owned) {
+    if (!owned && item.category !== 'hint' && coins < item.price) {
+      setAdMsg('');
+      setGetCoinsModal({ needed: item.price - coins });
+      return;
+    }
+    if (item.category === 'hint' && coins < item.price) {
+      setAdMsg('');
+      setGetCoinsModal({ needed: item.price - coins });
+      return;
+    }
+    if (!owned && item.price >= 250) {
+      setConfirmItem(item);
+      return;
+    }
+    executeBuyOrEquip(item);
   }
 
-  const visibleItems = SHOP_ITEMS.filter((i) => i.category === activeTab);
+  async function handleWatchAd() {
+    if (adBusy) return;
+    const adSt = getAdStatus(adsConfig.dailyLimit, adsConfig.cooldownSec);
+    if (adSt.limitReached) {
+      setAdMsg('Daily ad limit reached, come back tomorrow.');
+      return;
+    }
+    if (adSt.cooldownLeft > 0) {
+      setAdMsg(`Next ad in ${adSt.cooldownLeft} s`);
+      return;
+    }
+
+    setAdBusy(true);
+    setAdMsg('Loading ad…');
+    const res = await requestRewardedAd(adsConfig);
+    setAdBusy(false);
+
+    if (res.status === 'viewed') {
+      const rec = recordRewardedAdCoin(adsConfig.rewardCoins);
+      setAdMsg('');
+      setGetCoinsModal(null);
+      showToast(`+${rec.added} Coins awarded!`);
+    } else if (res.status === 'dismissed') {
+      setAdMsg('Ad closed early — watch the full ad to earn coins.');
+    } else {
+      setAdMsg('No ads found. Please try again later.');
+    }
+  }
+
+  const visibleItems =
+    activeTab === 'recommended'
+      ? SHOP_ITEMS.filter((i) => i.featured || i.category === 'hint')
+      : SHOP_ITEMS.filter((i) => i.category === activeTab);
+
+  const adStatus = eco ? getAdStatus(adsConfig.dailyLimit, adsConfig.cooldownSec) : { limitReached: false, cooldownLeft: 0 };
 
   return (
-    <section className="section">
+    <section className="section" style={{ paddingTop: 12 }}>
       <div className="container">
-        {/* 6A. NEON ARCADE STOREFRONT HERO SCENE */}
-        <div className="tp-store-hero">
-          {!heroImgFailed && (
-            <img
-              src="/artwork/shop/shop-hero.jpg"
-              alt="TRENDPLAY Shop storefront"
-              width="1280"
-              height="360"
-              className="tp-store-hero-img"
-              onError={() => setHeroImgFailed(true)}
-            />
-          )}
+        {toast && (
+          <div className={`tp-shop-toast ${toast.type === 'err' ? 'is-err' : 'is-ok'}`} role="status">
+            {toast.msg}
+          </div>
+        )}
 
-          {heroImgFailed && (
-            <div className="tp-store-scene" aria-hidden="true">
-              {/* Striped Awning SVG */}
-              <svg className="tp-store-awning" viewBox="0 0 1200 68" preserveAspectRatio="none">
-                {Array.from({ length: 24 }).map((_, i) => (
-                  <path
-                    key={i}
-                    d={`M${i * 50},0 H${(i + 1) * 50} V48 Q${i * 50 + 25},68 ${i * 50},48 Z`}
-                    fill={i % 2 === 0 ? '#FF2EA6' : '#00E5FF'}
-                    fillOpacity="0.88"
-                  />
-                ))}
-              </svg>
+        {/* 3.1 STOREFRONT HERO ENTRANCE */}
+        {!entered && (
+          <div className={`tp-store-entrance${doorOpening ? ' is-opening' : ''}`}>
+            {!heroImgFailed ? (
+              <picture>
+                <source media="(max-width: 699px)" srcSet="/artwork/shop/shop-hero-mobile.jpg" />
+                <img
+                  src="/artwork/shop/shop-hero.jpg"
+                  alt="TRENDPLAY Shop storefront"
+                  width="1536"
+                  height="1024"
+                  className="tp-store-entrance-img"
+                  onError={() => setHeroImgFailed(true)}
+                />
+              </picture>
+            ) : (
+              <div className="tp-store-scene" aria-hidden="true" />
+            )}
+            <div className="tp-store-entrance-scrim" aria-hidden="true" />
 
-              {/* Hanging Lanterns */}
-              <div className="tp-lantern is-left"><span /></div>
-              <div className="tp-lantern is-right"><span /></div>
-
-              {/* Side Signboards (hidden on mobile) */}
-              <div className="tp-side-sign is-left" style={{ padding: '10px 16px', fontSize: '0.88rem' }}>🎁 Daily Deals</div>
-              <div className="tp-side-sign is-right" style={{ padding: '10px 16px', fontSize: '0.88rem' }}>🪙 Play-money only</div>
-
-              {/* Counter Display Cards ("Item of the day" + "New") */}
-              <div style={{ position: 'absolute', left: 24, right: 24, bottom: 20, display: 'flex', justifyContent: 'space-between', gap: 12, pointerEvents: 'none' }}>
-                <div style={{ background: 'rgba(13,10,24,0.85)', border: '1px solid rgba(255,46,166,0.45)', borderRadius: 12, padding: '8px 14px', backdropFilter: 'blur(8px)' }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#FF2EA6', letterSpacing: '0.06em' }}>ITEM OF THE DAY</div>
-                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#FFF' }}>🟡 Royal Gold · 150 🪙</div>
-                </div>
-                <div style={{ background: 'rgba(13,10,24,0.85)', border: '1px solid rgba(0,229,255,0.45)', borderRadius: 12, padding: '8px 14px', backdropFilter: 'blur(8px)' }}>
-                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#00E5FF', letterSpacing: '0.06em' }}>NEW ARRIVAL</div>
-                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#FFF' }}>⚡ Cyber Neon Board · 200 🪙</div>
-                </div>
-              </div>
-
-              {/* Wooden Counter */}
-              <div className="tp-store-counter" />
+            <div className="tp-store-side-labels" aria-hidden="true">
+              <span className="tp-sign-pill">Daily Deals</span>
+              <span className="tp-sign-pill">Marbles</span>
+              <span className="tp-sign-pill">Hints</span>
             </div>
-          )}
 
-          <div className="tp-store-hero-scrim" aria-hidden="true" />
-
-          {/* Top-right Pinned Coin Chip */}
-          <div className="tp-store-coin-chip">
-            <div>
-              <div className="muted" style={{ fontSize: '0.68rem', letterSpacing: '0.08em' }}>BALANCE</div>
-              <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.35rem', fontWeight: 800, color: '#FDE047' }}>
-                🪙 {coins}
+            <div className="tp-store-door-overlay">
+              <button
+                type="button"
+                className="tp-door-btn"
+                onClick={handleEnterDoor}
+                aria-label="Tap the door to enter TRENDPLAY Shop"
+              >
+                <span aria-hidden="true">👆</span>
+                <span>Tap the door to enter</span>
+              </button>
+              <div className="tp-store-strip">
+                <span>Free daily coins</span>
+                <span>·</span>
+                <span>Daily rewards</span>
+                <span>·</span>
+                <span>Play-money only</span>
+                <span>·</span>
+                <span>Instant unlock</span>
               </div>
             </div>
-            <button type="button" className="btn btn-primary btn-sm" onClick={handleDailyClaim} disabled={!canClaimDaily}>
-              {canClaimDaily ? (isLoggedIn ? 'Claim +100' : 'Claim +50') : 'Claimed ✓'}
-            </button>
+          </div>
+        )}
+
+        {/* 3.2 SHOP TOP BAR + LAYOUT */}
+        <div ref={shelfRef} className="tp-shop-topbar">
+          <div>
+            <h1 style={{ margin: 0, fontSize: 'clamp(1.35rem, 2.8vw, 1.9rem)' }}>TRENDPLAY Shop</h1>
+            <p className="muted" style={{ margin: '2px 0 0', fontSize: '0.82rem' }}>
+              Coins are play-money for fun and cannot be cashed out.
+            </p>
           </div>
 
-          <div className="tp-store-neon-wrap">
-            <h1 className="tp-store-neon-sign">TRENDPLAY SHOP</h1>
+          <div className="tp-shop-coinbar">
+            <span className="coin-pill" style={{ fontSize: '0.96rem', minHeight: 40, padding: '0 14px' }}>
+              <span aria-hidden="true">🪙</span>
+              <span>{eco ? coins : '—'}</span>
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ minWidth: 44, minHeight: 40 }}
+              aria-label="Get coins"
+              onClick={() => { setAdMsg(''); setGetCoinsModal({ needed: 0 }); }}
+            >
+              + Get Coins
+            </button>
           </div>
         </div>
 
-        <p className="muted" style={{ margin: '10px 0 18px', fontSize: '0.84rem', textAlign: 'center' }}>
-          Coins are for fun and can&apos;t be cashed out. Win games (+25 🪙) or claim daily check-ins to unlock gear!
-        </p>
-
         {!isLoggedIn && (
-          <div className="panel" style={{ marginBottom: 18, borderColor: 'rgba(0, 229, 255, 0.35)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div className="panel" style={{ marginBottom: 16, borderColor: 'rgba(0, 229, 255, 0.35)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
-              <strong style={{ color: 'var(--cyan)' }}>Get +500 Welcome Bonus &amp; 100 Daily Coins!</strong>
-              <div className="muted" style={{ fontSize: '0.84rem', marginTop: 2 }}>
-                Sign in with Google to upgrade from 50 to 100 daily coins and keep your unlocks synced.
-              </div>
+              <strong style={{ color: 'var(--cyan)' }}>Sign in with Google for a +500 welcome bonus and 100 daily coins.</strong>
             </div>
             <Link href="/profile" className="btn btn-secondary btn-sm">Continue with Google →</Link>
           </div>
         )}
 
-        {(envAdsEnabled && adsConfig.rewardedAdsEnabled) && (
-          <div className="panel" style={{ marginBottom: 18, borderColor: 'rgba(197, 243, 106, 0.4)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-            <div>
-              <strong style={{ color: 'var(--lime)' }}>Rewarded Ad Bonus</strong>
-              <div className="muted" style={{ fontSize: '0.84rem', marginTop: 2 }}>
-                Watch a short sponsored video to earn free coins or a hint token.
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => handleRewardedAd('coins')}>
-                Watch Ad = +100 Free Coins
+        <div className="tp-shop-layout">
+          {/* Category Rail */}
+          <aside className="tp-shop-rail" role="tablist" aria-label="Shop Categories">
+            {SHOP_TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                disabled={t.disabled}
+                aria-selected={activeTab === t.id}
+                className={`tp-shop-tab${activeTab === t.id ? ' active' : ''}`}
+                onClick={() => !t.disabled && setActiveTab(t.id)}
+              >
+                {t.label}
               </button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleRewardedAd('hint')}>
-                Watch Ad = 1 Free Hint
-              </button>
-            </div>
-          </div>
-        )}
+            ))}
+          </aside>
 
-        {notice && (
-          <p style={{ color: '#4ADE80', fontWeight: 700, marginBottom: 14, textAlign: 'center' }}>
-            {notice}
-          </p>
-        )}
+          {/* Main Shelf */}
+          <div className="tp-shop-main">
+            {activeTab === 'recommended' && (
+              <div className="tp-daily-offer-box">
+                <div className="tp-daily-offer-head">
+                  <strong style={{ fontSize: '1.02rem' }}>⚡ Daily Offer</strong>
+                  <span className="muted" style={{ fontSize: '0.8rem' }}>
+                    Resets in <strong style={{ color: 'var(--amber)' }}><DailyCountdown /></strong>
+                  </span>
+                </div>
 
-        {/* Hanging Shop Sign Category Tabs */}
-        <div className="tp-shop-signs-bar" role="tablist" aria-label="Shop Categories">
-          {SHOP_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              disabled={t.disabled}
-              aria-selected={activeTab === t.id}
-              className={`tp-shop-sign-tab${activeTab === t.id ? ' active' : ''}`}
-              onClick={() => !t.disabled && setActiveTab(t.id)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-
-        {/* 6B. WOODEN SHELF ITEM CARDS */}
-        <div className="tp-shop-shelf-wrap">
-          <div className="tp-shop-grid">
-            {visibleItems.map((item) => {
-              const isHint = activeTab === 'hint';
-              const unlocked = !isHint && (eco?.unlockedItems || []).includes(item.id);
-              const equipped = eco?.equippedBoard === item.id || eco?.equippedMarble === item.id;
-              const hintCount = isHint ? eco?.hints?.[item.slug] || 0 : 0;
-              const missingCoins = Math.max(0, item.price - coins);
-              const canAfford = missingCoins === 0;
-              const disabled = !unlocked && !canAfford;
-
-              return (
-                <div
-                  key={item.id}
-                  className={`tp-shop-card${equipped ? ' is-equipped' : ''}${sparkleId === item.id ? ' is-sparkle' : ''}`}
-                >
-                  {(equipped || unlocked || (isHint && hintCount > 0)) && (
-                    <span className={`tp-shop-ribbon${equipped ? ' is-eq' : ' is-own'}`}>
-                      {equipped ? 'Equipped ✓' : isHint ? `Owned: ${hintCount}` : '✓ Owned'}
-                    </span>
-                  )}
-
-                  <div className="tp-shop-pedestal">
-                    <ShopItemArt item={item} />
+                <div className="tp-shop-grid">
+                  {/* Daily Free Coins Tile */}
+                  <div className="tp-shop-tile is-daily-gold">
+                    <span className="tp-tile-badge is-gold">DAILY FREE</span>
+                    <div className="tp-tile-art">
+                      <img src="/artwork/shop/daily-coins.jpg" alt="Daily Free Coins" width="88" height="88" style={{ width: 88, height: 88, objectFit: 'cover', borderRadius: '20%' }} />
+                    </div>
+                    <div className="tp-tile-name">Daily Free Coins</div>
+                    <div className="muted tp-tile-desc">{isLoggedIn ? '+100 coins' : '+50 coins'} every IST day</div>
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${canClaimDaily ? 'btn-primary' : 'btn-secondary'}`}
+                      style={{ width: '100%', minHeight: 44 }}
+                      onClick={handleDailyClaim}
+                      disabled={!canClaimDaily}
+                    >
+                      {canClaimDaily ? 'GET' : 'Claimed ✓'}
+                    </button>
                   </div>
 
-                  <div className="tp-shop-item-name">{item.name}</div>
-                  <div className="tp-shop-price-pill">🪙 {item.price}</div>
-
-                  <button
-                    type="button"
-                    disabled={disabled || equipped}
-                    title={disabled ? `Need ${missingCoins} more coins` : undefined}
-                    className={`btn btn-sm tp-shop-buy-btn${equipped || unlocked ? ' btn-secondary' : ' btn-primary'}`}
-                    onClick={() => handleItemAction(item.id)}
-                  >
-                    {equipped
-                      ? 'Equipped'
-                      : unlocked
-                      ? 'Equip'
-                      : disabled
-                      ? `Need ${missingCoins} more`
-                      : 'Buy'}
-                  </button>
+                  {SHOP_ITEMS.filter((i) => i.featured).slice(0, 3).map((item) => {
+                    const unlocked = eco?.unlockedItems?.includes(item.id) || item.price === 0;
+                    const equipped = eco?.equippedMarble === item.id || eco?.equippedBoard === item.id;
+                    const needMore = !unlocked && coins < item.price;
+                    return (
+                      <div key={item.id} className="tp-shop-tile">
+                        {(equipped || item.badge) && (
+                          <span className={`tp-tile-badge ${equipped ? 'is-ok' : ''}`}>
+                            {equipped ? 'Equipped ✓' : item.badge}
+                          </span>
+                        )}
+                        <div className="tp-tile-art"><ShopItemArt item={item} size={88} /></div>
+                        <div className="tp-tile-name">{item.name}</div>
+                        <div className="muted tp-tile-desc">{item.desc}</div>
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${equipped ? 'btn-secondary' : 'btn-primary'}`}
+                          style={{ width: '100%', minHeight: 44 }}
+                          onClick={() => handleItemClick(item, unlocked)}
+                          disabled={equipped}
+                        >
+                          {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : `🪙 ${item.price}`}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              </div>
+            )}
+
+            {/* Category Grid */}
+            {!eco ? (
+              <div className="tp-shop-grid">
+                {[1, 2, 3, 4].map((k) => (
+                  <div key={k} className="tp-shop-tile" style={{ minHeight: 220, opacity: 0.4 }} />
+                ))}
+              </div>
+            ) : (
+              <div className="tp-shop-grid">
+                {visibleItems.map((item) => {
+                  const isHint = item.category === 'hint';
+                  const unlocked = !isHint && (eco.unlockedItems?.includes(item.id) || item.price === 0);
+                  const equipped = eco.equippedMarble === item.id || eco.equippedBoard === item.id;
+                  const needMore = (isHint || !unlocked) && coins < item.price;
+                  const hintCount = isHint ? eco.hints?.[item.slug] || 0 : 0;
+
+                  return (
+                    <div key={item.id} className="tp-shop-tile">
+                      {(equipped || unlocked || item.badge) && (
+                        <span className={`tp-tile-badge ${equipped || unlocked ? 'is-ok' : ''}`}>
+                          {equipped ? 'Equipped ✓' : unlocked ? 'Owned' : item.badge}
+                        </span>
+                      )}
+                      <div className="tp-tile-art"><ShopItemArt item={item} size={88} /></div>
+                      <div className="tp-tile-name">{item.name}</div>
+                      <div className="muted tp-tile-desc">
+                        {isHint ? `Owned: ${hintCount}` : item.desc}
+                      </div>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${equipped ? 'btn-secondary' : 'btn-primary'}`}
+                        style={{ width: '100%', minHeight: 44 }}
+                        onClick={() => handleItemClick(item, unlocked)}
+                        disabled={equipped}
+                      >
+                        {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : `🪙 ${item.price}`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          <div className="tp-shop-shelf-plank" aria-hidden="true" />
         </div>
+
+        {/* High-value Purchase Confirm Sheet (>=250 coins) */}
+        {confirmItem && (
+          <div className="tp-modal-backdrop" onClick={() => setConfirmItem(null)}>
+            <div className="tp-modal-card" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ margin: '0 0 8px' }}>Confirm Unlock</h3>
+              <p className="muted" style={{ margin: '0 0 16px' }}>
+                Unlock <strong>{confirmItem.name}</strong> for <strong>🪙 {confirmItem.price}</strong>?
+              </p>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmItem(null)}>Cancel</button>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => executeBuyOrEquip(confirmItem)}>Buy &amp; Equip</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 4.2 GET COINS POPUP */}
+        {getCoinsModal && (
+          <div className="tp-modal-backdrop" onClick={() => setGetCoinsModal(null)}>
+            <div className="tp-modal-card" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
+              <h3 style={{ margin: '0 0 6px' }}>
+                {getCoinsModal.needed > 0 ? `You need ${getCoinsModal.needed} more coins.` : 'Get Play-Money Coins'}
+              </h3>
+              <p className="muted" style={{ margin: '0 0 14px', fontSize: '0.86rem' }}>
+                Win games (+25 🪙 up to 8 wins/day), claim daily check-ins, or watch a short ad when available.
+              </p>
+
+              <div style={{ display: 'grid', gap: 10 }}>
+                {canClaimDaily && (
+                  <button type="button" className="btn btn-primary" style={{ minHeight: 44 }} onClick={() => { handleDailyClaim(); setGetCoinsModal(null); }}>
+                    Claim Daily Coins
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: 44 }}
+                  disabled={adBusy || adStatus.limitReached || adStatus.cooldownLeft > 0}
+                  onClick={handleWatchAd}
+                >
+                  {adBusy
+                    ? 'Loading ad…'
+                    : adStatus.limitReached
+                      ? 'Daily ad limit reached, come back tomorrow'
+                      : adStatus.cooldownLeft > 0
+                        ? `Next ad in ${adStatus.cooldownLeft} s`
+                        : `Watch ad = +${adsConfig.rewardCoins} coins`}
+                </button>
+
+                {adMsg && (
+                  <div style={{ fontSize: '0.82rem', color: '#FDE047', textAlign: 'center', fontWeight: 700 }}>
+                    {adMsg}
+                  </div>
+                )}
+
+                <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 44 }} onClick={() => setGetCoinsModal(null)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

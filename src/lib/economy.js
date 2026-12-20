@@ -1,19 +1,21 @@
+/* NOTE: Coins and unlocks are client-side play-money in localStorage and can be edited by the user. */
 import { getIstDateString } from './games.js';
 
 const ECONOMY_KEY = 'trendplay_economy_v1';
+export const DAILY_WIN_COIN_CAP = 8;
 
 export const SHOP_ITEMS = [
   // Balls / Marbles
-  { id: 'marble-neon', category: 'marble', name: 'Neon Pulse', price: 0, preview: '🟣', desc: 'Default TRENDPLAY neon glow style.' },
-  { id: 'marble-gold', category: 'marble', name: 'Royal Gold', price: 150, preview: '🟡', desc: '24K metallic gold marble skin.' },
-  { id: 'marble-fire', category: 'marble', name: 'Blaze Fire', price: 250, preview: '🔥', desc: 'Sunset flame trail marble skin.' },
+  { id: 'marble-neon', category: 'marble', name: 'Neon Pulse', price: 0, preview: '🟣', desc: 'Default TRENDPLAY neon glow style.', featured: false },
+  { id: 'marble-gold', category: 'marble', name: 'Royal Gold', price: 150, preview: '🟡', desc: '24K metallic gold marble skin.', badge: 'Hot', featured: true },
+  { id: 'marble-fire', category: 'marble', name: 'Blaze Fire', price: 250, preview: '🔥', desc: 'Sunset flame trail marble skin.', badge: 'New', featured: true },
   { id: 'marble-emoji', category: 'marble', name: 'Arena Emoji', price: 300, preview: '😎', desc: 'Playful emoji-style tokens.' },
   // Board Themes
   { id: 'board-dark', category: 'board', name: 'Void Dark', price: 0, preview: '🌑', desc: 'Signature deep black arena surface.' },
-  { id: 'board-cyber', category: 'board', name: 'Cyber Neon', price: 200, preview: '⚡', desc: 'High-contrast cyan & magenta grid glow.' },
+  { id: 'board-cyber', category: 'board', name: 'Cyber Neon', price: 200, preview: '⚡', desc: 'High-contrast cyan & magenta grid glow.', badge: 'Hot', featured: true },
   { id: 'board-wood', category: 'board', name: 'Classic Wood', price: 250, preview: '🪵', desc: 'Warm tournament walnut accent.' },
   // Hint Tokens
-  { id: 'hint-shabd-guess', category: 'hint', slug: 'shabd-guess', name: 'Shabd Guess Hint', price: 40, preview: '🔤', desc: '+1 Hint token for Shabd Guess.' },
+  { id: 'hint-shabd-guess', category: 'hint', slug: 'shabd-guess', name: 'Shabd Guess Hint', price: 40, preview: '🔤', desc: '+1 Hint token for Shabd Guess.', badge: 'Popular' },
   { id: 'hint-lock-code', category: 'hint', slug: 'lock-code', name: 'Lock Code Hint', price: 40, preview: '🔢', desc: '+1 Hint token for Lock Code.' },
   { id: 'hint-emoji-film', category: 'hint', slug: 'emoji-film', name: 'Emoji Film Hint', price: 40, preview: '🎬', desc: '+1 Hint token for Emoji Film.' }
 ];
@@ -21,7 +23,9 @@ export const SHOP_ITEMS = [
 const DEFAULT_ECONOMY = {
   coins: 100,
   lastDailyClaimIst: '',
+  lastDailyClaimAmount: 0,
   welcomeBonusClaimed: false,
+  welcomeBonusClaimedFor: '',
   unlockedItems: ['marble-neon', 'board-dark'],
   equippedMarble: 'marble-neon',
   equippedBoard: 'board-dark',
@@ -29,6 +33,15 @@ const DEFAULT_ECONOMY = {
     'shabd-guess': 1,
     'lock-code': 1,
     'emoji-film': 1
+  },
+  dailyWins: {
+    dateIst: '',
+    count: 0
+  },
+  dailyAds: {
+    dateIst: '',
+    count: 0,
+    lastAt: 0
   },
   dailyTasks: {
     dateIst: '',
@@ -96,16 +109,26 @@ function saveEconomy(next) {
   return next;
 }
 
-export function claimDailyCoins(isLoggedIn = false) {
+export function claimDailyCoins(isLoggedIn = false, userId = '') {
   const today = getIstDateString();
   const cur = readEconomy();
   let added = 0;
   let welcomeAdded = 0;
+  let nextDailyAmt = cur.lastDailyClaimIst === today ? (cur.lastDailyClaimAmount || 0) : 0;
 
   if (cur.lastDailyClaimIst !== today) {
     added = isLoggedIn ? 100 : 50;
+    nextDailyAmt = added;
+  } else if (isLoggedIn && nextDailyAmt < 100) {
+    // Guest claimed +50 earlier today, then signed in -> grant +50 difference once
+    added = 100 - nextDailyAmt;
+    nextDailyAmt = 100;
   }
-  if (isLoggedIn && !cur.welcomeBonusClaimed) {
+
+  const alreadyWelcomed = userId
+    ? cur.welcomeBonusClaimedFor === userId
+    : cur.welcomeBonusClaimed;
+  if (isLoggedIn && !alreadyWelcomed) {
     welcomeAdded = 500;
   }
 
@@ -117,18 +140,63 @@ export function claimDailyCoins(isLoggedIn = false) {
     ...cur,
     coins: cur.coins + added + welcomeAdded,
     lastDailyClaimIst: today,
-    welcomeBonusClaimed: cur.welcomeBonusClaimed || isLoggedIn
+    lastDailyClaimAmount: nextDailyAmt,
+    welcomeBonusClaimed: cur.welcomeBonusClaimed || isLoggedIn,
+    welcomeBonusClaimedFor: userId || cur.welcomeBonusClaimedFor
   });
   return { claimed: true, added, welcomeAdded, economy: next };
 }
 
 export function awardWinCoins(amount = 25) {
+  const today = getIstDateString();
   const cur = readEconomy();
+  const dw = cur.dailyWins?.dateIst === today ? cur.dailyWins : { dateIst: today, count: 0 };
+  if (dw.count >= DAILY_WIN_COIN_CAP) {
+    return { capped: true, added: 0, economy: cur };
+  }
+  const add = Math.max(0, Math.round(amount));
   const next = saveEconomy({
     ...cur,
-    coins: cur.coins + Math.max(0, Math.round(amount))
+    coins: cur.coins + add,
+    dailyWins: { dateIst: today, count: dw.count + 1 }
   });
-  return next;
+  return { capped: false, added: add, economy: next };
+}
+
+export function consumeHint(slug) {
+  const cur = readEconomy();
+  const count = cur.hints?.[slug] || 0;
+  if (count <= 0) return { ok: false, remaining: 0, economy: cur };
+  const next = saveEconomy({
+    ...cur,
+    hints: { ...cur.hints, [slug]: count - 1 }
+  });
+  return { ok: true, remaining: count - 1, economy: next };
+}
+
+export function getAdStatus(dailyLimit = 5, cooldownSec = 60, nowMs = Date.now()) {
+  const today = getIstDateString();
+  const cur = readEconomy();
+  const da = cur.dailyAds?.dateIst === today ? cur.dailyAds : { dateIst: today, count: 0, lastAt: 0 };
+  if (da.count >= dailyLimit) {
+    return { limitReached: true, cooldownLeft: 0, count: da.count };
+  }
+  const elapsedSec = da.lastAt ? Math.floor((nowMs - da.lastAt) / 1000) : cooldownSec;
+  const cooldownLeft = Math.max(0, cooldownSec - elapsedSec);
+  return { limitReached: false, cooldownLeft, count: da.count };
+}
+
+export function recordRewardedAdCoin(amount = 20) {
+  const today = getIstDateString();
+  const cur = readEconomy();
+  const da = cur.dailyAds?.dateIst === today ? cur.dailyAds : { dateIst: today, count: 0, lastAt: 0 };
+  const add = Math.max(1, Math.min(100, Math.round(amount)));
+  const next = saveEconomy({
+    ...cur,
+    coins: cur.coins + add,
+    dailyAds: { dateIst: today, count: da.count + 1, lastAt: Date.now() }
+  });
+  return { ok: true, added: add, economy: next };
 }
 
 export function buyOrEquipShopItem(itemId) {
@@ -165,22 +233,6 @@ export function buyOrEquipShopItem(itemId) {
     equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard
   });
   return { ok: true, action: 'equipped', economy: next };
-}
-
-export function grantRewardedAdBonus(type = 'coins') {
-  const cur = readEconomy();
-  if (type === 'hint') {
-    const next = saveEconomy({
-      ...cur,
-      hints: {
-        ...cur.hints,
-        'shabd-guess': (cur.hints['shabd-guess'] || 0) + 1
-      }
-    });
-    return { ok: true, economy: next };
-  }
-  const next = saveEconomy({ ...cur, coins: cur.coins + 100 });
-  return { ok: true, economy: next };
 }
 
 function normalizeDailyTasks(cur) {

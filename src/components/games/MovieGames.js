@@ -5,6 +5,7 @@ import { recordLocalGameResult } from '@/lib/storage';
 import { apiFetch } from '@/lib/api';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
+import HintTokenButton from './HintTokenButton';
 
 const MAX_MOVIE_TRIES = 3;
 
@@ -177,6 +178,11 @@ export function EmojiFilmGame() {
         </div>
       </div>
       <div style={{ fontSize: '3.2rem', letterSpacing: '0.18em', padding: '18px 0' }}>{emojis}</div>
+      <HintTokenButton
+        slug="emoji-film"
+        disabled={Boolean(finished)}
+        getClue={() => (!isLive ? `${localItem.year} · ${localItem.industry} · ${hint}` : hint) || 'Think of a famous blockbuster!'}
+      />
       {tries >= 1 && (
         <p className="muted" style={{ marginBottom: 8, fontSize: '0.88rem' }}>
           Hint: {!isLive ? `${localItem.year} · ${localItem.industry} · ${hint}` : hint}
