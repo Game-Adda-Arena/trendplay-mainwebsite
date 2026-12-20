@@ -153,46 +153,77 @@ export function TicTacToeGame() {
 
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
-          gap: size === 5 ? 6 : 10,
+          position: 'relative',
           maxWidth: size === 5 ? 360 : 300,
           margin: '0 auto 18px'
         }}
       >
-        {board.map((val, idx) => {
-          const isWinCell = result?.line?.includes(idx);
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+            gap: size === 5 ? 6 : 10
+          }}
+        >
+          {board.map((val, idx) => {
+            const isWinCell = result?.line?.includes(idx);
+            return (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleCellClick(idx)}
+                aria-label={`Cell ${idx + 1}`}
+                style={{
+                  aspectRatio: '1 / 1',
+                  borderRadius: 12,
+                  border: isWinCell ? '2px solid rgba(0,229,255,0.65)' : '1px solid rgba(168,85,247,0.45)',
+                  background: isWinCell ? 'rgba(0,229,255,0.1)' : '#0E0B1A',
+                  boxShadow: 'inset 0 0 12px rgba(168,85,247,0.16)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: val || result ? 'default' : 'pointer'
+                }}
+              >
+                {val === 'X' && (
+                  <svg width="58%" height="58%" viewBox="0 0 32 32" fill="none" stroke="#FF2EA6" strokeWidth="4.4" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px rgba(255,46,166,0.75))' }}>
+                    <line x1="6" y1="6" x2="26" y2="26" />
+                    <line x1="26" y1="6" x2="6" y2="26" />
+                  </svg>
+                )}
+                {val === 'O' && (
+                  <svg width="58%" height="58%" viewBox="0 0 32 32" fill="none" stroke="#00E5FF" strokeWidth="4.4" style={{ filter: 'drop-shadow(0 0 6px rgba(0,229,255,0.75))' }}>
+                    <circle cx="16" cy="16" r="10" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {result?.line && result.line.length >= 2 && (() => {
+          const first = result.line[0];
+          const last = result.line[result.line.length - 1];
+          const x1 = ((first % size) + 0.5) * (100 / size);
+          const y1 = (Math.floor(first / size) + 0.5) * (100 / size);
+          const x2 = ((last % size) + 0.5) * (100 / size);
+          const y2 = (Math.floor(last / size) + 0.5) * (100 / size);
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const len = Math.hypot(dx, dy) || 1;
+          const ext = 6;
+          const sx1 = x1 - (dx / len) * ext;
+          const sy1 = y1 - (dy / len) * ext;
+          const sx2 = x2 + (dx / len) * ext;
+          const sy2 = y2 + (dy / len) * ext;
           return (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => handleCellClick(idx)}
-              aria-label={`Cell ${idx + 1}`}
-              style={{
-                aspectRatio: '1 / 1',
-                borderRadius: 12,
-                border: isWinCell ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
-                background: isWinCell ? 'rgba(197,243,106,0.12)' : 'var(--bg)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: val || result ? 'default' : 'pointer'
-              }}
-            >
-              {val === 'X' && (
-                <svg width="56%" height="56%" viewBox="0 0 32 32" fill="none" stroke="#FF2EA6" strokeWidth="4" strokeLinecap="round">
-                  <line x1="6" y1="6" x2="26" y2="26" />
-                  <line x1="26" y1="6" x2="6" y2="26" />
-                </svg>
-              )}
-              {val === 'O' && (
-                <svg width="56%" height="56%" viewBox="0 0 32 32" fill="none" stroke="#00E5FF" strokeWidth="4">
-                  <circle cx="16" cy="16" r="10" />
-                </svg>
-              )}
-            </button>
+            <svg viewBox="0 0 100 100" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} aria-hidden="true">
+              <line x1={sx1} y1={sy1} x2={sx2} y2={sy2} stroke="#00E5FF" strokeWidth="5.2" strokeLinecap="round" opacity="0.42" />
+              <line x1={sx1} y1={sy1} x2={sx2} y2={sy2} stroke="#00E5FF" strokeWidth="2.8" strokeLinecap="round" />
+              <line x1={sx1} y1={sy1} x2={sx2} y2={sy2} stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
           );
-        })}
+        })()}
       </div>
 
       {result && (

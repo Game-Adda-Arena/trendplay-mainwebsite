@@ -18,65 +18,95 @@ const OUTER_PATH = [
 
 const HOME_STRETCH = {
   red: [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
-  cyan: [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]]
+  blue: [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  yellow: [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  green: [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
 };
 
-const START_OFFSET = { red: 0, cyan: 26 };
+const START_OFFSET = { red: 0, blue: 13, yellow: 26, green: 39 };
 const SAFE_GLOBAL = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 const FAST_MODE_SECS = 300;
 
-function getTokenCoord(player, progress, idx) {
-  if (progress < 0) {
-    const base = player === 'red' ? [[2,2],[2,3],[3,2],[3,3]] : [[11,11],[11,12],[12,11],[12,12]];
-    return base[idx];
+const LUDO_PLAYERS = {
+  red: { name: 'Red', hex: '#EF233C', hi: '#FCA5A5', dark: '#991B1B', basePx: [[44,44],[76,44],[44,76],[76,76]] },
+  blue: { name: 'Blue', hex: '#0095FF', hi: '#93C5FD', dark: '#075985', basePx: [[224,44],[256,44],[224,76],[256,76]] },
+  yellow: { name: 'Yellow', hex: '#FFB800', hi: '#FEF08A', dark: '#92400E', basePx: [[224,224],[256,224],[224,256],[256,256]] },
+  green: { name: 'Green', hex: '#18C918', hi: '#86EFAC', dark: '#14532D', basePx: [[44,224],[76,224],[44,256],[76,256]] }
+};
+
+function getTokenPixel(player, progress, idx) {
+  if (progress < 0) return LUDO_PLAYERS[player].basePx[idx];
+  if (progress >= 57) return [150, 150];
+  if (progress >= 51) {
+    const [r, c] = HOME_STRETCH[player][progress - 51];
+    return [c * 20 + 10, r * 20 + 10];
   }
-  if (progress >= 57) return [7, 7];
-  if (progress >= 51) return HOME_STRETCH[player][progress - 51];
   const gIdx = (START_OFFSET[player] + progress) % 52;
-  return OUTER_PATH[gIdx];
+  const [r, c] = OUTER_PATH[gIdx];
+  return [c * 20 + 10, r * 20 + 10];
 }
 
-function DiceFaceSvg({ value }) {
+function Dice3DSvg({ value, rolling }) {
   const pipMap = {
-    1: [[24, 24]],
-    2: [[14, 14], [34, 34]],
-    3: [[14, 14], [24, 24], [34, 34]],
-    4: [[14, 14], [34, 14], [14, 34], [34, 34]],
-    5: [[14, 14], [34, 14], [24, 24], [14, 34], [34, 34]],
-    6: [[14, 12], [34, 12], [14, 24], [34, 24], [14, 36], [34, 36]]
+    1: [[24, 15]],
+    2: [[17, 11], [31, 19]],
+    3: [[17, 11], [24, 15], [31, 19]],
+    4: [[17, 11], [31, 11], [17, 19], [31, 19]],
+    5: [[17, 11], [31, 11], [24, 15], [17, 19], [31, 19]],
+    6: [[17, 10], [31, 10], [17, 15], [31, 15], [17, 20], [31, 20]]
   };
-  const pips = pipMap[value] || [[24, 24]];
+  const pips = pipMap[value] || [[24, 15]];
   return (
-    <svg width="32" height="32" viewBox="0 0 48 48" aria-hidden="true">
-      <rect x="2" y="2" width="44" height="44" rx="10" fill="#F2F0E9" stroke="#C5F36A" strokeWidth="2.5" />
+    <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true" style={{ transform: rolling ? 'rotate(18deg) scale(1.06)' : 'none', transition: 'transform 0.15s ease' }}>
+      <polygon points="24,4 44,14 24,24 4,14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
+      <polygon points="4,14 24,24 24,44 4,34" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1" />
+      <polygon points="44,14 24,24 24,44 44,34" fill="#CBD5E1" stroke="#94A3B8" strokeWidth="1" />
       {pips.map(([cx, cy], i) => (
-        <circle key={i} cx={cx} cy={cy} r="4.2" fill="#07060B" />
+        <ellipse key={i} cx={cx} cy={cy} rx="2.6" ry="1.8" fill="#1E293B" />
       ))}
+      <circle cx="10" cy="27" r="1.8" fill="#475569" />
+      <circle cx="18" cy="33" r="1.8" fill="#475569" />
+      <circle cx="30" cy="33" r="1.8" fill="#475569" />
+      <circle cx="38" cy="27" r="1.8" fill="#475569" />
+      <circle cx="34" cy="30" r="1.8" fill="#475569" />
     </svg>
   );
 }
 
 export function LudoGame() {
+  const [playerCount, setPlayerCount] = useState(2);
   const [vsBot, setVsBot] = useState(true);
-  const [tokens, setTokens] = useState({ red: [-1, -1, -1, -1], cyan: [-1, -1, -1, -1] });
+  const [tokens, setTokens] = useState({
+    red: [-1, -1, -1, -1],
+    blue: [-1, -1, -1, -1],
+    yellow: [-1, -1, -1, -1],
+    green: [-1, -1, -1, -1]
+  });
   const [turn, setTurn] = useState('red');
   const [dice, setDice] = useState(null);
   const [timeLeft, setTimeLeft] = useState(FAST_MODE_SECS);
   const [status, setStatus] = useState('Roll the dice to begin!');
   const [finished, setFinished] = useState(null);
 
+  const activePlayers = playerCount === 4 ? ['red', 'blue', 'yellow', 'green'] : ['red', 'yellow'];
   const redHome = tokens.red.filter((p) => p >= 57).length;
-  const cyanHome = tokens.cyan.filter((p) => p >= 57).length;
+  const yellowHome = tokens.yellow.filter((p) => p >= 57).length;
 
-  const reset = useCallback((bot = vsBot) => {
+  const reset = useCallback((bot = vsBot, count = playerCount) => {
     setVsBot(bot);
-    setTokens({ red: [-1, -1, -1, -1], cyan: [-1, -1, -1, -1] });
+    setPlayerCount(count);
+    setTokens({
+      red: [-1, -1, -1, -1],
+      blue: [-1, -1, -1, -1],
+      yellow: [-1, -1, -1, -1],
+      green: [-1, -1, -1, -1]
+    });
     setTurn('red');
     setDice(null);
     setTimeLeft(FAST_MODE_SECS);
     setStatus('Roll the dice to begin!');
     setFinished(null);
-  }, [vsBot]);
+  }, [vsBot, playerCount]);
 
   useEffect(() => {
     if (finished) return undefined;
@@ -84,18 +114,20 @@ export function LudoGame() {
       setTimeLeft((t) => {
         if (t <= 1) {
           const rScore = tokens.red.reduce((s, p) => s + Math.max(0, p), 0);
-          const cScore = tokens.cyan.reduce((s, p) => s + Math.max(0, p), 0);
-          const won = rScore >= cScore;
+          const bestOpp = activePlayers
+            .filter((pl) => pl !== 'red')
+            .reduce((mx, pl) => Math.max(mx, tokens[pl].reduce((s, p) => s + Math.max(0, p), 0)), 0);
+          const won = rScore >= bestOpp;
           const pts = won ? 750 : 200;
           recordLocalGameResult({ slug: 'ludo', won, score: pts });
-          setFinished({ won, score: pts, answer: `5-Min Time Up! Red ${redHome}/4 · Cyan ${cyanHome}/4` });
+          setFinished({ won, score: pts, answer: `5-Min Time Up! Red ${redHome}/4 · Yellow ${yellowHome}/4` });
           return 0;
         }
         return t - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [finished, tokens, redHome, cyanHome]);
+  }, [finished, tokens, activePlayers, redHome, yellowHome]);
 
   const canMoveToken = useCallback((player, tIdx, roll) => {
     const p = tokens[player][tIdx];
@@ -106,8 +138,12 @@ export function LudoGame() {
 
   const moveToken = useCallback((player, tIdx, roll) => {
     if (!canMoveToken(player, tIdx, roll)) return;
-    const opp = player === 'red' ? 'cyan' : 'red';
-    const nextTokens = { red: [...tokens.red], cyan: [...tokens.cyan] };
+    const nextTokens = {
+      red: [...tokens.red],
+      blue: [...tokens.blue],
+      yellow: [...tokens.yellow],
+      green: [...tokens.green]
+    };
     const cur = nextTokens[player][tIdx];
     const nextPos = cur < 0 ? 0 : cur + roll;
     nextTokens[player][tIdx] = nextPos;
@@ -116,13 +152,16 @@ export function LudoGame() {
     if (nextPos >= 0 && nextPos < 51) {
       const gIdx = (START_OFFSET[player] + nextPos) % 52;
       if (!SAFE_GLOBAL.has(gIdx)) {
-        nextTokens[opp] = nextTokens[opp].map((op) => {
-          if (op >= 0 && op < 51 && (START_OFFSET[opp] + op) % 52 === gIdx) {
-            captured = true;
-            return -1;
-          }
-          return op;
-        });
+        for (const opp of activePlayers) {
+          if (opp === player) continue;
+          nextTokens[opp] = nextTokens[opp].map((op) => {
+            if (op >= 0 && op < 51 && (START_OFFSET[opp] + op) % 52 === gIdx) {
+              captured = true;
+              return -1;
+            }
+            return op;
+          });
+        }
       }
     }
 
@@ -134,18 +173,19 @@ export function LudoGame() {
       const won = !vsBot || player === 'red';
       const pts = won ? 900 : 0;
       recordLocalGameResult({ slug: 'ludo', won, score: pts });
-      setFinished({ won, score: pts, answer: `${player === 'red' ? 'Red' : 'Cyan'} brought all 4 tokens home!` });
+      setFinished({ won, score: pts, answer: `${LUDO_PLAYERS[player].name} brought all 4 tokens home!` });
       return;
     }
 
     if (roll === 6 || captured) {
-      setStatus(`${player === 'red' ? 'Red' : 'Cyan'} gets a bonus roll!`);
+      setStatus(`${LUDO_PLAYERS[player].name} gets a bonus roll!`);
     } else {
-      const nextTurn = opp;
+      const nextTurn = activePlayers[(activePlayers.indexOf(player) + 1) % activePlayers.length];
       setTurn(nextTurn);
-      setStatus(`${nextTurn === 'red' ? 'Red' : vsBot ? 'Bot (Cyan)' : 'Cyan'}'s turn — Roll Dice`);
+      const isBotNext = vsBot && nextTurn !== 'red';
+      setStatus(`${isBotNext ? `${LUDO_PLAYERS[nextTurn].name} Bot` : LUDO_PLAYERS[nextTurn].name}'s turn — Roll Dice`);
     }
-  }, [tokens, canMoveToken, vsBot]);
+  }, [tokens, canMoveToken, activePlayers, vsBot]);
 
   const rollDice = useCallback(() => {
     if (finished || dice !== null) return;
@@ -154,140 +194,149 @@ export function LudoGame() {
     playSound('tap');
     const movable = [0, 1, 2, 3].filter((i) => canMoveToken(turn, i, roll));
     if (movable.length === 0) {
-      setStatus(`${turn === 'red' ? 'Red' : 'Cyan'} rolled ${roll} — No valid moves.`);
+      setStatus(`${LUDO_PLAYERS[turn].name} rolled ${roll} — No valid moves.`);
       setTimeout(() => {
         setDice(null);
-        const opp = turn === 'red' ? 'cyan' : 'red';
-        setTurn(opp);
-        setStatus(`${opp === 'red' ? 'Red' : vsBot ? 'Bot (Cyan)' : 'Cyan'}'s turn`);
-      }, 650);
-    } else if (movable.length === 1 && !(vsBot && turn === 'cyan')) {
-      setTimeout(() => moveToken(turn, movable[0], roll), 300);
+        const nextTurn = activePlayers[(activePlayers.indexOf(turn) + 1) % activePlayers.length];
+        setTurn(nextTurn);
+        const isBotNext = vsBot && nextTurn !== 'red';
+        setStatus(`${isBotNext ? `${LUDO_PLAYERS[nextTurn].name} Bot` : LUDO_PLAYERS[nextTurn].name}'s turn`);
+      }, 600);
+    } else if (movable.length === 1 && !(vsBot && turn !== 'red')) {
+      setTimeout(() => moveToken(turn, movable[0], roll), 280);
     } else {
       setStatus(`Rolled ${roll}! Tap a glowing goti to move.`);
     }
-  }, [finished, dice, turn, canMoveToken, moveToken, vsBot]);
+  }, [finished, dice, turn, canMoveToken, moveToken, activePlayers, vsBot]);
 
   useEffect(() => {
-    if (!vsBot || turn !== 'cyan' || finished) return undefined;
+    if (!vsBot || turn === 'red' || finished) return undefined;
     if (dice === null) {
-      const id = setTimeout(rollDice, 450);
+      const id = setTimeout(rollDice, 420);
       return () => clearTimeout(id);
     }
-    const movable = [0, 1, 2, 3].filter((i) => canMoveToken('cyan', i, dice));
+    const movable = [0, 1, 2, 3].filter((i) => canMoveToken(turn, i, dice));
     if (movable.length > 0) {
       const id = setTimeout(() => {
-        const best = movable.sort((a, b) => tokens.cyan[b] - tokens.cyan[a])[0];
-        moveToken('cyan', best, dice);
-      }, 450);
+        const best = movable.sort((a, b) => tokens[turn][b] - tokens[turn][a])[0];
+        moveToken(turn, best, dice);
+      }, 420);
       return () => clearTimeout(id);
     }
     return undefined;
-  }, [vsBot, turn, finished, dice, rollDice, canMoveToken, moveToken, tokens.cyan]);
+  }, [vsBot, turn, finished, dice, rollDice, canMoveToken, moveToken, tokens]);
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: '0.84rem', fontWeight: 700 }}>
-          <span style={{ color: '#FF2EA6' }}>Red: {redHome}/4</span>
-          <span style={{ color: '#00E5FF' }}>Cyan: {cyanHome}/4</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '0.82rem', fontWeight: 700, flexWrap: 'wrap' }}>
+          {activePlayers.map((pl) => (
+            <span key={pl} style={{ color: LUDO_PLAYERS[pl].hex }}>
+              {LUDO_PLAYERS[pl].name}: {tokens[pl].filter((p) => p >= 57).length}/4
+            </span>
+          ))}
           <span style={{ color: 'var(--amber)' }}>⏱ {String(Math.floor(timeLeft / 60)).padStart(2, '0')}:{String(timeLeft % 60).padStart(2, '0')}</span>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className={`pill${vsBot ? ' active' : ''}`} style={{ minHeight: 34, padding: '0 10px', fontSize: '0.76rem' }} onClick={() => reset(true)}>vs Bot</button>
-          <button type="button" className={`pill${!vsBot ? ' active' : ''}`} style={{ minHeight: 34, padding: '0 10px', fontSize: '0.76rem' }} onClick={() => reset(false)}>2P Pass &amp; Play</button>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className={`pill${playerCount === 2 ? ' active' : ''}`} style={{ minHeight: 34, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => reset(vsBot, 2)}>2P</button>
+          <button type="button" className={`pill${playerCount === 4 ? ' active' : ''}`} style={{ minHeight: 34, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => reset(vsBot, 4)}>4P</button>
+          <button type="button" className={`pill${vsBot ? ' active' : ''}`} style={{ minHeight: 34, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => reset(true, playerCount)}>vs Bot</button>
+          <button type="button" className={`pill${!vsBot ? ' active' : ''}`} style={{ minHeight: 34, padding: '0 10px', fontSize: '0.75rem' }} onClick={() => reset(false, playerCount)}>Pass &amp; Play</button>
         </div>
       </div>
 
-      <svg viewBox="0 0 300 300" style={{ width: '100%', maxWidth: 360, margin: '0 auto 14px', display: 'block', borderRadius: 14, border: '2px solid var(--border-strong)', background: '#0e0c16', boxShadow: '0 14px 36px rgba(0,0,0,0.5)' }}>
+      {/* === CLASSIC PLAY-STORE LUDO BOARD === */}
+      <svg viewBox="0 0 300 300" style={{ width: '100%', maxWidth: 360, margin: '0 auto 14px', display: 'block', borderRadius: 16, border: '3px solid #1F2937', background: '#FFFFFF', boxShadow: '0 16px 40px rgba(0,0,0,0.55)' }}>
         <defs>
-          <radialGradient id="goti-red" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="#FF9AD5" />
-            <stop offset="55%" stopColor="#FF2EA6" />
-            <stop offset="100%" stopColor="#9D0B5E" />
-          </radialGradient>
-          <radialGradient id="goti-cyan" cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="#B8F6FF" />
-            <stop offset="55%" stopColor="#00E5FF" />
-            <stop offset="100%" stopColor="#007A8A" />
-          </radialGradient>
+          {Object.entries(LUDO_PLAYERS).map(([pl, cfg]) => (
+            <radialGradient key={pl} id={`goti-${pl}`} cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stopColor={cfg.hi} />
+              <stop offset="55%" stopColor={cfg.hex} />
+              <stop offset="100%" stopColor={cfg.dark} />
+            </radialGradient>
+          ))}
         </defs>
 
-        {/* 4 Corner Home Yards */}
-        <rect x="0" y="0" width="120" height="120" fill="#2A0F22" stroke="#FF2EA6" strokeWidth="1.5" />
-        <rect x="16" y="16" width="88" height="88" rx="14" fill="#120B14" stroke="rgba(255,46,166,0.4)" />
-        <rect x="180" y="0" width="120" height="120" fill="#1B2A12" stroke="#A3E635" strokeWidth="1.5" />
-        <rect x="196" y="16" width="88" height="88" rx="14" fill="#0F140C" stroke="rgba(163,230,53,0.35)" />
-        <rect x="0" y="180" width="120" height="120" fill="#2B1F0B" stroke="#F59E0B" strokeWidth="1.5" />
-        <rect x="16" y="196" width="88" height="88" rx="14" fill="#161108" stroke="rgba(245,158,11,0.35)" />
-        <rect x="180" y="180" width="120" height="120" fill="#0B2730" stroke="#00E5FF" strokeWidth="1.5" />
-        <rect x="196" y="196" width="88" height="88" rx="14" fill="#081318" stroke="rgba(0,229,255,0.4)" />
-
-        {/* Home Yard circular bases */}
-        {[[45,45],[75,45],[45,75],[75,75]].map(([cx,cy], i) => (
-          <circle key={`rb-${i}`} cx={cx} cy={cy} r="10" fill="rgba(255,46,166,0.2)" stroke="#FF2EA6" strokeWidth="1.2" />
-        ))}
-        {[[225,225],[255,225],[225,255],[255,255]].map(([cx,cy], i) => (
-          <circle key={`cb-${i}`} cx={cx} cy={cy} r="10" fill="rgba(0,229,255,0.2)" stroke="#00E5FF" strokeWidth="1.2" />
+        {/* 4 Classic Solid Quadrants with Rounded White Inner Boxes */}
+        <rect x="0" y="0" width="120" height="120" fill="#EF233C" stroke="#4B5563" strokeWidth="1" />
+        <rect x="18" y="18" width="84" height="84" rx="16" fill="#FFFFFF" />
+        {LUDO_PLAYERS.red.basePx.map(([cx, cy], i) => (
+          <circle key={`rb-${i}`} cx={cx} cy={cy} r="11" fill="#EF233C" />
         ))}
 
-        {/* 4-Color Center Home Triangles */}
-        <polygon points="120,120 150,150 120,180" fill="#FF2EA6" fillOpacity="0.82" stroke="#07060B" strokeWidth="1.2" />
-        <polygon points="120,120 180,120 150,150" fill="#A3E635" fillOpacity="0.72" stroke="#07060B" strokeWidth="1.2" />
-        <polygon points="180,120 180,180 150,150" fill="#00E5FF" fillOpacity="0.82" stroke="#07060B" strokeWidth="1.2" />
-        <polygon points="120,180 180,180 150,150" fill="#F59E0B" fillOpacity="0.72" stroke="#07060B" strokeWidth="1.2" />
-        <circle cx="150" cy="150" r="11" fill="#07060B" stroke="#F2F0E9" strokeWidth="1.2" />
-        <text x="150" y="154" textAnchor="middle" fill="#F59E0B" fontSize="11">👑</text>
+        <rect x="180" y="0" width="120" height="120" fill="#0095FF" stroke="#4B5563" strokeWidth="1" />
+        <rect x="198" y="18" width="84" height="84" rx="16" fill="#FFFFFF" />
+        {LUDO_PLAYERS.blue.basePx.map(([cx, cy], i) => (
+          <circle key={`bb-${i}`} cx={cx} cy={cy} r="11" fill="#0095FF" />
+        ))}
 
-        {/* Track cells + Safe Stars */}
+        <rect x="0" y="180" width="120" height="120" fill="#18C918" stroke="#4B5563" strokeWidth="1" />
+        <rect x="18" y="198" width="84" height="84" rx="16" fill="#FFFFFF" />
+        {LUDO_PLAYERS.green.basePx.map(([cx, cy], i) => (
+          <circle key={`gb-${i}`} cx={cx} cy={cy} r="11" fill="#18C918" />
+        ))}
+
+        <rect x="180" y="180" width="120" height="120" fill="#FFB800" stroke="#4B5563" strokeWidth="1" />
+        <rect x="198" y="198" width="84" height="84" rx="16" fill="#FFFFFF" />
+        {LUDO_PLAYERS.yellow.basePx.map(([cx, cy], i) => (
+          <circle key={`yb-${i}`} cx={cx} cy={cy} r="11" fill="#FFB800" />
+        ))}
+
+        {/* Crisp White Track Cells + Colored Start Cells + Safe Stars */}
         {OUTER_PATH.map(([r, c], gi) => {
-          const isStartRed = gi === 0;
-          const isStartCyan = gi === 26;
+          let fill = '#FFFFFF';
+          if (gi === 0) fill = '#EF233C';
+          else if (gi === 13) fill = '#0095FF';
+          else if (gi === 26) fill = '#FFB800';
+          else if (gi === 39) fill = '#18C918';
           const isSafe = SAFE_GLOBAL.has(gi);
           return (
             <g key={gi}>
-              <rect
-                x={c * 20}
-                y={r * 20}
-                width="20"
-                height="20"
-                fill={isStartRed ? 'rgba(255,46,166,0.4)' : isStartCyan ? 'rgba(0,229,255,0.4)' : isSafe ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.05)'}
-                stroke="rgba(255,255,255,0.14)"
-                strokeWidth="0.7"
-              />
+              <rect x={c * 20} y={r * 20} width="20" height="20" fill={fill} stroke="#6B7280" strokeWidth="0.7" />
               {isSafe && (
-                <text x={c * 20 + 10} y={r * 20 + 13.5} textAnchor="middle" fill="#F59E0B" fontSize="11" opacity="0.85">★</text>
+                <text x={c * 20 + 10} y={r * 20 + 14.5} textAnchor="middle" fill={fill === '#FFFFFF' ? '#6B7280' : '#FFFFFF'} fontSize="13" fontWeight="700">☆</text>
               )}
             </g>
           );
         })}
 
+        {/* Colored Home Stretches */}
         {HOME_STRETCH.red.slice(0, 5).map(([r, c], i) => (
-          <rect key={`rh-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="rgba(255,46,166,0.34)" stroke="rgba(255,46,166,0.65)" strokeWidth="0.7" />
+          <rect key={`rh-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="#EF233C" stroke="#4B5563" strokeWidth="0.7" />
         ))}
-        {HOME_STRETCH.cyan.slice(0, 5).map(([r, c], i) => (
-          <rect key={`ch-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="rgba(0,229,255,0.34)" stroke="rgba(0,229,255,0.65)" strokeWidth="0.7" />
+        {HOME_STRETCH.blue.slice(0, 5).map(([r, c], i) => (
+          <rect key={`bh-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="#0095FF" stroke="#4B5563" strokeWidth="0.7" />
+        ))}
+        {HOME_STRETCH.yellow.slice(0, 5).map(([r, c], i) => (
+          <rect key={`yh-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="#FFB800" stroke="#4B5563" strokeWidth="0.7" />
+        ))}
+        {HOME_STRETCH.green.slice(0, 5).map(([r, c], i) => (
+          <rect key={`gh-${i}`} x={c * 20} y={r * 20} width="20" height="20" fill="#18C918" stroke="#4B5563" strokeWidth="0.7" />
         ))}
 
+        {/* 4-Color Center Home Triangles */}
+        <polygon points="120,120 150,150 120,180" fill="#EF233C" stroke="#374151" strokeWidth="1" />
+        <polygon points="120,120 180,120 150,150" fill="#0095FF" stroke="#374151" strokeWidth="1" />
+        <polygon points="180,120 180,180 150,150" fill="#FFB800" stroke="#374151" strokeWidth="1" />
+        <polygon points="120,180 180,180 150,150" fill="#18C918" stroke="#374151" strokeWidth="1" />
+
         {/* 3D Glossy Pin-Style Gotis */}
-        {['red', 'cyan'].map((pl) =>
+        {activePlayers.map((pl) =>
           tokens[pl].map((prog, idx) => {
-            const [r, c] = getTokenCoord(pl, prog, idx);
-            const cx = c * 20 + 10;
-            const cy = r * 20 + 10;
-            const movable = dice !== null && turn === pl && !(vsBot && pl === 'cyan') && canMoveToken(pl, idx, dice);
+            const [cx, cy] = getTokenPixel(pl, prog, idx);
+            const movable = dice !== null && turn === pl && !(vsBot && pl !== 'red') && canMoveToken(pl, idx, dice);
             return (
               <g key={`${pl}-${idx}`} onClick={() => movable && moveToken(pl, idx, dice)} style={{ cursor: movable ? 'pointer' : 'default' }}>
-                <ellipse cx={cx} cy={cy + 6} rx="6" ry="2.6" fill="rgba(0,0,0,0.65)" />
+                <ellipse cx={cx} cy={cy + 6} rx="6" ry="2.6" fill="rgba(0,0,0,0.45)" />
                 <circle
                   cx={cx}
                   cy={cy}
-                  r={movable ? 8.8 : 7.4}
+                  r={movable ? 9 : 7.5}
                   fill={`url(#goti-${pl})`}
-                  stroke={movable ? '#C5F36A' : '#FFFFFF'}
-                  strokeWidth={movable ? 2.4 : 1}
+                  stroke={movable ? '#07060B' : '#FFFFFF'}
+                  strokeWidth={movable ? 2.4 : 1.5}
                 />
-                <circle cx={cx - 2.2} cy={cy - 2.2} r="2.1" fill="rgba(255,255,255,0.75)" />
+                <circle cx={cx - 2.2} cy={cy - 2.2} r="2.2" fill="rgba(255,255,255,0.8)" />
               </g>
             );
           })
@@ -300,11 +349,11 @@ export function LudoGame() {
             type="button"
             className="btn btn-primary"
             style={{ gap: 10 }}
-            disabled={dice !== null || (vsBot && turn === 'cyan')}
+            disabled={dice !== null || (vsBot && turn !== 'red')}
             onClick={rollDice}
           >
-            <DiceFaceSvg value={dice || 6} />
-            <span>{dice !== null ? `Rolled ${dice}` : vsBot && turn === 'cyan' ? 'Bot Rolling...' : 'Roll Dice'}</span>
+            <Dice3DSvg value={dice || 5} rolling={dice !== null} />
+            <span>{dice !== null ? `Rolled ${dice}` : vsBot && turn !== 'red' ? `${LUDO_PLAYERS[turn].name} Bot...` : 'Roll Dice'}</span>
           </button>
           <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>{status}</p>
         </div>
@@ -314,8 +363,8 @@ export function LudoGame() {
           score={finished.score}
           answer={finished.answer}
           gameTitle="LUDO"
-          shareText={`TRENDPLAY · Ludo (5-Min Fast)\n🎲 ${finished.answer} · Score: ${finished.score}`}
-          onRestart={() => reset(vsBot)}
+          shareText={`TRENDPLAY · Ludo (${playerCount}P Fast)\n🎲 ${finished.answer} · Score: ${finished.score}`}
+          onRestart={() => reset(vsBot, playerCount)}
         />
       )}
     </div>
