@@ -13,11 +13,13 @@ import {
 import { getIstDateString } from '@/lib/games';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
+import ShopItemArt from '@/components/ShopItemArt';
 
 const SHOP_TABS = [
-  { id: 'marble', label: 'Marbles' },
-  { id: 'board', label: 'Board Themes' },
-  { id: 'hint', label: 'Hints' }
+  { id: 'marble', label: 'Marbles', disabled: false },
+  { id: 'board', label: 'Board Themes', disabled: false },
+  { id: 'hint', label: 'Hints', disabled: false },
+  { id: 'avatars', label: 'Avatars (Coming soon)', disabled: true }
 ];
 
 export default function ShopPage() {
@@ -27,6 +29,7 @@ export default function ShopPage() {
   const [adsConfig, setAdsConfig] = useState({ rewardedAdsEnabled: false, adSlotId: '' });
   const [notice, setNotice] = useState('');
   const [sparkleId, setSparkleId] = useState(null);
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
   const envAdsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
 
   useEffect(() => {
@@ -90,33 +93,68 @@ export default function ShopPage() {
   return (
     <section className="section">
       <div className="container">
-        {/* Top Plaque Banner + Pinned Balance */}
-        <div className="tp-shop-banner">
-          <div className="tp-shop-plaque">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2L12 2z" fill="#FDE047" />
-            </svg>
-            <h1 className="tp-shop-title">SHOP</h1>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" fill="#FF9F1C" />
-            </svg>
-          </div>
+        {/* 6A. NEON ARCADE STOREFRONT HERO SCENE */}
+        <div className="tp-store-hero">
+          {!heroImgFailed && (
+            <img
+              src="/artwork/shop/shop-hero.webp"
+              alt="TRENDPLAY Shop storefront"
+              width="1280"
+              height="360"
+              className="tp-store-hero-img"
+              onError={() => setHeroImgFailed(true)}
+            />
+          )}
 
-          <div className="tp-shop-balance">
+          {heroImgFailed && (
+            <div className="tp-store-scene" aria-hidden="true">
+              {/* Striped Awning SVG */}
+              <svg className="tp-store-awning" viewBox="0 0 1200 68" preserveAspectRatio="none">
+                {Array.from({ length: 24 }).map((_, i) => (
+                  <path
+                    key={i}
+                    d={`M${i * 50},0 H${(i + 1) * 50} V48 Q${i * 50 + 25},68 ${i * 50},48 Z`}
+                    fill={i % 2 === 0 ? '#FF2EA6' : '#00E5FF'}
+                    fillOpacity="0.88"
+                  />
+                ))}
+              </svg>
+
+              {/* Hanging Lanterns */}
+              <div className="tp-lantern is-left"><span /></div>
+              <div className="tp-lantern is-right"><span /></div>
+
+              {/* Side Signboards (hidden on mobile) */}
+              <div className="tp-side-sign is-left">🎁 Daily Deals</div>
+              <div className="tp-side-sign is-right">🪙 Play-money only</div>
+
+              {/* Wooden Counter */}
+              <div className="tp-store-counter" />
+            </div>
+          )}
+
+          <div className="tp-store-hero-scrim" aria-hidden="true" />
+
+          {/* Top-right Pinned Coin Chip */}
+          <div className="tp-store-coin-chip">
             <div>
-              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.08em' }}>YOUR BALANCE</div>
-              <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.45rem', fontWeight: 800, color: '#FDE047' }}>
+              <div className="muted" style={{ fontSize: '0.68rem', letterSpacing: '0.08em' }}>BALANCE</div>
+              <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.35rem', fontWeight: 800, color: '#FDE047' }}>
                 🪙 {coins}
               </div>
             </div>
             <button type="button" className="btn btn-primary btn-sm" onClick={handleDailyClaim} disabled={!canClaimDaily}>
-              {canClaimDaily ? (isLoggedIn ? 'Claim +100 Daily' : 'Claim +50 Daily') : 'Claimed ✓'}
+              {canClaimDaily ? (isLoggedIn ? 'Claim +100' : 'Claim +50') : 'Claimed ✓'}
             </button>
+          </div>
+
+          <div className="tp-store-neon-wrap">
+            <h1 className="tp-store-neon-sign">TRENDPLAY SHOP</h1>
           </div>
         </div>
 
-        <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem', textAlign: 'center' }}>
-          Coins are for fun and can&apos;t be cashed out. Win games (+25 🪙) or claim daily bonuses to unlock items!
+        <p className="muted" style={{ margin: '10px 0 18px', fontSize: '0.84rem', textAlign: 'center' }}>
+          Coins are for fun and can&apos;t be cashed out. Win games (+25 🪙) or claim daily check-ins to unlock gear!
         </p>
 
         {!isLoggedIn && (
@@ -156,66 +194,73 @@ export default function ShopPage() {
           </p>
         )}
 
-        {/* Category Tabs */}
-        <div className="pills" style={{ justifyContent: 'center', marginBottom: 20 }} role="tablist">
+        {/* Hanging Shop Sign Category Tabs */}
+        <div className="tp-shop-signs-bar" role="tablist" aria-label="Shop Categories">
           {SHOP_TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               role="tab"
+              disabled={t.disabled}
               aria-selected={activeTab === t.id}
-              className={`pill${activeTab === t.id ? ' active' : ''}`}
-              onClick={() => setActiveTab(t.id)}
+              className={`tp-shop-sign-tab${activeTab === t.id ? ' active' : ''}`}
+              onClick={() => !t.disabled && setActiveTab(t.id)}
             >
               {t.label}
             </button>
           ))}
         </div>
 
-        {/* 4-Col Desktop / 2-Col Mobile Shelf Grid */}
-        <div className="tp-shop-grid">
-          {visibleItems.map((item) => {
-            const isHint = activeTab === 'hint';
-            const unlocked = !isHint && (eco?.unlockedItems || []).includes(item.id);
-            const equipped = eco?.equippedBoard === item.id || eco?.equippedMarble === item.id;
-            const hintCount = isHint ? eco?.hints?.[item.slug] || 0 : 0;
-            const missingCoins = Math.max(0, item.price - coins);
-            const canAfford = missingCoins === 0;
-            const disabled = !unlocked && !canAfford;
+        {/* 6B. WOODEN SHELF ITEM CARDS */}
+        <div className="tp-shop-shelf-wrap">
+          <div className="tp-shop-grid">
+            {visibleItems.map((item) => {
+              const isHint = activeTab === 'hint';
+              const unlocked = !isHint && (eco?.unlockedItems || []).includes(item.id);
+              const equipped = eco?.equippedBoard === item.id || eco?.equippedMarble === item.id;
+              const hintCount = isHint ? eco?.hints?.[item.slug] || 0 : 0;
+              const missingCoins = Math.max(0, item.price - coins);
+              const canAfford = missingCoins === 0;
+              const disabled = !unlocked && !canAfford;
 
-            return (
-              <div
-                key={item.id}
-                className={`tp-shop-card${equipped ? ' is-equipped' : ''}${sparkleId === item.id ? ' is-sparkle' : ''}`}
-              >
-                <div className="tp-shop-card-top">
-                  {equipped && <span className="tp-shop-badge is-eq">Equipped ✓</span>}
-                  {!equipped && unlocked && <span className="tp-shop-badge is-own">✓ Owned</span>}
-                  {isHint && hintCount > 0 && <span className="tp-shop-badge is-own">Owned: {hintCount}</span>}
-                </div>
-
-                <div className="tp-shop-preview" aria-hidden="true">{item.preview}</div>
-                <div className="tp-shop-item-name">{item.name}</div>
-                <div className="tp-shop-price">🪙 {item.price}</div>
-
-                <button
-                  type="button"
-                  disabled={disabled || equipped}
-                  title={disabled ? `Need ${missingCoins} more coins` : undefined}
-                  className={`btn btn-sm tp-shop-buy-btn${equipped ? ' btn-secondary' : unlocked ? ' btn-secondary' : ' btn-primary'}`}
-                  onClick={() => handleItemAction(item.id)}
+              return (
+                <div
+                  key={item.id}
+                  className={`tp-shop-card${equipped ? ' is-equipped' : ''}${sparkleId === item.id ? ' is-sparkle' : ''}`}
                 >
-                  {equipped
-                    ? 'Equipped'
-                    : unlocked
-                    ? 'Equip'
-                    : disabled
-                    ? `Need ${missingCoins} more`
-                    : 'Buy'}
-                </button>
-              </div>
-            );
-          })}
+                  {(equipped || unlocked || (isHint && hintCount > 0)) && (
+                    <span className={`tp-shop-ribbon${equipped ? ' is-eq' : ' is-own'}`}>
+                      {equipped ? 'Equipped ✓' : isHint ? `Owned: ${hintCount}` : '✓ Owned'}
+                    </span>
+                  )}
+
+                  <div className="tp-shop-pedestal">
+                    <ShopItemArt item={item} />
+                  </div>
+
+                  <div className="tp-shop-item-name">{item.name}</div>
+                  <div className="tp-shop-price-pill">🪙 {item.price}</div>
+
+                  <button
+                    type="button"
+                    disabled={disabled || equipped}
+                    title={disabled ? `Need ${missingCoins} more coins` : undefined}
+                    className={`btn btn-sm tp-shop-buy-btn${equipped || unlocked ? ' btn-secondary' : ' btn-primary'}`}
+                    onClick={() => handleItemAction(item.id)}
+                  >
+                    {equipped
+                      ? 'Equipped'
+                      : unlocked
+                      ? 'Equip'
+                      : disabled
+                      ? `Need ${missingCoins} more`
+                      : 'Buy'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="tp-shop-shelf-plank" aria-hidden="true" />
         </div>
       </div>
     </section>

@@ -3192,3 +3192,251 @@ button {
   height: 100%;
   object-fit: cover;
 }
+
+
+/* ============================================================================
+ * TASK 6 — NEON ARCADE STOREFRONT & WOODEN SHELF SHOP
+ * ========================================================================== */
+.tp-store-hero {
+  position: relative;
+  min-height: 220px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 36px, transparent 36px 72px),
+    linear-gradient(180deg, #1A102B 0%, #110A1C 65%, #2B170A 100%);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 1024px) {
+  .tp-store-hero {
+    min-height: 340px;
+  }
+}
+
+.tp-store-hero-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tp-store-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 6, 11, 0.15) 0%, rgba(7, 6, 11, 0.72) 100%);
+  pointer-events: none;
+}
+
+.tp-store-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tp-store-awning {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 44px;
+}
+
+@media (min-width: 1024px) {
+  .tp-store-awning {
+    height: 58px;
+  }
+}
+
+.tp-lantern {
+  position: absolute;
+  top: 42px;
+  width: 24px;
+  height: 32px;
+  border-radius: 10px;
+  background: radial-gradient(circle, #FEF08A 0%, #F59E0B 65%, #92400E 100%);
+  box-shadow: 0 0 26px rgba(245, 158, 11, 0.75);
+}
+
+.tp-lantern.is-left { left: 10%; }
+.tp-lantern.is-right { right: 10%; }
+
+.tp-side-sign {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .tp-side-sign {
+    position: absolute;
+    bottom: 54px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: rgba(25, 22, 38, 0.88);
+    border: 1.5px solid #F59E0B;
+    color: #FDE047;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tp-side-sign.is-left { left: 24px; transform: rotate(-3deg); }
+  .tp-side-sign.is-right { right: 24px; transform: rotate(3deg); }
+}
+
+.tp-store-counter {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 34px;
+  background: linear-gradient(180deg, #6B3D1E 0%, #3E210F 100%);
+  border-top: 2px solid #D97706;
+}
+
+.tp-store-coin-chip {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgba(14, 12, 22, 0.84);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+}
+
+.tp-store-neon-wrap {
+  position: relative;
+  z-index: 3;
+  text-align: center;
+  padding: 20px;
+}
+
+.tp-store-neon-sign {
+  margin: 0;
+  font-size: clamp(1.7rem, 4.5vw, 3.1rem);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: #FFFFFF;
+  text-shadow:
+    0 0 10px #FF2EA6,
+    0 0 24px #FF2EA6,
+    0 0 42px #00E5FF;
+  animation: tpNeonFlicker 6s infinite;
+}
+
+@keyframes tpNeonFlicker {
+  0%, 96%, 100% { opacity: 1; }
+  97% { opacity: 0.82; }
+  98% { opacity: 1; }
+  99% { opacity: 0.88; }
+}
+
+/* Hanging Shop Sign Tabs */
+.tp-shop-signs-bar {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  justify-content: flex-start;
+  padding: 4px 2px 14px;
+  scrollbar-width: none;
+}
+
+@media (min-width: 700px) {
+  .tp-shop-signs-bar {
+    justify-content: center;
+  }
+}
+
+.tp-shop-sign-tab {
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1.5px solid #92400E;
+  background: linear-gradient(180deg, #2D1A0E, #1B1008);
+  color: #FDE68A;
+  font-weight: 700;
+  font-size: 0.84rem;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.tp-shop-sign-tab.active {
+  border-color: #FF2EA6;
+  background: linear-gradient(135deg, #FF2EA6, #FF6B4A);
+  color: #FFFFFF;
+}
+
+.tp-shop-sign-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Wooden Shelf & Pedestal Cards */
+.tp-shop-shelf-wrap {
+  position: relative;
+}
+
+.tp-shop-shelf-plank {
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #8B532B 0%, #5A3317 65%, #3B200D 100%);
+  border-top: 1px solid rgba(253, 224, 71, 0.35);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
+}
+
+.tp-shop-pedestal {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.14) 0%, rgba(17, 15, 26, 0.9) 72%);
+  border: 1.5px solid rgba(253, 224, 71, 0.4);
+  box-shadow: 0 0 22px rgba(255, 46, 166, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 14px 0 4px;
+}
+
+.tp-shop-card:hover .tp-shop-pedestal {
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.4);
+}
+
+.tp-shop-ribbon {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tp-shop-ribbon.is-eq {
+  background: rgba(34, 197, 94, 0.22);
+  color: #4ADE80;
+  border: 1px solid rgba(74, 222, 128, 0.5);
+}
+
+.tp-shop-ribbon.is-own {
+  background: rgba(0, 229, 255, 0.16);
+  color: var(--cyan);
+  border: 1px solid rgba(0, 229, 255, 0.38);
+}
+
+.tp-shop-price-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(253, 224, 71, 0.35);
+  color: #FDE047;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
