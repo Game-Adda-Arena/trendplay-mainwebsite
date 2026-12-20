@@ -113,12 +113,19 @@ export default function RootLayout({ children }) {
       </head>
       <body>
         <ServiceWorkerRegister />
-        <SiteHeader />
+        <div className="tp-bg-glows" aria-hidden="true">
+          <span className="tp-glow tp-glow-magenta" />
+          <span className="tp-glow tp-glow-purple" />
+          <span className="tp-glow tp-glow-cyan" />
+        </div>
         <div className="tp-app-frame">
           <SidebarNav />
           <div className="tp-main-col">
-            <main>{children}</main>
-            <SiteFooter />
+            <SiteHeader />
+            <div className="tp-glass-shell">
+              <main>{children}</main>
+              <SiteFooter />
+            </div>
           </div>
         </div>
         <MobileBottomNav />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -36,52 +37,97 @@ const ITEMS = [
     )
   },
   {
-    href: '/leaderboards',
-    label: 'Leaderboard',
+    href: '/multiplayer',
+    label: 'Multiplayer',
     icon: (
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M6 9H4a2 2 0 0 1 0-4h2" />
-        <path d="M18 9h2a2 2 0 0 0 0-4h-2" />
-        <path d="M6 4h12v6a6 6 0 0 1-12 0V4z" />
-        <path d="M12 16v4" />
-        <path d="M8 20h8" />
-      </svg>
-    )
-  },
-  {
-    href: '/how-to-play',
-    label: 'How to Play',
-    icon: (
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 4" />
-        <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       </svg>
     )
   }
 ];
 
+const MORE_LINKS = [
+  { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },
+  { href: '/shop', label: 'Shop & Coins', icon: '🪙' },
+  { href: '/how-to-play', label: 'How to Play', icon: '❓' },
+  { href: '/faq', label: 'FAQ', icon: '💬' },
+  { href: '/about', label: 'About TRENDPLAY', icon: 'ℹ️' },
+  { href: '/contact', label: 'Contact Support', icon: '✉️' },
+  { href: '/privacy', label: 'Privacy Policy', icon: '🔒' },
+  { href: '/terms', label: 'Terms of Use', icon: '📜' }
+];
+
 export default function MobileBottomNav() {
   const pathname = usePathname();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
-      {ITEMS.map((item) => {
-        const active =
-          item.href === '/'
-            ? pathname === '/'
-            : !item.href.includes('#') && pathname.startsWith(item.href);
-        return (
-          <Link
-            key={item.label}
-            href={item.href}
-            className={`mobile-nav-item${active ? ' active' : ''}`}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      {moreOpen && (
+        <div
+          className="tp-more-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="More navigation links"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div className="tp-more-sheet" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <strong style={{ fontSize: '1rem' }}>More on TRENDPLAY</strong>
+              <button type="button" className="icon-btn" onClick={() => setMoreOpen(false)} aria-label="Close menu">✕</button>
+            </div>
+            <div className="tp-more-grid">
+              {MORE_LINKS.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="tp-more-link"
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <span aria-hidden="true">{item.icon}</span>
+                  <span>{item.label}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
+        {ITEMS.map((item) => {
+          const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.label}
+              href={item.href}
+              className={`mobile-nav-item${active ? ' active' : ''}`}
+              onClick={() => setMoreOpen(false)}
+            >
+              {item.icon}
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+
+        <button
+          type="button"
+          className={`mobile-nav-item${moreOpen ? ' active' : ''}`}
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen((o) => !o)}
+          style={{ background: 'none', border: 'none' }}
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+          </svg>
+          <span>More</span>
+        </button>
+      </nav>
+    </>
   );
 }

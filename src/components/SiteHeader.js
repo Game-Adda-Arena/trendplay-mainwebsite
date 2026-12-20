@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import BrandMark from './BrandMark';
 import { CATEGORIES, GAME_COUNT, GAMES } from '@/lib/games';
+import { getStorageAssetUrl } from '@/lib/assets';
 import { readLocalProgress } from '@/lib/storage';
 import { applyBoardThemeToDom, readEconomy } from '@/lib/economy';
 import { isSoundEnabled, playSound, setSoundEnabled } from '@/lib/sound';
@@ -148,11 +149,19 @@ export default function SiteHeader() {
             </svg>
           </div>
           {searchOpen && (
-            <div className="nav-dropdown search-dropdown" style={{ width: '100%', minWidth: 260 }}>
+            <div className="nav-dropdown search-dropdown" style={{ width: '100%', minWidth: 280 }}>
               {searchMatches.map((g) => (
-                <Link key={g.slug} href={`/games/${g.slug}`} className="dropdown-item" onClick={() => { setSearchOpen(false); setQuery(''); }}>
-                  <span>{g.title}</span>
-                  <span className="muted" style={{ fontSize: '0.74rem' }}>{g.categoryLabel}</span>
+                <Link key={g.slug} href={`/games/${g.slug}`} className="dropdown-item" style={{ gap: 10, justifyContent: 'flex-start' }} onClick={() => { setSearchOpen(false); setQuery(''); }}>
+                  <img
+                    src={getStorageAssetUrl(`artwork/games/${g.slug}.webp`)}
+                    alt=""
+                    width="34"
+                    height="24"
+                    style={{ width: 34, height: 24, objectFit: 'cover', borderRadius: 6, flexShrink: 0, background: g.accent }}
+                    loading="lazy"
+                  />
+                  <span style={{ flex: 1, fontWeight: 600 }}>{g.title}</span>
+                  <span className="muted" style={{ fontSize: '0.72rem' }}>{g.categoryLabel}</span>
                 </Link>
               ))}
             </div>
@@ -187,14 +196,16 @@ export default function SiteHeader() {
             <span>{streak}</span>
           </Link>
 
-          <Link
-            href="/profile"
-            className={hasProfile ? 'streak-pill' : 'btn btn-primary btn-sm'}
-            style={{ minHeight: 38, padding: '0 14px', borderRadius: 999, fontSize: '0.82rem' }}
-            title="Profile & Sign In"
-          >
-            {hasProfile ? `${playerAvatar} ${playerLabel}` : 'Log in'}
-          </Link>
+          {!hasProfile && (
+            <Link
+              href="/profile"
+              className="btn btn-primary btn-sm"
+              style={{ minHeight: 38, padding: '0 14px', borderRadius: 999, fontSize: '0.82rem' }}
+              title="Log in or Play as Guest"
+            >
+              Log in
+            </Link>
+          )}
         </div>
       </div>
     </header>

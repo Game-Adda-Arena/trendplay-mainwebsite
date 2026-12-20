@@ -11,6 +11,7 @@ import {
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 import { getGameBySlug } from '@/lib/games';
+import AuthSplitScreen from '@/components/AuthSplitScreen';
 
 export default function ProfilePage() {
   const [progress, setProgress] = useState(null);
@@ -223,27 +224,13 @@ export default function ProfilePage() {
 
   if (isSignedOutState) {
     return (
-      <section className="section">
-        <div className="container" style={{ maxWidth: 520 }}>
-          <div className="panel" style={{ textAlign: 'center', padding: '32px 22px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <span className="eyebrow" style={{ alignSelf: 'center' }}>Welcome to TRENDPLAY</span>
-            <h1 className="hero-title" style={{ fontSize: 'clamp(1.7rem, 4vw, 2.3rem)', margin: 0 }}>
-              Sign In or Play as Guest
-            </h1>
-            <p className="muted" style={{ margin: 0, fontSize: '0.92rem', lineHeight: 1.6 }}>
-              Save your streaks, avatar, and global leaderboard ranks across devices with Google, or jump straight in as a Guest.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 6 }}>
-              <button type="button" className="btn btn-primary" onClick={handleGoogleLink} disabled={!isSupabaseEnabled()}>
-                Continue with Google
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={startGuestFlow}>
-                Play as Guest
-              </button>
-            </div>
-            {notice && <p style={{ color: 'var(--lime)', margin: 0, fontSize: '0.88rem' }}>{notice}</p>}
-          </div>
-        </div>
+      <>
+        <AuthSplitScreen
+          onGoogle={handleGoogleLink}
+          onGuest={startGuestFlow}
+          supabaseEnabled={isSupabaseEnabled()}
+          error={notice}
+        />
         {showGuestModal && (
           <div
             role="dialog"
@@ -279,7 +266,7 @@ export default function ProfilePage() {
             </div>
           </div>
         )}
-      </section>
+      </>
     );
   }
 

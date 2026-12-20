@@ -1,120 +1,113 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { CATEGORIES } from '@/lib/games';
+import { usePathname, useRouter } from 'next/navigation';
+import BrandMark from './BrandMark';
+import { readLocalProgress, clearLocalProgress } from '@/lib/storage';
+import { getBrowserSupabase } from '@/lib/supabase';
 
-const TOP_ITEMS = [
+const RAIL_ITEMS = [
   { href: '/', label: 'Home', icon: '🏠' },
-  { href: '/daily', label: 'Daily', icon: '🔥' },
   { href: '/games', label: 'All Games', icon: '🎮' },
+  { href: '/daily', label: 'Daily', icon: '🔥' },
   { href: '/multiplayer', label: 'Multiplayer', icon: '👥' },
   { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },
-  { href: '/shop', label: 'Shop & Coins', icon: '🪙' },
+  { href: '/shop', label: 'Shop', icon: '🪙' },
   { href: '/how-to-play', label: 'How to Play', icon: '❓' }
 ];
 
-const CAT_ICONS = {
-  trending: '🔥',
-  word: '🔤',
-  logic: '🔢',
-  movies: '🎬',
-  world: '🌍',
-  quick: '⚡'
-};
-
 export default function SidebarNav() {
   const pathname = usePathname();
-  const [expanded, setExpanded] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState(null);
-  const [installTip, setInstallTip] = useState('');
+  const router = useRouter();
+  const [avatar, setAvatar] = useState('👤');
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
 
   useEffect(() => {
-    function onBeforeInstall(e) {
-      e.preventDefault();
-      setInstallPrompt(e);
+    const sync = () => {
+      const p = readLocalProgress();
+      setAvatar(p.avatar || '👤');
+      setIsLoggedIn(Boolean(p.onboarded || p.username));
+    };
+    sync();
+    window.addEventListener('trendplay:profile-updated', sync);
+    const sb = getBrowserSupabase();
+    if (sb) {
+      sb.auth.getSession().then(({ data }) => {
+        if (data?.session?.user && !data.session.user.is_anonymous) setIsLoggedIn(true);
+      });
     }
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('trendplay:profile-updated', sync);
+  }, [pathname]);
+
+  useEffect(() => {
+    function onDocClick(e) {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    }
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
-  async function handleInstallApp() {
-    if (installPrompt) {
-      installPrompt.prompt();
-      await installPrompt.userChoice;
-      setInstallPrompt(null);
-      return;
-    }
-    setInstallTip('Browser menu → "Add to Home Screen" / "Install App"');
-    setTimeout(() => setInstallTip(''), 5000);
+  async function handleLogout() {
+    setMenuOpen(false);
+    const sb = getBrowserSupabase();
+    if (sb) await sb.auth.signOut().catch(() => {});
+    clearLocalProgress();
+    router.push('/profile');
   }
 
   return (
-    <aside
-      className={`tp-sidebar${expanded ? ' expanded' : ''}`}
-      aria-label="Sidebar Navigation"
-    >
-      <button
-        type="button"
-        className="tp-sidebar-toggle"
-        onClick={() => setExpanded((e) => !e)}
-        aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-        title={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-      >
-        <span style={{ fontSize: '1.1rem' }}>☰</span>
-        {expanded && <span className="tp-sidebar-label">Menu</span>}
-      </button>
+    <aside className="tp-rail" aria-label="Primary Sidebar Navigation">
+      <Link href="/" className="tp-rail-logo" title="TRENDPLAY Home" aria-label="TRENDPLAY Home">
+        <BrandMark size={36} />
+      </Link>
 
-      <div className="tp-sidebar-group">
-        {TOP_ITEMS.map((item) => {
-          const active = item.href === '/' ? pathname === '/' : !item.href.includes('#') && pathname.startsWith(item.href);
+      <nav className="tp-rail-nav" aria-label="Sidebar Links">
+        {RAIL_ITEMS.map((item) => {
+          const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href);
           return (
             <Link
-              key={item.label}
+              key={item.href}
               href={item.href}
-              className={`tp-sidebar-item${active ? ' active' : ''}`}
+              className={`tp-rail-item${active ? ' active' : ''}`}
               title={item.label}
+              aria-label={item.label}
+              data-tooltip={item.label}
             >
-              <span className="tp-sidebar-icon" aria-hidden="true">{item.icon}</span>
-              {expanded && <span className="tp-sidebar-label">{item.label}</span>}
+              <span className="tp-rail-icon" aria-hidden="true">{item.icon}</span>
             </Link>
           );
         })}
-      </div>
+      </nav>
 
-      <div className="tp-sidebar-divider" />
-
-      <div className="tp-sidebar-group">
-        {CATEGORIES.filter((c) => c.id !== 'all').map((cat) => (
-          <Link
-            key={cat.id}
-            href={`/games?category=${cat.id}`}
-            className="tp-sidebar-item"
-            title={cat.label}
-          >
-            <span className="tp-sidebar-icon" aria-hidden="true">{CAT_ICONS[cat.id] || '🎯'}</span>
-            {expanded && <span className="tp-sidebar-label">{cat.label}</span>}
-          </Link>
-        ))}
-      </div>
-
-      <div className="tp-sidebar-divider" />
-
-      <div className="tp-sidebar-group">
+      <div className="tp-rail-bottom" ref={menuRef}>
         <button
           type="button"
-          className="tp-sidebar-item"
-          onClick={handleInstallApp}
-          title="Install App / Add to Home Screen"
-          style={{ width: '100%', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}
+          className="tp-rail-avatar"
+          aria-label="Account Menu"
+          aria-expanded={menuOpen}
+          title={isLoggedIn ? 'Profile Menu' : 'Log in / Guest'}
+          onClick={() => setMenuOpen((o) => !o)}
         >
-          <span className="tp-sidebar-icon" aria-hidden="true">📲</span>
-          {expanded && <span className="tp-sidebar-label">Install App</span>}
+          <span aria-hidden="true">{isLoggedIn ? avatar : '👤'}</span>
         </button>
-        {installTip && (
-          <div style={{ fontSize: '0.68rem', color: 'var(--cyan)', padding: '4px 8px', lineHeight: 1.3 }}>
-            {installTip}
+
+        {menuOpen && (
+          <div className="tp-rail-menu" role="menu">
+            <Link href="/profile" className="tp-rail-menu-item" role="menuitem" onClick={() => setMenuOpen(false)}>
+              Profile
+            </Link>
+            {isLoggedIn ? (
+              <button type="button" className="tp-rail-menu-item is-danger" role="menuitem" onClick={handleLogout}>
+                Log out
+              </button>
+            ) : (
+              <Link href="/profile" className="tp-rail-menu-item" role="menuitem" onClick={() => setMenuOpen(false)}>
+                Log in
+              </Link>
+            )}
           </div>
         )}
       </div>
