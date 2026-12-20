@@ -321,7 +321,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
 
   const N = dotsState.N;
   const side = N - 1;
-  const step = N === 5 ? 58 : N === 3 ? 96 : 76;
+  const step = N === 6 ? 50 : N === 5 ? 58 : 76;
   const pad = 26;
   const svgSize = pad * 2 + (N - 1) * step;
 
@@ -344,14 +344,14 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
           <button type="button" className={`pill pill-compact${!vsBot ? ' active' : ''}`} onClick={() => reset(false, gridN)}>
             Pass &amp; Play (2P)
           </button>
-          {[3, 4, 5].map((nOpt) => (
+          {[4, 5, 6].map((nOpt) => (
             <button
               key={nOpt}
               type="button"
               className={`pill pill-compact${gridN === nOpt ? ' active' : ''}`}
               onClick={() => reset(vsBot, nOpt)}
             >
-              {nOpt}×{nOpt}
+              {nOpt - 1}×{nOpt - 1} boxes
             </button>
           ))}
         </div>
@@ -366,7 +366,11 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
         </div>
       )}
 
-      <svg viewBox={`0 0 ${svgSize} ${svgSize}`} style={{ width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', display: 'block', touchAction: 'manipulation' }} aria-label="Dots and Boxes board">
+      <svg
+        viewBox={`0 0 ${svgSize} ${svgSize}`}
+        style={{ width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', display: 'block', touchAction: 'manipulation', position: 'relative', zIndex: 2 }}
+        aria-label="Dots and Boxes board"
+      >
         {dotsState.boxes.map((owner, bIdx) => {
           const r = Math.floor(bIdx / side);
           const c = bIdx % side;
@@ -392,15 +396,31 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
           const x1 = pad + c * step;
           const y = pad + r * step;
           const isLast = dotsState.lastMove?.type === 'h' && dotsState.lastMove?.idx === idx;
+          const canClick = (!vsBot || turn === 'P1') && !finished && !owner;
           return (
-            <g key={`h-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && handleLine('h', idx, dotsState.turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
-              <line x1={x1} y1={y} x2={x1 + step} y2={y} stroke="transparent" strokeWidth="36" pointerEvents="stroke" />
+            <g
+              key={`h-${idx}`}
+              className={`tp-dab-edge${canClick ? ' is-open' : ''}`}
+              role={canClick ? 'button' : undefined}
+              tabIndex={canClick ? 0 : undefined}
+              aria-label={`Horizontal edge ${r + 1}-${c + 1}`}
+              onClick={() => canClick && handleLine('h', idx, dotsState.turn)}
+              onKeyDown={(e) => {
+                if (canClick && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  handleLine('h', idx, dotsState.turn);
+                }
+              }}
+              style={{ cursor: canClick ? 'pointer' : 'default' }}
+            >
+              <line className="tp-dab-hit" x1={x1} y1={y} x2={x1 + step} y2={y} stroke="transparent" strokeWidth="36" pointerEvents="all" />
               <line
+                className="tp-dab-vis"
                 x1={x1 + 6}
                 y1={y}
                 x2={x1 + step - 6}
                 y2={y}
-                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.16)'}
+                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.18)'}
                 strokeWidth={isLast ? 7 : owner ? 5 : 3}
                 strokeLinecap="round"
               />
@@ -414,15 +434,31 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
           const x = pad + c * step;
           const y1 = pad + r * step;
           const isLast = dotsState.lastMove?.type === 'v' && dotsState.lastMove?.idx === idx;
+          const canClick = (!vsBot || turn === 'P1') && !finished && !owner;
           return (
-            <g key={`v-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && handleLine('v', idx, dotsState.turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
-              <line x1={x} y1={y1} x2={x} y2={y1 + step} stroke="transparent" strokeWidth="36" pointerEvents="stroke" />
+            <g
+              key={`v-${idx}`}
+              className={`tp-dab-edge${canClick ? ' is-open' : ''}`}
+              role={canClick ? 'button' : undefined}
+              tabIndex={canClick ? 0 : undefined}
+              aria-label={`Vertical edge ${r + 1}-${c + 1}`}
+              onClick={() => canClick && handleLine('v', idx, dotsState.turn)}
+              onKeyDown={(e) => {
+                if (canClick && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  handleLine('v', idx, dotsState.turn);
+                }
+              }}
+              style={{ cursor: canClick ? 'pointer' : 'default' }}
+            >
+              <line className="tp-dab-hit" x1={x} y1={y1} x2={x} y2={y1 + step} stroke="transparent" strokeWidth="36" pointerEvents="all" />
               <line
+                className="tp-dab-vis"
                 x1={x}
                 y1={y1 + 6}
                 x2={x}
                 y2={y1 + step - 6}
-                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.16)'}
+                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.18)'}
                 strokeWidth={isLast ? 7 : owner ? 5 : 3}
                 strokeLinecap="round"
               />

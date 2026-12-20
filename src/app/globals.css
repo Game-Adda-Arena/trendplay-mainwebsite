@@ -4241,3 +4241,55 @@ button {
   height: 100%;
   min-width: 0;
 }
+
+/* === PHASE 5: GLASS TOKENS & DOTS AND BOXES HIT TARGETS === */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-bg-strong: rgba(255, 255, 255, 0.09);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.tp-glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .tp-glass {
+    background: rgba(26, 18, 48, 0.92);
+  }
+}
+
+.tp-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(255, 46, 166, 0.14);
+  border: 1px solid rgba(255, 46, 166, 0.4);
+  color: #FF88CF;
+}
+
+.tp-dab-edge.is-open:hover .tp-dab-vis,
+.tp-dab-edge.is-open:focus-visible .tp-dab-vis,
+.tp-dab-edge.is-open:active .tp-dab-vis {
+  stroke: rgba(255, 46, 166, 0.65);
+  stroke-width: 5;
+}
+
+@media (pointer: coarse) {
+  .tp-dab-hit {
+    stroke-width: 44 !important;
+  }
+}

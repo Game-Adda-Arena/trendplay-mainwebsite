@@ -140,7 +140,46 @@ export const ICONS = {
   'chess-b-knight': { path: 'games/chess/chess-b-knight', emoji: '♞', label: 'Black Knight', gameAsset: true },
   'chess-b-pawn': { path: 'games/chess/chess-b-pawn', emoji: '♟', label: 'Black Pawn', gameAsset: true },
   'chess-check': { path: 'games/chess/chess-check', emoji: '⚠️', label: 'Check', gameAsset: true },
-  'chess-checkmate': { path: 'games/chess/chess-checkmate', emoji: '👑', label: 'Checkmate', gameAsset: true }
+  'chess-checkmate': { path: 'games/chess/chess-checkmate', emoji: '👑', label: 'Checkmate', gameAsset: true },
+
+  // Daily Tasks & Chests
+  'chest-bronze': { path: 'tasks/chest-bronze', emoji: '🧰', label: 'Bronze Chest' },
+  'chest-bronze-open': { path: 'tasks/chest-bronze-open', emoji: '🎁', label: 'Bronze Chest Open' },
+  'chest-silver': { path: 'tasks/chest-silver', emoji: '🧰', label: 'Silver Chest' },
+  'chest-silver-open': { path: 'tasks/chest-silver-open', emoji: '🎁', label: 'Silver Chest Open' },
+  'chest-gold': { path: 'tasks/chest-gold', emoji: '🏆', label: 'Gold Chest' },
+  'chest-gold-open': { path: 'tasks/chest-gold-open', emoji: '🎁', label: 'Gold Chest Open' },
+  'chest-grand': { path: 'tasks/chest-grand', emoji: '👑', label: 'Grand Chest' },
+  'chest-grand-open': { path: 'tasks/chest-grand-open', emoji: '✨', label: 'Grand Chest Open' },
+  'task-points': { path: 'tasks/task-points', emoji: '⭐', label: 'Task Points' },
+  'task-explore': { path: 'tasks/task-explore', emoji: '🧭', label: 'Explore Games' },
+  'task-win': { path: 'tasks/task-win', emoji: '🏆', label: 'Win Games' },
+  'task-lock': { path: 'tasks/task-lock', emoji: '🔒', label: 'Locked' },
+
+  // Jackaroo Phase 5 Icons & Card Backs
+  'jk-suit-hearts': { path: 'games/jackaroo/jk-suit-hearts', emoji: '♥', label: 'Hearts', gameAsset: true },
+  'jk-suit-diamonds': { path: 'games/jackaroo/jk-suit-diamonds', emoji: '♦', label: 'Diamonds', gameAsset: true },
+  'jk-suit-clubs': { path: 'games/jackaroo/jk-suit-clubs', emoji: '♣', label: 'Clubs', gameAsset: true },
+  'jk-suit-spades': { path: 'games/jackaroo/jk-suit-spades', emoji: '♠', label: 'Spades', gameAsset: true },
+  'jk-face-ace': { path: 'games/jackaroo/jk-face-ace', emoji: 'A', label: 'Ace', gameAsset: true },
+  'jk-face-jack': { path: 'games/jackaroo/jk-face-jack', emoji: 'J', label: 'Jack', gameAsset: true },
+  'jk-face-queen': { path: 'games/jackaroo/jk-face-queen', emoji: 'Q', label: 'Queen', gameAsset: true },
+  'jk-face-king': { path: 'games/jackaroo/jk-face-king', emoji: 'K', label: 'King', gameAsset: true },
+  'jk-deck-stack': { path: 'games/jackaroo/jk-deck-stack', emoji: '🃏', label: 'Draw Deck', gameAsset: true },
+  'jk-discard-pile': { path: 'games/jackaroo/jk-discard-pile', emoji: '♻️', label: 'Discard Pile', gameAsset: true },
+  'jk-hand-fan': { path: 'games/jackaroo/jk-hand-fan', emoji: '🎴', label: 'Hand Fan', gameAsset: true },
+  'jk-card-glow': { path: 'games/jackaroo/jk-card-glow', emoji: '✨', label: 'Card Glow', gameAsset: true },
+  'jk-back-neon': { path: 'games/jackaroo/jk-back-neon', emoji: '🂠', label: 'Neon Card Back', gameAsset: true },
+  'jk-back-royal': { path: 'games/jackaroo/jk-back-royal', emoji: '🂠', label: 'Royal Card Back', gameAsset: true },
+  'jk-back-cyber': { path: 'games/jackaroo/jk-back-cyber', emoji: '🂠', label: 'Cyber Card Back', gameAsset: true },
+  'jk-back-gold': { path: 'games/jackaroo/jk-back-gold', emoji: '🂠', label: 'Gold Card Back', gameAsset: true }
+};
+
+export const CARD_BACKS = {
+  'jk-back-neon': '/artwork/games/jackaroo/jk-back-neon.webp',
+  'jk-back-royal': '/artwork/games/jackaroo/jk-back-royal.webp',
+  'jk-back-cyber': '/artwork/games/jackaroo/jk-back-cyber.webp',
+  'jk-back-gold': '/artwork/games/jackaroo/jk-back-gold.webp'
 };
 
 export function getIconUrls(name, size = 32) {

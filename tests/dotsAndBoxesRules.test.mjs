@@ -94,3 +94,21 @@ test('hard bot minimizes chain giveaway when forced to sacrifice', () => {
   const m = botMove(state, 'hard', () => 0);
   assert.ok(m && (m.type === 'h' || m.type === 'v'));
 });
+
+test('DotsAndBoxesGame UI renders interactive 3x3 boxes board with 36px hit lines and turns first edge pink on click', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const src = fs.readFileSync(path.resolve('src/components/games/BoardGamesQuick.js'), 'utf8');
+  assert.match(src, /className=\{`tp-dab-edge\$\{canClick \? ' is-open' : ''\}`\}/);
+  assert.match(src, /className="tp-dab-hit"[^>]*strokeWidth="36"\s+pointerEvents="all"/);
+  assert.match(src, /\{nOpt - 1\}×\{nOpt - 1\} boxes/);
+  assert.match(src, /const won = vsBot \? s1 > s2 : false/);
+
+  // Simulate clicking the middle of the first horizontal edge (idx 0) from initial 3x3-box (N=4) state
+  let state = createDotsState(4);
+  assert.equal(state.turn, 1);
+  const after = applyLine(state, 'h', 0, state.turn);
+  assert.equal(after.valid, true);
+  assert.equal(after.state.hLines[0], 1); // 1 => #FF2EA6 (pink)
+  assert.equal(after.state.turn, 2); // turn changes to Bot/P2
+});

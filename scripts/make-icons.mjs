@@ -5,7 +5,8 @@ import sharp from 'sharp';
 const SRC_ROOT = path.join(process.cwd(), 'artwork-src');
 const OUT_ROOT = path.join(process.cwd(), 'public', 'artwork');
 
-const SMALL_FOLDERS = new Set(['nav', 'categories', 'menu', 'ui', 'lobby', 'reactions', 'results', 'avatars']);
+const SMALL_FOLDERS = new Set(['nav', 'categories', 'menu', 'ui', 'lobby', 'reactions', 'results', 'avatars', 'tasks']);
+const CARD_2_3_BASES = new Set(['jk-back-neon', 'jk-frame-red', 'jk-frame-black', 'jk-frame-special']);
 
 async function walk(dir) {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
@@ -33,6 +34,14 @@ async function main() {
     const baseName = path.basename(file, '.png');
     const outDir = path.join(OUT_ROOT, path.dirname(rel));
     fs.mkdirSync(outDir, { recursive: true });
+
+    if (CARD_2_3_BASES.has(baseName)) {
+      await sharp(file).resize(480, 720, { fit: 'cover' }).webp({ quality: 84 }).toFile(path.join(outDir, `${baseName}.webp`));
+      await sharp(file).resize(192, 288, { fit: 'cover' }).webp({ quality: 82 }).toFile(path.join(outDir, `${baseName}-192.webp`));
+      await sharp(file).resize(384, 576, { fit: 'cover' }).webp({ quality: 82 }).toFile(path.join(outDir, `${baseName}-384.webp`));
+      generated += 3;
+      continue;
+    }
 
     let sizes = [192, 384];
     if (SMALL_FOLDERS.has(topFolder)) {
