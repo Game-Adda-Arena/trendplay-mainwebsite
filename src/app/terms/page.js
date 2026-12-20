@@ -15,8 +15,10 @@ export default function TermsPage() {
 
         <div className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 16, lineHeight: 1.75 }}>
           <p style={{ margin: 0 }}>
-            <strong>1. Free Browser Fun:</strong> TrendPlay (<strong>https://trendplay.online</strong>) is a free casual
-            puzzle and party gaming site. Enjoy solo challenges, Pass &amp; Play with friends, and online rooms anytime.
+            <strong>1. Free Browser Fun &amp; Virtual Items:</strong> TrendPlay (<strong>https://www.trendplay.online</strong>)
+            is a 100% free-to-play casual puzzle and social gaming site. All in-game coins, board themes, marbles, hints,
+            and scores are <strong>100% virtual</strong> with zero monetary value — there are no real-money deposits,
+            wagering, or cash withdrawals.
           </p>
           <p style={{ margin: 0 }}>
             <strong>2. Fair Play:</strong> Please play honestly — do not use bots, scripts, or score tampering on daily

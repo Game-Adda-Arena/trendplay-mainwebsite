@@ -19,7 +19,8 @@ const MATCHING_ARTWORK = new Set([
   'memory-match',
   'reaction-speed',
   'would-you-rather',
-  'word-blanks'
+  'word-blanks',
+  'dont-touch-color'
 ]);
 
 const VS_COMPUTER_SLUGS = new Set(['emoji-film', 'flag-guess', 'reaction-speed']);

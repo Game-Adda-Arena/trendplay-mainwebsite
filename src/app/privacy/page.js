@@ -25,7 +25,9 @@ export default function PrivacyPage() {
             on global leaderboards.
           </p>
           <p style={{ margin: 0 }}>
-            <strong>3. No Invasive Tracking:</strong> We do not sell player data or run third-party ad-tracking networks.
+            <strong>3. Cookies &amp; Advertising (Google AdSense):</strong> We may use Google AdSense and third-party
+            advertising partners that use cookies to serve relevant ads and measure performance. You can manage or disable
+            cookies anytime in your browser settings or via Google Ads Settings.
           </p>
           <p style={{ margin: 0 }}>
             <strong>4. Questions or Data Removal:</strong> Want your account or cloud data deleted? Email us anytime at{' '}

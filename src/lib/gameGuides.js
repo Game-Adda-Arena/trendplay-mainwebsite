@@ -248,5 +248,19 @@ export const GAME_GUIDES = {
       'Scoring: Fewer wrong guesses award higher points (up to 1,200 pts per round).'
     ],
     replay: 'Tap New Word in Practice or Play Rematch in Pass & Play to start a fresh duel immediately.'
+  },
+  'dont-touch-color': {
+    overview:
+      "Don't Touch The Color is a 3-minute reflex survival arcade game. Every round announces a Forbidden Color and shuffles 7 color tiles — tap any safe color within 5 seconds to stay alive and stack points.",
+    steps: [
+      'Press Start 3-Min Challenge to begin the 180-second survival timer.',
+      'Read the Forbidden Color banner (e.g. DON’T TOUCH RED!) and tap any OTHER color within 5 seconds.',
+      'Tiles shuffle after every round so stay sharp — touching the forbidden color ends the run immediately.'
+    ],
+    bullets: [
+      '5-Second Rule: Missing the 5-second window costs 1 of your 3 lives.',
+      'Scoring: Faster taps earn up to 130 points per round.'
+    ],
+    replay: 'Hit Play Again to beat your 3-minute survival high score.'
   }
 };

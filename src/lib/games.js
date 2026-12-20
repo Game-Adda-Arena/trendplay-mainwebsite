@@ -297,6 +297,23 @@ export const GAMES = [
       'Guess one letter at a time — correct letters snap into all matching positions.',
       'In Pass & Play, Player 1 sets a secret word and Player 2 guesses it, then swap!'
     ]
+  },
+  {
+    slug: 'dont-touch-color',
+    title: "Don't Touch The Color",
+    tagline: '3-minute reflex survival — avoid the forbidden color!',
+    category: 'quick',
+    categoryLabel: 'Quick Play',
+    trending: true,
+    accent: '#EF4444',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Tap any safe color tile within 5 seconds while avoiding the announced forbidden color across a 3-minute survival rush.',
+    instructions: [
+      'Watch the announced Forbidden Color each round (e.g. DON’T TOUCH RED!).',
+      'Tap any OTHER color tile within 5 seconds to earn points.',
+      'Touching the forbidden color ends the game immediately; 5s timeout costs 1 life.'
+    ]
   }
 ];
 

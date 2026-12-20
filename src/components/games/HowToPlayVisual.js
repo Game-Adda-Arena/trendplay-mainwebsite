@@ -167,6 +167,15 @@ const VISUAL_EXAMPLES = {
     ],
     midCaption: 'Tap your side to see the poll split',
     end: 'Debate & jump to next dilemma!'
+  },
+  'dont-touch-color': {
+    start: 'Read: DON’T TOUCH RED!',
+    mid: [
+      { ch: 'CYAN ✓', cls: 'tile-correct' },
+      { ch: 'RED ✕', cls: 'tile-absent' }
+    ],
+    midCaption: 'Tap any safe color within 5s (tiles shuffle!)',
+    end: 'Survive 3 mins & stack high score!'
   }
 };
 

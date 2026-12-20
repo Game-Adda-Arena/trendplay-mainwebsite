@@ -1,12 +1,15 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { GAMES } from '@/lib/games';
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 
 const MP_GAMES = GAMES.filter((g) => g.multiplayer);
+const BOT_OPPONENTS = ['Aarav_99', 'DiyaPlays', 'Kabir_X', 'Rohan_Pro', 'MeeraLive'];
+const REACTION_EMOJIS = ['👏', '🔥', '😂', '😮', '💯'];
 
 function MultiplayerHubInner() {
   const searchParams = useSearchParams();
@@ -42,6 +45,8 @@ function MultiplayerHubInner() {
   const [spectating, setSpectating] = useState(false);
   const [nextGameSlug, setNextGameSlug] = useState(validParamGame);
   const [roundSecsLeft, setRoundSecsLeft] = useState(null);
+  const [floatingReactions, setFloatingReactions] = useState([]);
+  const [botName] = useState(() => BOT_OPPONENTS[Math.floor(Math.random() * BOT_OPPONENTS.length)]);
 
   // Live Gameplay state
   const [guessInput, setGuessInput] = useState('');
@@ -125,6 +130,14 @@ function MultiplayerHubInner() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', ...roomFilter }, () => refreshRoom(code, accessToken, spectating))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'multiplayer_rooms', ...selfFilter }, () => refreshRoom(code, accessToken, spectating))
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves', ...roomFilter }, () => refreshRoom(code, accessToken, spectating))
+      .on('broadcast', { event: 'reaction' }, ({ payload }) => {
+        if (!payload?.emoji) return;
+        const rid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: payload.emoji }]);
+        setTimeout(() => {
+          setFloatingReactions((prev) => prev.filter((item) => item.id !== rid));
+        }, 2500);
+      })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') await channel.track({ joinedAt: Date.now() });
       });
@@ -497,22 +510,25 @@ function MultiplayerHubInner() {
                       <button type="button" className="btn btn-secondary" onClick={handleCancelQueue}>
                         Cancel Queue ({mmWaitSecs}s)
                       </button>
-                      {mmWaitSecs >= 15 && (
-                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {mmWaitSecs >= 6 && (
+                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg)', border: '1px solid rgba(0, 229, 255, 0.35)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--cyan)' }}>
+                            Bot Opponent Ready: {botName}
+                          </div>
                           <span className="muted" style={{ fontSize: '0.82rem' }}>
-                            No live opponent joined yet. You can keep waiting or jump right in:
+                            No live player matched yet. Jump into a match vs {botName} now or keep waiting:
                           </span>
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <Link href={`/games/${gameSlug}`} className="btn btn-primary btn-sm" onClick={() => handleCancelQueue()}>
+                              Play vs {botName} →
+                            </Link>
                             <button
                               type="button"
-                              className="btn btn-primary btn-sm"
+                              className="btn btn-secondary btn-sm"
                               onClick={() => { handleCancelQueue(); setTab('friends'); }}
                             >
                               Create Friend Room
                             </button>
-                            <Link href={`/games/${gameSlug}`} className="btn btn-secondary btn-sm">
-                              Play Solo / vs Bot →
-                            </Link>
                           </div>
                         </div>
                       )}
@@ -632,6 +648,35 @@ function MultiplayerHubInner() {
                   </button>
                 )}
               </div>
+            </div>
+
+            {/* Floating Live Reactions + Reaction Bar */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14, padding: '8px 12px', borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {REACTION_EMOJIS.map((em) => (
+                  <button
+                    key={em}
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ minHeight: 36, padding: '0 10px', fontSize: '1.05rem' }}
+                    onClick={() => {
+                      const rid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                      setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: em }]);
+                      setTimeout(() => setFloatingReactions((prev) => prev.filter((item) => item.id !== rid)), 2500);
+                      channelRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { emoji: em } });
+                    }}
+                  >
+                    {em}
+                  </button>
+                ))}
+              </div>
+              {floatingReactions.length > 0 && (
+                <div style={{ display: 'flex', gap: 6, fontSize: '1.35rem', alignItems: 'center' }} aria-live="polite">
+                  {floatingReactions.map((r) => (
+                    <span key={r.id}>{r.emoji}</span>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Player Roster */}
