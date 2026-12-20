@@ -3454,3 +3454,106 @@ button {
   font-weight: 800;
   font-size: 0.86rem;
 }
+
+
+/* ============================================================================
+ * PHASE F TASK 3 — GAME LOBBY
+ * ========================================================================== */
+.tp-lobby-wrap {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 900px) {
+  .tp-lobby-wrap {
+    grid-template-columns: 1.45fr 1fr;
+    align-items: start;
+  }
+}
+
+.tp-lobby-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.tp-lobby-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tp-lobby-card {
+  width: 100%;
+  text-align: left;
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.tp-lobby-card:not(.is-disabled):hover {
+  transform: translateY(-2px);
+  border-color: var(--magenta);
+}
+
+.tp-lobby-card.is-bot {
+  background: linear-gradient(135deg, rgba(255, 46, 166, 0.22), rgba(25, 22, 38, 0.92));
+}
+
+.tp-lobby-card.is-pass {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.18), rgba(25, 22, 38, 0.92));
+}
+
+.tp-lobby-card.is-online {
+  background: linear-gradient(135deg, rgba(255, 159, 28, 0.22), rgba(25, 22, 38, 0.92));
+}
+
+.tp-lobby-card.is-friends {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(25, 22, 38, 0.92));
+}
+
+.tp-lobby-card.is-disabled {
+  background: rgba(255, 255, 255, 0.03);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tp-lobby-card-title {
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.tp-lobby-card-sub {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
+.tp-lobby-card-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.tp-lobby-play-tag {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.tp-lobby-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

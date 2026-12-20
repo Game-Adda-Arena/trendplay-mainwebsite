@@ -2,6 +2,9 @@
 
 import dynamic from 'next/dynamic';
 import ModeRunner from './ModeRunner';
+import GameLobby from './GameLobby';
+
+const LOBBY_SLUGS = new Set(['ludo', 'jackaroo', 'chess', 'tic-tac-toe', 'dots-and-boxes']);
 
 const Loading = () => (
   <div className="tp-game-loading">
@@ -44,6 +47,13 @@ export default function GameRunner({ slug }) {
   const Component = GAME_MAP[slug];
   if (!Component) {
     return <div className="panel game-stage">Game module not found.</div>;
+  }
+  if (LOBBY_SLUGS.has(slug)) {
+    return (
+      <GameLobby slug={slug}>
+        {(lobbyConfig) => <Component lobbyConfig={lobbyConfig} />}
+      </GameLobby>
+    );
   }
   return (
     <ModeRunner slug={slug}>

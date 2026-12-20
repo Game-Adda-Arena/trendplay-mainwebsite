@@ -184,8 +184,8 @@ const BOARD_PALETTES = {
   'board-wood': { light: '#D4A373', dark: '#7F4F24', border: '#F59E0B' }
 };
 
-export function ChessGame() {
-  const [vsBot, setVsBot] = useState(true);
+export function ChessGame({ lobbyConfig }) {
+  const [vsBot, setVsBot] = useState(lobbyConfig?.mode !== 'passplay');
   const [board, setBoard] = useState(() => createInitialBoard());
   const [turn, setTurn] = useState('w');
   const [selected, setSelected] = useState(null);

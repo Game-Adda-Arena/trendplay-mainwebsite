@@ -60,9 +60,9 @@ function pickTicTacToeBotMove(board, size) {
   return empty[Math.floor(Math.random() * empty.length)];
 }
 
-export function TicTacToeGame() {
+export function TicTacToeGame({ lobbyConfig }) {
   const [size, setSize] = useState(3);
-  const [vsBot, setVsBot] = useState(true);
+  const [vsBot, setVsBot] = useState(lobbyConfig?.mode !== 'passplay');
   const [board, setBoard] = useState(() => Array(9).fill(null));
   const [turn, setTurn] = useState('X');
   const [result, setResult] = useState(null);
@@ -240,9 +240,9 @@ export function TicTacToeGame() {
   );
 }
 
-export function DotsAndBoxesGame() {
+export function DotsAndBoxesGame({ lobbyConfig }) {
   const N = 4; // 4x4 dots = 3x3 boxes
-  const [vsBot, setVsBot] = useState(true);
+  const [vsBot, setVsBot] = useState(lobbyConfig?.mode !== 'passplay');
   const [hLines, setHLines] = useState(() => Array(N * (N - 1)).fill(null));
   const [vLines, setVLines] = useState(() => Array((N - 1) * N).fill(null));
   const [boxes, setBoxes] = useState(() => Array((N - 1) * (N - 1)).fill(null));
