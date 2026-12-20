@@ -2886,3 +2886,141 @@ button {
     gap: 12px;
   }
 }
+
+
+/* ============================================================================
+ * PHASE D — SHOP REDESIGN
+ * ========================================================================== */
+.tp-shop-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.tp-shop-plaque {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 26px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #4B2B14, #28160B);
+  border: 2px solid #F59E0B;
+  box-shadow: 0 10px 28px rgba(245, 158, 11, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.tp-shop-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.5vw, 2.3rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #FEF08A 0%, #F59E0B 60%, #D97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.tp-shop-balance {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: rgba(25, 22, 38, 0.9);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.tp-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  .tp-shop-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+.tp-shop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 16px 12px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.16) 55%, rgba(17, 15, 26, 0.92) 100%);
+  border: 1.5px solid rgba(253, 224, 71, 0.35);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tp-shop-card:hover {
+  transform: translateY(-3px);
+}
+
+.tp-shop-card.is-equipped {
+  border-color: #4ADE80;
+  box-shadow: 0 0 22px rgba(74, 222, 128, 0.25);
+}
+
+.tp-shop-card.is-sparkle {
+  animation: tpSparklePop 0.6s ease;
+}
+
+@keyframes tpSparklePop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); box-shadow: 0 0 32px rgba(253, 224, 71, 0.65); }
+  100% { transform: scale(1); }
+}
+
+.tp-shop-card-top {
+  min-height: 22px;
+}
+
+.tp-shop-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tp-shop-badge.is-eq {
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ADE80;
+  border: 1px solid rgba(74, 222, 128, 0.5);
+}
+
+.tp-shop-badge.is-own {
+  background: rgba(0, 229, 255, 0.14);
+  color: var(--cyan);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+}
+
+.tp-shop-preview {
+  font-size: 2.5rem;
+  line-height: 1;
+  margin: 6px 0;
+}
+
+.tp-shop-item-name {
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+
+.tp-shop-price {
+  font-weight: 800;
+  color: #FDE047;
+  font-size: 0.9rem;
+}
+
+.tp-shop-buy-btn {
+  width: 100%;
+  border-radius: 999px;
+  margin-top: 4px;
+}

@@ -14,11 +14,20 @@ import { getIstDateString } from '@/lib/games';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 
+const SHOP_TABS = [
+  { id: 'marble', label: 'Marbles' },
+  { id: 'board', label: 'Board Themes' },
+  { id: 'hint', label: 'Hints' }
+];
+
 export default function ShopPage() {
   const [eco, setEco] = useState(null);
+  const [activeTab, setActiveTab] = useState('marble');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [adsConfig, setAdsConfig] = useState({ rewardedAdsEnabled: false, adSlotId: '' });
   const [notice, setNotice] = useState('');
+  const [sparkleId, setSparkleId] = useState(null);
+  const envAdsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
 
   useEffect(() => {
     const current = readEconomy();
@@ -45,6 +54,7 @@ export default function ShopPage() {
   }, []);
 
   const today = getIstDateString();
+  const coins = eco?.coins ?? 100;
   const canClaimDaily = eco ? eco.lastDailyClaimIst !== today || (isLoggedIn && !eco.welcomeBonusClaimed) : false;
 
   function handleDailyClaim() {
@@ -65,6 +75,8 @@ export default function ShopPage() {
       setNotice(res.error);
       return;
     }
+    setSparkleId(itemId);
+    setTimeout(() => setSparkleId(null), 900);
     setNotice(res.action === 'bought_hint' ? 'Hint token added!' : 'Item equipped!');
   }
 
@@ -73,47 +85,54 @@ export default function ShopPage() {
     setNotice(type === 'hint' ? '+1 Free Hint token awarded!' : '+100 Free Coins awarded!');
   }
 
+  const visibleItems = SHOP_ITEMS.filter((i) => i.category === activeTab);
+
   return (
     <section className="section">
       <div className="container">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14, marginBottom: 22 }}>
-          <div>
-            <span className="eyebrow">100% Virtual · Free to Play</span>
-            <h1 className="hero-title" style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.8rem)', marginTop: 10, marginBottom: 6 }}>
-              TrendPlay Shop
-            </h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Earn free virtual coins from daily check-ins and game wins (+25 per win). Unlock board themes, marbles &amp; hints!
-            </p>
+        {/* Top Plaque Banner + Pinned Balance */}
+        <div className="tp-shop-banner">
+          <div className="tp-shop-plaque">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2l2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2L12 2z" fill="#FDE047" />
+            </svg>
+            <h1 className="tp-shop-title">SHOP</h1>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3z" fill="#FF9F1C" />
+            </svg>
           </div>
 
-          <div className="panel" style={{ padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div className="tp-shop-balance">
             <div>
-              <div className="muted" style={{ fontSize: '0.72rem', letterSpacing: '0.08em' }}>YOUR BALANCE</div>
-              <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.5rem', fontWeight: 700, color: 'var(--amber)' }}>
-                🪙 {eco?.coins ?? 100}
+              <div className="muted" style={{ fontSize: '0.7rem', letterSpacing: '0.08em' }}>YOUR BALANCE</div>
+              <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.45rem', fontWeight: 800, color: '#FDE047' }}>
+                🪙 {coins}
               </div>
             </div>
             <button type="button" className="btn btn-primary btn-sm" onClick={handleDailyClaim} disabled={!canClaimDaily}>
-              {canClaimDaily ? (isLoggedIn ? 'Claim +100 Daily' : 'Claim +50 Daily') : 'Claimed Today ✓'}
+              {canClaimDaily ? (isLoggedIn ? 'Claim +100 Daily' : 'Claim +50 Daily') : 'Claimed ✓'}
             </button>
           </div>
         </div>
 
+        <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem', textAlign: 'center' }}>
+          Coins are for fun and can&apos;t be cashed out. Win games (+25 🪙) or claim daily bonuses to unlock items!
+        </p>
+
         {!isLoggedIn && (
-          <div className="panel" style={{ marginBottom: 20, borderColor: 'rgba(0, 229, 255, 0.35)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div className="panel" style={{ marginBottom: 18, borderColor: 'rgba(0, 229, 255, 0.35)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
               <strong style={{ color: 'var(--cyan)' }}>Get +500 Welcome Bonus &amp; 100 Daily Coins!</strong>
-              <div className="muted" style={{ fontSize: '0.86rem', marginTop: 2 }}>
+              <div className="muted" style={{ fontSize: '0.84rem', marginTop: 2 }}>
                 Sign in with Google to upgrade from 50 to 100 daily coins and keep your unlocks synced.
               </div>
             </div>
-            <Link href="/profile" className="btn btn-secondary btn-sm">Sign In with Google →</Link>
+            <Link href="/profile" className="btn btn-secondary btn-sm">Continue with Google →</Link>
           </div>
         )}
 
-        {adsConfig.rewardedAdsEnabled && (
-          <div className="panel" style={{ marginBottom: 20, borderColor: 'rgba(197, 243, 106, 0.4)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        {(envAdsEnabled && adsConfig.rewardedAdsEnabled) && (
+          <div className="panel" style={{ marginBottom: 18, borderColor: 'rgba(197, 243, 106, 0.4)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
               <strong style={{ color: 'var(--lime)' }}>Rewarded Ad Bonus</strong>
               <div className="muted" style={{ fontSize: '0.84rem', marginTop: 2 }}>
@@ -131,53 +150,73 @@ export default function ShopPage() {
           </div>
         )}
 
-        {notice && <p style={{ color: 'var(--lime)', fontWeight: 600, marginBottom: 16 }}>{notice}</p>}
+        {notice && (
+          <p style={{ color: '#4ADE80', fontWeight: 700, marginBottom: 14, textAlign: 'center' }}>
+            {notice}
+          </p>
+        )}
 
-        {['board', 'marble', 'hint'].map((cat) => {
-          const title = cat === 'board' ? 'Board Themes' : cat === 'marble' ? 'Balls & Marbles' : 'Game Hint Tokens';
-          const list = SHOP_ITEMS.filter((i) => i.category === cat);
-          return (
-            <div key={cat} style={{ marginBottom: 28 }}>
-              <h2 className="display-italic" style={{ fontSize: '1.25rem', marginBottom: 12 }}>{title}</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
-                {list.map((item) => {
-                  const unlocked = cat === 'hint' ? false : (eco?.unlockedItems || []).includes(item.id);
-                  const equipped = eco?.equippedBoard === item.id || eco?.equippedMarble === item.id;
-                  const hintCount = cat === 'hint' ? eco?.hints?.[item.slug] || 0 : 0;
-                  return (
-                    <div key={item.id} className="panel" style={{ display: 'flex', flexDirection: 'column', gap: 10, borderColor: equipped ? 'var(--lime)' : undefined }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '1.75rem' }}>{item.preview}</span>
-                        {cat === 'hint' ? (
-                          <span className="badge">Owned: {hintCount}</span>
-                        ) : equipped ? (
-                          <span className="badge badge-lime">Equipped</span>
-                        ) : unlocked ? (
-                          <span className="badge">Unlocked</span>
-                        ) : (
-                          <span className="badge" style={{ color: 'var(--amber)', borderColor: 'rgba(255,159,28,0.4)' }}>🪙 {item.price}</span>
-                        )}
-                      </div>
-                      <div>
-                        <div style={{ fontWeight: 700, fontSize: '1rem' }}>{item.name}</div>
-                        <div className="muted" style={{ fontSize: '0.82rem', marginTop: 2 }}>{item.desc}</div>
-                      </div>
-                      <button
-                        type="button"
-                        className={`btn btn-sm ${equipped ? 'btn-secondary' : 'btn-primary'}`}
-                        disabled={equipped}
-                        onClick={() => handleItemAction(item.id)}
-                        style={{ marginTop: 'auto' }}
-                      >
-                        {equipped ? 'Equipped' : unlocked ? 'Equip' : `Buy (${item.price} 🪙)`}
-                      </button>
-                    </div>
-                  );
-                })}
+        {/* Category Tabs */}
+        <div className="pills" style={{ justifyContent: 'center', marginBottom: 20 }} role="tablist">
+          {SHOP_TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === t.id}
+              className={`pill${activeTab === t.id ? ' active' : ''}`}
+              onClick={() => setActiveTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 4-Col Desktop / 2-Col Mobile Shelf Grid */}
+        <div className="tp-shop-grid">
+          {visibleItems.map((item) => {
+            const isHint = activeTab === 'hint';
+            const unlocked = !isHint && (eco?.unlockedItems || []).includes(item.id);
+            const equipped = eco?.equippedBoard === item.id || eco?.equippedMarble === item.id;
+            const hintCount = isHint ? eco?.hints?.[item.slug] || 0 : 0;
+            const missingCoins = Math.max(0, item.price - coins);
+            const canAfford = missingCoins === 0;
+            const disabled = !unlocked && !canAfford;
+
+            return (
+              <div
+                key={item.id}
+                className={`tp-shop-card${equipped ? ' is-equipped' : ''}${sparkleId === item.id ? ' is-sparkle' : ''}`}
+              >
+                <div className="tp-shop-card-top">
+                  {equipped && <span className="tp-shop-badge is-eq">Equipped ✓</span>}
+                  {!equipped && unlocked && <span className="tp-shop-badge is-own">✓ Owned</span>}
+                  {isHint && hintCount > 0 && <span className="tp-shop-badge is-own">Owned: {hintCount}</span>}
+                </div>
+
+                <div className="tp-shop-preview" aria-hidden="true">{item.preview}</div>
+                <div className="tp-shop-item-name">{item.name}</div>
+                <div className="tp-shop-price">🪙 {item.price}</div>
+
+                <button
+                  type="button"
+                  disabled={disabled || equipped}
+                  title={disabled ? `Need ${missingCoins} more coins` : undefined}
+                  className={`btn btn-sm tp-shop-buy-btn${equipped ? ' btn-secondary' : unlocked ? ' btn-secondary' : ' btn-primary'}`}
+                  onClick={() => handleItemAction(item.id)}
+                >
+                  {equipped
+                    ? 'Equipped'
+                    : unlocked
+                    ? 'Equip'
+                    : disabled
+                    ? `Need ${missingCoins} more`
+                    : 'Buy'}
+                </button>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </section>
   );
