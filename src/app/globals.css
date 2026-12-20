@@ -3709,3 +3709,74 @@ button {
   background: #FFFFFF;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
+
+/* === PHASE F TASK 9: REUSABLE CARD SLIDER === */
+.tp-slider-wrap {
+  position: relative;
+}
+.tp-slider-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  cursor: grab;
+  padding: 4px 2px 10px;
+}
+.tp-slider-track::-webkit-scrollbar {
+  display: none;
+}
+.tp-slider-track:active {
+  cursor: grabbing;
+}
+.tp-slider-track > * {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+}
+.tp-slider-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-60%);
+  z-index: 6;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(11, 9, 20, 0.85);
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.tp-slider-arrow.is-prev { left: 6px; }
+.tp-slider-arrow.is-next { right: 6px; }
+.tp-slider-arrow:hover {
+  border-color: var(--magenta);
+  background: rgba(255, 46, 166, 0.25);
+}
+@media (max-width: 699px) {
+  .tp-slider-arrow { display: none; }
+}
+.tp-slider-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tp-slider-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+  padding: 0;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.tp-slider-dot.active {
+  width: 22px;
+  background: var(--magenta);
+}

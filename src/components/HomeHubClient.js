@@ -8,6 +8,7 @@ import DailyCountdown from './DailyCountdown';
 import DailyMissionsStrip from './DailyMissionsStrip';
 import RecentlyPlayedStrip from './RecentlyPlayedStrip';
 import GameCard from './GameCard';
+import CardSlider from './CardSlider';
 
 const TWO_PLAYER_SLUGS = new Set([
   'shabd-guess',
@@ -55,13 +56,6 @@ const TAB_DEFS = [
 ];
 
 function CarouselSection({ title, icon, seeAllHref, games, variant = 'slanted' }) {
-  const railRef = useRef(null);
-
-  function scrollByDir(dir) {
-    if (!railRef.current) return;
-    railRef.current.scrollBy({ left: dir * 340, behavior: 'smooth' });
-  }
-
   return (
     <section className="tp-home-section">
       <div className="tp-section-head">
@@ -69,26 +63,20 @@ function CarouselSection({ title, icon, seeAllHref, games, variant = 'slanted' }
           {icon && <span aria-hidden="true">{icon}</span>}
           <span>{title}</span>
         </h2>
-        <div className="tp-section-controls">
-          {seeAllHref && (
-            <Link href={seeAllHref} className="tp-see-all">
-              See all →
-            </Link>
-          )}
-          <div className="tp-arrow-pair">
-            <button type="button" className="tp-arrow-btn" aria-label={`Scroll ${title} left`} onClick={() => scrollByDir(-1)}>‹</button>
-            <button type="button" className="tp-arrow-btn" aria-label={`Scroll ${title} right`} onClick={() => scrollByDir(1)}>›</button>
-          </div>
-        </div>
+        {seeAllHref && (
+          <Link href={seeAllHref} className="tp-see-all">
+            See all →
+          </Link>
+        )}
       </div>
 
-      <div className="tp-h-carousel" ref={railRef}>
+      <CardSlider itemMinWidth={210} gap={14} ariaLabel={title}>
         {games.map((g) => (
           <div key={g.slug} className="tp-carousel-item">
             <GameCard game={g} variant={variant} showNewBadge={NEW_SLUGS.has(g.slug)} />
           </div>
         ))}
-      </div>
+      </CardSlider>
     </section>
   );
 }
@@ -320,13 +308,13 @@ export default function HomeHubClient() {
           <h2>Featured &amp; Recommended</h2>
           <span className="tp-line" aria-hidden="true" />
         </div>
-        <div className="tp-h-carousel">
+        <CardSlider itemMinWidth={220} gap={14} autoPlayMs={4000} showDots ariaLabel="Featured and Recommended">
           {featuredRow.map((g) => (
             <div key={g.slug} className="tp-carousel-item">
               <GameCard game={g} variant="slanted" showNewBadge={NEW_SLUGS.has(g.slug)} />
             </div>
           ))}
-        </div>
+        </CardSlider>
       </section>
 
       {/* 3. DAILY & HOT TODAY + DAILY MISSIONS */}
@@ -341,13 +329,13 @@ export default function HomeHubClient() {
         <div style={{ marginBottom: 14 }}>
           <DailyMissionsStrip />
         </div>
-        <div className="tp-h-carousel">
+        <CardSlider itemMinWidth={220} gap={14} ariaLabel="Daily and Hot Today">
           {dailyHotGames.map((g) => (
             <div key={g.slug} className="tp-carousel-item">
               <GameCard game={g} variant="slanted" showNewBadge={NEW_SLUGS.has(g.slug)} />
             </div>
           ))}
-        </div>
+        </CardSlider>
       </section>
 
       {/* 4. CATEGORY CARDS ROW (8 cards) */}
