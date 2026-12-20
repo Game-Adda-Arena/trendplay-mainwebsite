@@ -37,6 +37,11 @@ function MultiplayerHubInner() {
   const [roomState, setRoomState] = useState(null);
   const [presenceCount, setPresenceCount] = useState(0);
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [allowSpectators, setAllowSpectators] = useState(true);
+  const [publicRooms, setPublicRooms] = useState([]);
+  const [spectating, setSpectating] = useState(false);
+  const [nextGameSlug, setNextGameSlug] = useState(validParamGame);
+  const [roundSecsLeft, setRoundSecsLeft] = useState(null);
 
   // Live Gameplay state
   const [guessInput, setGuessInput] = useState('');
@@ -89,10 +94,18 @@ function MultiplayerHubInner() {
     return { sb, accessToken: data.session.access_token, uid: data.session.user.id };
   }, []);
 
-  const refreshRoom = useCallback(async (code, accessToken) => {
+  const refreshRoom = useCallback(async (code, accessToken, isSpec = false) => {
     try {
-      const data = await apiFetch(`/api/multiplayer/rooms/${code}`, { token: accessToken });
+      const qs = isSpec ? '?spectate=1' : '';
+      const data = await apiFetch(`/api/multiplayer/rooms/${code}${qs}`, { token: accessToken });
       setRoomState(data);
+      if (Array.isArray(data?.moves)) {
+        setMpGuesses(
+          data.moves
+            .filter((m) => m.guess)
+            .map((m) => ({ guess: String(m.guess), marks: m.marks || [], exact: m.exact }))
+        );
+      }
       return data;
     } catch (err) {
       setMessage(err.message);
@@ -109,16 +122,71 @@ function MultiplayerHubInner() {
       .on('presence', { event: 'sync' }, () => {
         setPresenceCount(Object.keys(channel.presenceState()).length);
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', ...roomFilter }, () => refreshRoom(code, accessToken))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'multiplayer_rooms', ...selfFilter }, () => refreshRoom(code, accessToken))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves', ...roomFilter }, () => refreshRoom(code, accessToken))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', ...roomFilter }, () => refreshRoom(code, accessToken, spectating))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'multiplayer_rooms', ...selfFilter }, () => refreshRoom(code, accessToken, spectating))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves', ...roomFilter }, () => refreshRoom(code, accessToken, spectating))
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') await channel.track({ joinedAt: Date.now() });
       });
     channelRef.current = channel;
     // Lightweight reconnect safety poll (every 5s while inside active lobby/match)
-    pollRef.current = setInterval(() => refreshRoom(code, accessToken), 5000);
-  }, [cleanupChannel, refreshRoom]);
+    pollRef.current = setInterval(() => refreshRoom(code, accessToken, spectating), 5000);
+  }, [cleanupChannel, refreshRoom, spectating]);
+
+  useEffect(() => {
+    const exp = roomState?.currentRound?.prompt_payload?.expiresAt;
+    if (!exp || roomState?.room?.status !== 'active') {
+      setRoundSecsLeft(null);
+      return undefined;
+    }
+    const update = () => setRoundSecsLeft(Math.max(0, Math.floor((new Date(exp).getTime() - Date.now()) / 1000)));
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, [roomState?.currentRound?.prompt_payload?.expiresAt, roomState?.room?.status]);
+
+  useEffect(() => {
+    if (roomCode) return;
+    apiFetch('/api/multiplayer/rooms')
+      .then((res) => { if (Array.isArray(res?.rooms)) setPublicRooms(res.rooms); })
+      .catch(() => {});
+  }, [roomCode, tab]);
+
+  async function handleSpectateRoom(code) {
+    setBusy(true);
+    setMessage('');
+    try {
+      const { sb, accessToken, uid } = await ensureSession();
+      setSpectating(true);
+      setRoomCode(code);
+      const data = await refreshRoom(code, accessToken, true);
+      subscribeRoom(sb, code, uid, accessToken, data?.room?.id || null);
+      setMessage(`Spectating live room ${code}.`);
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSwitchGame() {
+    if (!roomCode || !token) return;
+    setBusy(true);
+    try {
+      await apiFetch(`/api/multiplayer/rooms/${roomCode}`, {
+        token,
+        method: 'PATCH',
+        body: { gameSlug: nextGameSlug, totalRounds }
+      });
+      setMpGuesses([]);
+      await refreshRoom(roomCode, token, false);
+      setMessage(`Switched Game Room to ${nextGameSlug}! Ready up to start.`);
+    } catch (err) {
+      setMessage(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const enterRoom = useCallback(async (code, sb, uid, accessToken) => {
     setRoomCode(code);
@@ -196,10 +264,11 @@ function MultiplayerHubInner() {
       const res = await apiFetch('/api/multiplayer/rooms', {
         token: accessToken,
         method: 'POST',
-        body: { gameSlug, maxPlayers, totalRounds, isPrivate: true }
+        body: { gameSlug, maxPlayers, totalRounds, isPrivate: !allowSpectators }
       });
+      setSpectating(false);
       await enterRoom(res.room.room_code, sb, uid, accessToken);
-      setMessage(`Private room ${res.room.room_code} created. Share the invite link below.`);
+      setMessage(`Game room ${res.room.room_code} created. Share the invite link below.`);
     } catch (err) {
       setMessage(err.message);
     } finally {
@@ -318,15 +387,13 @@ function MultiplayerHubInner() {
       }
       const ev = res.evaluation;
       if (ev?.marks && typeof ev?.exact !== 'number') {
-        setMpGuesses((prev) => [...prev, { guess: String(payload.guess || '').toUpperCase(), marks: ev.marks }]);
         setRoundFeedback(`+${res.scoreDelta} pts`);
       } else if (typeof ev?.exact === 'number') {
-        setMpGuesses((prev) => [...prev, { guess: String(payload.guess || ''), marks: ev.marks || [], exact: ev.exact, present: ev.present }]);
-        setRoundFeedback(`${ev.exact} exact · ${ev.present} misplaced (+${res.scoreDelta} pts)`);
+        setRoundFeedback(`${ev.exact}/4 right spot (+${res.scoreDelta} pts)`);
       } else if (ev?.reactionMs) setRoundFeedback(`Recorded ${ev.reactionMs} ms (+${res.scoreDelta} pts)`);
       else setRoundFeedback(res.roundWon ? `Round Won! (+${res.scoreDelta} pts)` : 'Not a match — keep trying!');
       if (res.roundAdvanced) setMpGuesses([]);
-      await refreshRoom(roomCode, token);
+      await refreshRoom(roomCode, token, spectating);
     } catch (err) {
       setRoundFeedback(err.message);
     } finally {
@@ -479,8 +546,12 @@ function MultiplayerHubInner() {
                         <option value={5}>5 Rounds</option>
                       </select>
                     </div>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.86rem', color: 'var(--muted)', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={allowSpectators} onChange={(e) => setAllowSpectators(e.target.checked)} />
+                      <span>Allow Spectators (Public Game Room)</span>
+                    </label>
                     <button type="button" className="btn btn-primary" onClick={handleCreateRoom} disabled={busy}>
-                      Create Room & Invite Link
+                      Create Game Room &amp; Invite Link
                     </button>
                   </div>
                 </div>
@@ -497,10 +568,29 @@ function MultiplayerHubInner() {
                       style={{ letterSpacing: '0.18em', fontWeight: 700 }}
                     />
                     <button type="submit" className="btn btn-secondary" disabled={busy}>
-                      Join Private Room
+                      Join Game Room
                     </button>
                   </form>
                 </div>
+
+                {publicRooms.length > 0 && (
+                  <div className="panel" style={{ gridColumn: '1 / -1' }}>
+                    <h2 style={{ fontSize: '1.15rem', marginBottom: 10 }}>Live Game Rooms to Watch (Spectate)</h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+                      {publicRooms.map((pr) => (
+                        <div key={pr.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                          <div>
+                            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{pr.games?.title || 'Arena'} · {pr.room_code}</div>
+                            <div className="muted" style={{ fontSize: '0.76rem' }}>{pr.status.toUpperCase()} · Round {pr.current_round}/{pr.total_rounds}</div>
+                          </div>
+                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleSpectateRoom(pr.room_code)}>
+                            Spectate
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -575,33 +665,40 @@ function MultiplayerHubInner() {
             {/* LIVE GAMEPLAY STAGE */}
             {room.status === 'active' && roundPrompt && (
               <div className="result-banner" style={{ marginTop: 0 }}>
-                <div className="muted" style={{ fontSize: '0.84rem', marginBottom: 8 }}>
-                  Round {room.current_round} of {room.total_rounds}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                  <div className="muted" style={{ fontSize: '0.84rem' }}>
+                    Round {room.current_round} of {room.total_rounds} {spectating ? '· 👁 Spectating Live' : ''}
+                  </div>
+                  {roundSecsLeft !== null && (
+                    <span className="badge" style={{ borderColor: roundSecsLeft <= 30 ? '#FF5C7A' : 'var(--cyan)', color: roundSecsLeft <= 30 ? '#FF5C7A' : 'var(--cyan)' }}>
+                      ⏱ {String(Math.floor(roundSecsLeft / 60)).padStart(2, '0')}:{String(roundSecsLeft % 60).padStart(2, '0')}
+                    </span>
+                  )}
                 </div>
 
                 {(roundPrompt.type === 'word' || roundPrompt.type === 'lock-code') && (
                   <div>
                     {mpGuesses.length > 0 && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14, alignItems: 'center' }}>
                         {mpGuesses.map((g, gi) => (
                           <div key={gi} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <div style={{ display: 'flex', gap: 4 }}>
+                            <div style={{ display: 'flex', gap: 5 }}>
                               {g.guess.split('').map((ch, ci) => (
-                                <div key={ci} className={`tile tile-${g.marks?.[ci] || 'absent'}`} style={{ width: 34, height: 38, fontSize: '0.95rem' }}>{ch}</div>
+                                <div key={ci} className={`tile tile-${g.marks?.[ci] || 'absent'}`} style={{ width: 38, height: 42, fontSize: '1rem' }}>{ch}</div>
                               ))}
                             </div>
                             {typeof g.exact === 'number' && (
-                              <span className="muted" style={{ fontSize: '0.8rem' }}>{g.exact} exact · {g.present} misplaced</span>
+                              <span className="muted" style={{ fontSize: '0.78rem' }}>{g.exact}/4 right</span>
                             )}
                           </div>
                         ))}
                       </div>
                     )}
                     {roundPrompt.setterId && !roundPrompt.secretReady ? (
-                      roundPrompt.setterId === userId ? (
+                      !spectating && roundPrompt.setterId === userId ? (
                         <form
                           onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ action: 'set_secret', secret: mpSecretInput }); }}
-                          style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
+                          style={{ display: 'flex', gap: 10, flexWrap: 'wrap', maxWidth: 420, margin: '0 auto' }}
                         >
                           <input
                             className="input"
@@ -609,30 +706,85 @@ function MultiplayerHubInner() {
                             value={mpSecretInput}
                             onChange={(e) => setMpSecretInput(roundPrompt.type === 'lock-code' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
                             placeholder={roundPrompt.type === 'lock-code' ? 'Set 4-digit PIN for opponent' : 'Set 5-letter word for opponent'}
-                            style={{ flex: 1, minWidth: 200 }}
+                            style={{ flex: 1, minWidth: 200, textAlign: 'center', letterSpacing: '0.18em', fontWeight: 700 }}
                           />
-                          <button type="submit" className="btn btn-primary" disabled={busy}>Set Secret</button>
+                          <button type="submit" className="btn btn-primary" disabled={busy}>Lock Secret</button>
                         </form>
                       ) : (
-                        <p className="muted" style={{ margin: 0 }}>Waiting for opponent to set the secret for this round...</p>
+                        <p className="muted" style={{ margin: 0, textAlign: 'center' }}>Waiting for Player 1 to set the challenge...</p>
                       )
-                    ) : roundPrompt.setterId === userId ? (
-                      <p className="muted" style={{ margin: 0 }}>Your secret is locked! Opponent is guessing now.</p>
+                    ) : spectating || roundPrompt.setterId === userId ? (
+                      <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
+                        {spectating ? 'Watching live guesses...' : 'Your secret is locked! Watching opponent’s live guesses above.'}
+                      </p>
+                    ) : roundPrompt.type === 'word' ? (
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 12 }}>
+                          {[0, 1, 2, 3, 4].map((i) => (
+                            <div key={i} className="tile" style={{ width: 42, height: 46, borderColor: guessInput[i] ? 'var(--cyan)' : undefined }}>
+                              {guessInput[i] || ''}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="qwerty-board">
+                          {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, rowIdx) => (
+                            <div key={row} className="qwerty-row">
+                              {rowIdx === 2 && (
+                                <button type="button" className="qwerty-key qwerty-key-wide" disabled={busy || guessInput.length !== 5} onClick={() => handleSubmitMove({ guess: guessInput })}>
+                                  ENTER
+                                </button>
+                              )}
+                              {row.split('').map((ch) => (
+                                <button
+                                  key={ch}
+                                  type="button"
+                                  className="qwerty-key"
+                                  onClick={() => setGuessInput((p) => (p.length < 5 ? p + ch : p))}
+                                >
+                                  {ch}
+                                </button>
+                              ))}
+                              {rowIdx === 2 && (
+                                <button type="button" className="qwerty-key qwerty-key-wide" onClick={() => setGuessInput((p) => p.slice(0, -1))}>
+                                  ⌫
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     ) : (
-                      <form
-                        onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ guess: guessInput }); }}
-                        style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}
-                      >
-                        <input
-                          className="input"
-                          maxLength={roundPrompt.length}
-                          value={guessInput}
-                          onChange={(e) => setGuessInput(roundPrompt.type === 'lock-code' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
-                          placeholder={roundPrompt.hint}
-                          style={{ flex: 1, minWidth: 200 }}
-                        />
-                        <button type="submit" className="btn btn-primary" disabled={busy}>Submit</button>
-                      </form>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
+                          {[0, 1, 2, 3].map((i) => (
+                            <div key={i} className="tile" style={{ width: 44, height: 48, borderColor: guessInput[i] ? 'var(--cyan)' : undefined }}>
+                              {guessInput[i] || ''}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="qwerty-board" style={{ maxWidth: 300 }}>
+                          {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['⌫', '0', 'ENTER']].map((row, ri) => (
+                            <div key={ri} className="qwerty-row" style={{ gap: 8 }}>
+                              {row.map((key) => (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  className={`qwerty-key ${key === 'ENTER' ? 'btn-primary' : ''}`}
+                                  style={{ maxWidth: 'none', minHeight: 46, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
+                                  disabled={key === 'ENTER' && (busy || guessInput.length !== 4)}
+                                  onClick={() => {
+                                    if (key === '⌫') setGuessInput((p) => p.slice(0, -1));
+                                    else if (key === 'ENTER') handleSubmitMove({ guess: guessInput });
+                                    else setGuessInput((p) => (p.length < 4 ? p + key : p));
+                                  }}
+                                >
+                                  {key}
+                                </button>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
                 )}
@@ -701,14 +853,25 @@ function MultiplayerHubInner() {
                     </li>
                   ))}
                 </ol>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  style={{ marginTop: 14 }}
-                  onClick={() => { cleanupChannel(); setRoomCode(''); setRoomState(null); setMmStatus('idle'); }}
-                >
-                  Back to Lobby
-                </button>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginTop: 14 }}>
+                  {!spectating && room.host_user_id === userId && (
+                    <>
+                      <select className="input" style={{ width: 'auto', minWidth: 160 }} value={nextGameSlug} onChange={(e) => setNextGameSlug(e.target.value)}>
+                        {MP_GAMES.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
+                      </select>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={handleSwitchGame} disabled={busy}>
+                        Switch Game in Room
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => { cleanupChannel(); setSpectating(false); setRoomCode(''); setRoomState(null); setMmStatus('idle'); }}
+                  >
+                    Back to Lobby
+                  </button>
+                </div>
               </div>
             )}
           </div>

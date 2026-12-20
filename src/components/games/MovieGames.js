@@ -329,6 +329,7 @@ export function FilmLinkGame() {
   const [targetInfo, setTargetInfo] = useState(null);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState('');
+  const [timeLeft, setTimeLeft] = useState(180);
   const [finished, setFinished] = useState(null);
 
   const currentNode = path[path.length - 1];
@@ -338,6 +339,7 @@ export function FilmLinkGame() {
     setPath([{ type: 'movie', ...pair.start }]);
     setPhase('pick_actor');
     setCredits([]);
+    setTimeLeft(180);
     setFinished(null);
     setStartInfo(null);
     setTargetInfo(null);
@@ -418,6 +420,20 @@ export function FilmLinkGame() {
     loadMovieCast(movie.id);
   }
 
+  useEffect(() => {
+    if (finished) return undefined;
+    const id = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          setFinished({ won: false, score: 0, hops });
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [finished, hops]);
+
   return (
     <div className="panel game-stage">
       <div className="pills" style={{ justifyContent: 'center', marginBottom: 14 }}>
@@ -436,6 +452,9 @@ export function FilmLinkGame() {
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, padding: '6px 12px', borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)' }}>
         <span style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.86rem' }}>Hops: {hops}</span>
+        <span style={{ color: timeLeft <= 30 ? '#FF5C7A' : 'var(--cyan)', fontWeight: 700, fontSize: '0.84rem' }}>
+          ⏱ {String(Math.floor(timeLeft / 60)).padStart(2, '0')}:{String(timeLeft % 60).padStart(2, '0')}
+        </span>
         <span className="muted" style={{ fontSize: '0.8rem' }}>Par {pair.par}</span>
       </div>
 
