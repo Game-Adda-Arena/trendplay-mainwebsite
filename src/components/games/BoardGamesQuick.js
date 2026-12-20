@@ -3,6 +3,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { playSound } from '@/lib/sound';
+import {
+  createDotsState,
+  applyLine as applyDotsLine,
+  botMove as getDotsBotMove,
+  scoreOf as getDotsScore,
+  isFinished as isDotsFinished
+} from '@/lib/dotsAndBoxesRules';
 import GameResultBanner from './GameResultBanner';
 
 function findTicTacToeWinner(board, size) {
@@ -241,115 +248,64 @@ export function TicTacToeGame({ lobbyConfig }) {
 }
 
 export function DotsAndBoxesGame({ lobbyConfig }) {
-  const N = 4; // 4x4 dots = 3x3 boxes
+  const [gridN, setGridN] = useState(4); // 4x4 dots = 3x3 boxes
   const [vsBot, setVsBot] = useState(lobbyConfig?.mode !== 'passplay');
-  const [hLines, setHLines] = useState(() => Array(N * (N - 1)).fill(null));
-  const [vLines, setVLines] = useState(() => Array((N - 1) * N).fill(null));
-  const [boxes, setBoxes] = useState(() => Array((N - 1) * (N - 1)).fill(null));
-  const [turn, setTurn] = useState('P1');
+  const difficulty = lobbyConfig?.difficulty || 'medium';
+  const [dotsState, setDotsState] = useState(() => createDotsState(4));
+  const [toast, setToast] = useState('');
   const [finished, setFinished] = useState(null);
 
-  const p1Score = boxes.filter((b) => b === 'P1').length;
-  const p2Score = boxes.filter((b) => b === 'P2').length;
+  const { p1: p1Score, p2: p2Score } = getDotsScore(dotsState);
+  const turn = dotsState.turn === 1 ? 'P1' : 'P2';
 
   const reset = useCallback(
-    (bot = vsBot) => {
+    (bot = vsBot, n = gridN) => {
       setVsBot(bot);
-      setHLines(Array(N * (N - 1)).fill(null));
-      setVLines(Array((N - 1) * N).fill(null));
-      setBoxes(Array((N - 1) * (N - 1)).fill(null));
-      setTurn('P1');
+      setGridN(n);
+      setDotsState(createDotsState(n));
+      setToast('');
       setFinished(null);
     },
-    [vsBot]
+    [vsBot, gridN]
   );
 
-  const applyLine = useCallback(
+  const handleLine = useCallback(
     (type, idx, actor) => {
-      const nextH = [...hLines];
-      const nextV = [...vLines];
-      if (type === 'h') {
-        if (nextH[idx]) return;
-        nextH[idx] = actor;
+      const res = applyDotsLine(dotsState, type, idx, actor);
+      if (!res.valid) return;
+
+      setDotsState(res.state);
+      if (res.captured > 0) {
+        playSound('correct');
+        setToast(`+${res.captured} box${res.captured > 1 ? 'es' : ''}, go again!`);
       } else {
-        if (nextV[idx]) return;
-        nextV[idx] = actor;
+        playSound('tap');
+        setToast('');
       }
 
-      const nextBoxes = [...boxes];
-      let captured = 0;
-      for (let r = 0; r < N - 1; r++) {
-        for (let c = 0; c < N - 1; c++) {
-          const bIdx = r * (N - 1) + c;
-          if (nextBoxes[bIdx]) continue;
-          const top = nextH[r * (N - 1) + c];
-          const bottom = nextH[(r + 1) * (N - 1) + c];
-          const left = nextV[r * N + c];
-          const right = nextV[r * N + (c + 1)];
-          if (top && bottom && left && right) {
-            nextBoxes[bIdx] = actor;
-            captured++;
-          }
-        }
-      }
-
-      setHLines(nextH);
-      setVLines(nextV);
-      setBoxes(nextBoxes);
-      playSound(captured > 0 ? 'correct' : 'tap');
-
-      if (nextBoxes.every(Boolean)) {
-        const s1 = nextBoxes.filter((b) => b === 'P1').length;
-        const s2 = nextBoxes.filter((b) => b === 'P2').length;
-        const won = vsBot ? s1 > s2 : s1 !== s2;
+      if (isDotsFinished(res.state)) {
+        const { p1: s1, p2: s2 } = getDotsScore(res.state);
+        const won = vsBot ? s1 > s2 : false;
         const score = s1 * 120;
         recordLocalGameResult({ slug: 'dots-and-boxes', won, score });
         setFinished({ won, score, answer: `P1: ${s1} vs ${vsBot ? 'Bot' : 'P2'}: ${s2}` });
-        return;
-      }
-
-      if (captured === 0) {
-        setTurn(actor === 'P1' ? 'P2' : 'P1');
       }
     },
-    [hLines, vLines, boxes, vsBot]
+    [dotsState, vsBot]
   );
 
   useEffect(() => {
-    if (!vsBot || turn !== 'P2' || finished) return undefined;
+    if (!vsBot || dotsState.turn !== 2 || finished) return undefined;
     const id = setTimeout(() => {
-      const candidates = [];
-      hLines.forEach((v, i) => { if (!v) candidates.push({ type: 'h', idx: i }); });
-      vLines.forEach((v, i) => { if (!v) candidates.push({ type: 'v', idx: i }); });
-      if (!candidates.length) return;
-
-      // Prefer a line that completes a box
-      for (const cand of candidates) {
-        const th = [...hLines];
-        const tv = [...vLines];
-        if (cand.type === 'h') th[cand.idx] = 'P2';
-        else tv[cand.idx] = 'P2';
-        let completes = false;
-        for (let r = 0; r < N - 1; r++) {
-          for (let c = 0; c < N - 1; c++) {
-            if (boxes[r * (N - 1) + c]) continue;
-            if (th[r * (N - 1) + c] && th[(r + 1) * (N - 1) + c] && tv[r * N + c] && tv[r * N + c + 1]) {
-              completes = true;
-            }
-          }
-        }
-        if (completes) {
-          applyLine(cand.type, cand.idx, 'P2');
-          return;
-        }
-      }
-      const pick = candidates[Math.floor(Math.random() * candidates.length)];
-      applyLine(pick.type, pick.idx, 'P2');
+      const move = getDotsBotMove(dotsState, difficulty);
+      if (move) handleLine(move.type, move.idx, 2);
     }, 360);
     return () => clearTimeout(id);
-  }, [vsBot, turn, finished, hLines, vLines, boxes, applyLine]);
+  }, [vsBot, dotsState, difficulty, finished, handleLine]);
 
-  const step = 76;
+  const N = dotsState.N;
+  const side = N - 1;
+  const step = N === 5 ? 58 : N === 3 ? 96 : 76;
   const pad = 26;
   const svgSize = pad * 2 + (N - 1) * step;
 
@@ -365,24 +321,39 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
           <span style={{ color: '#FF2EA6' }}>P1: {p1Score}</span>
           <span style={{ color: '#00E5FF' }}>{vsBot ? 'Bot' : 'P2'}: {p2Score}</span>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <button type="button" className={`pill${vsBot ? ' active' : ''}`} style={{ minHeight: 36, padding: '0 12px', fontSize: '0.78rem' }} onClick={() => reset(true)}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className={`pill pill-compact${vsBot ? ' active' : ''}`} onClick={() => reset(true, gridN)}>
             vs Bot
           </button>
-          <button type="button" className={`pill${!vsBot ? ' active' : ''}`} style={{ minHeight: 36, padding: '0 12px', fontSize: '0.78rem' }} onClick={() => reset(false)}>
+          <button type="button" className={`pill pill-compact${!vsBot ? ' active' : ''}`} onClick={() => reset(false, gridN)}>
             Pass &amp; Play (2P)
           </button>
+          {[3, 4, 5].map((nOpt) => (
+            <button
+              key={nOpt}
+              type="button"
+              className={`pill pill-compact${gridN === nOpt ? ' active' : ''}`}
+              onClick={() => reset(vsBot, nOpt)}
+            >
+              {nOpt}×{nOpt}
+            </button>
+          ))}
         </div>
       </div>
 
-      <p className="muted" style={{ fontSize: '0.84rem', marginBottom: 10 }}>
+      <p className="muted" style={{ fontSize: '0.84rem', marginBottom: 8 }}>
         {finished ? 'Match Complete!' : turn === 'P1' ? 'Player 1 Turn (Magenta)' : vsBot ? 'Bot Turn (Cyan)...' : 'Player 2 Turn (Cyan)'}
       </p>
+      {toast && (
+        <div className="badge badge-lime" style={{ marginBottom: 8 }}>
+          {toast}
+        </div>
+      )}
 
-      <svg viewBox={`0 0 ${svgSize} ${svgSize}`} style={{ width: '100%', maxWidth: 310, height: 'auto', margin: '0 auto', display: 'block' }}>
-        {boxes.map((owner, bIdx) => {
-          const r = Math.floor(bIdx / (N - 1));
-          const c = bIdx % (N - 1);
+      <svg viewBox={`0 0 ${svgSize} ${svgSize}`} style={{ width: '100%', maxWidth: 320, height: 'auto', margin: '0 auto', display: 'block', touchAction: 'manipulation' }} aria-label="Dots and Boxes board">
+        {dotsState.boxes.map((owner, bIdx) => {
+          const r = Math.floor(bIdx / side);
+          const c = bIdx % side;
           if (!owner) return null;
           return (
             <rect
@@ -392,49 +363,51 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
               width={step - 12}
               height={step - 12}
               rx={8}
-              fill={owner === 'P1' ? 'rgba(255,46,166,0.28)' : 'rgba(0,229,255,0.28)'}
-              stroke={owner === 'P1' ? '#FF2EA6' : '#00E5FF'}
+              fill={owner === 1 ? 'rgba(255,46,166,0.28)' : 'rgba(0,229,255,0.28)'}
+              stroke={owner === 1 ? '#FF2EA6' : '#00E5FF'}
               strokeWidth="1.5"
             />
           );
         })}
 
-        {hLines.map((owner, idx) => {
-          const r = Math.floor(idx / (N - 1));
-          const c = idx % (N - 1);
+        {dotsState.hLines.map((owner, idx) => {
+          const r = Math.floor(idx / side);
+          const c = idx % side;
           const x1 = pad + c * step;
           const y = pad + r * step;
+          const isLast = dotsState.lastMove?.type === 'h' && dotsState.lastMove?.idx === idx;
           return (
-            <g key={`h-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && applyLine('h', idx, turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
-              <line x1={x1} y1={y} x2={x1 + step} y2={y} stroke="transparent" strokeWidth="26" pointerEvents="stroke" />
+            <g key={`h-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && handleLine('h', idx, dotsState.turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
+              <line x1={x1} y1={y} x2={x1 + step} y2={y} stroke="transparent" strokeWidth="36" pointerEvents="stroke" />
               <line
                 x1={x1 + 6}
                 y1={y}
                 x2={x1 + step - 6}
                 y2={y}
-                stroke={owner === 'P1' ? '#FF2EA6' : owner === 'P2' ? '#00E5FF' : 'rgba(242,240,233,0.16)'}
-                strokeWidth={owner ? 5 : 3}
+                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.16)'}
+                strokeWidth={isLast ? 7 : owner ? 5 : 3}
                 strokeLinecap="round"
               />
             </g>
           );
         })}
 
-        {vLines.map((owner, idx) => {
+        {dotsState.vLines.map((owner, idx) => {
           const r = Math.floor(idx / N);
           const c = idx % N;
           const x = pad + c * step;
           const y1 = pad + r * step;
+          const isLast = dotsState.lastMove?.type === 'v' && dotsState.lastMove?.idx === idx;
           return (
-            <g key={`v-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && applyLine('v', idx, turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
-              <line x1={x} y1={y1} x2={x} y2={y1 + step} stroke="transparent" strokeWidth="26" pointerEvents="stroke" />
+            <g key={`v-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && handleLine('v', idx, dotsState.turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
+              <line x1={x} y1={y1} x2={x} y2={y1 + step} stroke="transparent" strokeWidth="36" pointerEvents="stroke" />
               <line
                 x1={x}
                 y1={y1 + 6}
                 x2={x}
                 y2={y1 + step - 6}
-                stroke={owner === 'P1' ? '#FF2EA6' : owner === 'P2' ? '#00E5FF' : 'rgba(242,240,233,0.16)'}
-                strokeWidth={owner ? 5 : 3}
+                stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.16)'}
+                strokeWidth={isLast ? 7 : owner ? 5 : 3}
                 strokeLinecap="round"
               />
             </g>
@@ -455,7 +428,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
           answer={finished.answer}
           gameTitle="DOTS & BOXES"
           shareText={`TRENDPLAY · Dots & Boxes\n🟦 ${finished.answer} · Score: ${finished.score}`}
-          onRestart={() => reset(vsBot)}
+          onRestart={() => reset(vsBot, gridN)}
         />
       )}
     </div>
