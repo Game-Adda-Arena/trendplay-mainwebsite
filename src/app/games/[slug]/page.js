@@ -4,8 +4,10 @@ import { GAMES, getGameBySlug, getRelatedGames } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { GAME_GUIDES } from '@/lib/gameGuides';
 import GamePlayFrame from '@/components/games/GamePlayFrame';
+import GameMaintenancePanel from '@/components/games/GameMaintenancePanel';
 import GameDetailTabs from '@/components/games/GameDetailTabs';
 import GameSidebarWidgets from '@/components/games/GameSidebarWidgets';
+import { getGameStatuses, resolveGameStatus, filterVisibleGames } from '@/lib/gameStatus';
 
 export function generateStaticParams() {
   return GAMES.map((g) => ({ slug: g.slug }));
@@ -18,9 +20,12 @@ export async function generateMetadata({ params }) {
   const image = getStorageAssetUrl(`artwork/games/${slug}.webp`);
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
   const desc = `Play ${game.title} free online on TRENDPLAY — ${game.description} No download or sign-up required.`;
+  const statusMap = await getGameStatuses();
+  const statusInfo = resolveGameStatus(statusMap, slug);
   return {
     title: `${game.title} — Play Free Online`,
     description: desc.slice(0, 160),
+    robots: statusInfo.status === 'maintenance' ? { index: false, follow: true } : undefined,
     alternates: { canonical: `/games/${slug}` },
     openGraph: {
       title: `${game.title} | TRENDPLAY`,
@@ -71,8 +76,12 @@ export default async function GameDetailPage({ params }) {
   const game = getGameBySlug(slug);
   if (!game) notFound();
 
-  const related = getRelatedGames(game.slug, 10);
-  const leftRailGames = GAMES.filter((g) => g.slug !== game.slug).slice(0, 8);
+  const statusMap = await getGameStatuses();
+  const statusInfo = resolveGameStatus(statusMap, slug);
+  if (statusInfo.status === 'hidden') notFound();
+
+  const related = filterVisibleGames(getRelatedGames(game.slug, 10), statusMap);
+  const leftRailGames = filterVisibleGames(GAMES.filter((g) => g.slug !== game.slug), statusMap).slice(0, 8);
   const playNextGames = related.slice(0, 5);
   const guide = GAME_GUIDES[game.slug];
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
@@ -113,7 +122,11 @@ export default async function GameDetailPage({ params }) {
 
         {/* Center Play Area */}
         <div className="tp-game-center">
-          <GamePlayFrame game={game} />
+          {statusInfo.status === 'maintenance' ? (
+            <GameMaintenancePanel game={game} statusInfo={statusInfo} statusMap={statusMap} />
+          ) : (
+            <GamePlayFrame game={game} />
+          )}
           <GameDetailTabs
             game={game}
             guide={guide}

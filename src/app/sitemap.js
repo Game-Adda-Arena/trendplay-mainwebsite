@@ -1,20 +1,44 @@
-import { GAMES } from '@/lib/games';
+import { CATEGORIES, GAMES } from '@/lib/games';
 import { BLOG_POSTS } from '@/content/blog';
+import { getGameStatuses, resolveGameStatus } from '@/lib/gameStatus';
 
-export default function sitemap() {
+export default async function sitemap() {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
   const now = new Date();
+  const statusMap = await getGameStatuses();
 
-  const staticRoutes = ['', '/games', '/daily', '/shop', '/blog', '/faq', '/how-to-play', '/leaderboards', '/multiplayer', '/about', '/contact', '/privacy', '/terms'].map(
-    (route) => ({
-      url: `${baseUrl}${route}`,
-      lastModified: now,
-      changeFrequency: route === '' || route === '/games' ? 'daily' : 'weekly',
-      priority: route === '' ? 1.0 : 0.8
-    })
-  );
+  const staticRoutes = [
+    '',
+    '/games',
+    '/games/multiplayer',
+    '/games/2-player',
+    '/daily',
+    '/tasks',
+    '/shop',
+    '/blog',
+    '/faq',
+    '/how-to-play',
+    '/leaderboards',
+    '/multiplayer',
+    '/about',
+    '/contact',
+    '/privacy',
+    '/terms'
+  ].map((route) => ({
+    url: `${baseUrl}${route}`,
+    lastModified: now,
+    changeFrequency: route === '' || route === '/games' ? 'daily' : 'weekly',
+    priority: route === '' ? 1.0 : 0.8
+  }));
 
-  const gameRoutes = GAMES.map((game) => ({
+  const categoryRoutes = CATEGORIES.filter((c) => c.id !== 'all').map((c) => ({
+    url: `${baseUrl}/games/category/${c.id}`,
+    lastModified: now,
+    changeFrequency: 'weekly',
+    priority: 0.85
+  }));
+
+  const gameRoutes = GAMES.filter((game) => resolveGameStatus(statusMap, game.slug).status === 'live').map((game) => ({
     url: `${baseUrl}/games/${game.slug}`,
     lastModified: now,
     changeFrequency: game.hasDaily ? 'daily' : 'weekly',
@@ -28,5 +52,5 @@ export default function sitemap() {
     priority: 0.75
   }));
 
-  return [...staticRoutes, ...gameRoutes, ...blogRoutes];
+  return [...staticRoutes, ...categoryRoutes, ...gameRoutes, ...blogRoutes];
 }

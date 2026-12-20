@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { getStorageAssetUrl } from '@/lib/assets';
+import { useGameStatus } from '@/components/GameStatusProvider';
 
 const MATCHING_ARTWORK = new Set([
   'shabd-guess',
@@ -58,21 +59,27 @@ export function GameFallbackArt({ game }) {
 export default function GameCard({ game, variant = 'tile', showNewBadge = false }) {
   const [bannerFailed, setBannerFailed] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const statusInfo = useGameStatus(game.slug);
+  if (statusInfo.status === 'hidden') return null;
+
+  const isMaint = statusInfo.status === 'maintenance';
+  const maintStyle = isMaint ? { opacity: 0.6, filter: 'grayscale(50%)' } : undefined;
   const hasArt = MATCHING_ARTWORK.has(game.slug) && !imgFailed;
   const imgSrc = getStorageAssetUrl(`artwork/games/${game.slug}.webp`);
   const slantedSrc = !bannerFailed ? `/artwork/banners/${game.slug}.webp` : imgSrc;
 
   const badges = (
     <div className="game-card-badges">
-      {game.hasDaily && <span className="badge badge-lime">DAILY</span>}
-      {showNewBadge && <span className="badge" style={{ borderColor: 'var(--cyan)', color: 'var(--cyan)' }}>NEW</span>}
-      {game.multiplayer && <span className="badge">MULTIPLAYER</span>}
+      {isMaint && <span className="badge" style={{ borderColor: '#F59E0B', color: '#FDE047', background: 'rgba(17,15,26,0.9)' }}>Under Maintenance</span>}
+      {!isMaint && game.hasDaily && <span className="badge badge-lime">DAILY</span>}
+      {!isMaint && showNewBadge && <span className="badge" style={{ borderColor: 'var(--cyan)', color: 'var(--cyan)' }}>NEW</span>}
+      {!isMaint && game.multiplayer && <span className="badge">MULTIPLAYER</span>}
     </div>
   );
 
   if (variant === 'slanted') {
     return (
-      <Link href={`/games/${game.slug}`} className="tp-slanted-card" style={{ '--accent': game.accent }}>
+      <Link href={`/games/${game.slug}`} className="tp-slanted-card" style={{ '--accent': game.accent, ...maintStyle }}>
         <div className="tp-slanted-bg">
           {hasArt ? (
             <img
@@ -94,7 +101,7 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
         {badges}
         <div className="tp-slanted-content">
           <div className="tp-slanted-title">{game.title}</div>
-          <span className="tp-slanted-play">Play</span>
+          <span className="tp-slanted-play">{isMaint ? 'Back soon' : 'Play'}</span>
         </div>
       </Link>
     );
@@ -102,7 +109,7 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
 
   if (variant === 'row') {
     return (
-      <Link href={`/games/${game.slug}`} className="tp-row-card" style={{ '--accent': game.accent }}>
+      <Link href={`/games/${game.slug}`} className="tp-row-card" style={{ '--accent': game.accent, ...maintStyle }}>
         <div className="tp-row-thumb">
           {hasArt ? (
             <img src={imgSrc} alt={`${game.title} game artwork`} width="120" height="80" loading="lazy" onError={() => setImgFailed(true)} />
@@ -115,17 +122,18 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
           <p className="muted tp-row-desc">{game.description || game.tagline}</p>
           <div className="tp-row-tags">
             <span className="badge">{game.categoryLabel}</span>
-            {game.hasDaily && <span className="badge badge-lime">Daily</span>}
-            {game.multiplayer && <span className="badge">PvP</span>}
+            {isMaint && <span className="badge" style={{ borderColor: '#F59E0B', color: '#FDE047' }}>Under Maintenance</span>}
+            {!isMaint && game.hasDaily && <span className="badge badge-lime">Daily</span>}
+            {!isMaint && game.multiplayer && <span className="badge">PvP</span>}
           </div>
         </div>
-        <span className="btn btn-primary btn-sm tp-row-play">Play</span>
+        <span className="btn btn-primary btn-sm tp-row-play">{isMaint ? 'Back soon' : 'Play'}</span>
       </Link>
     );
   }
 
   return (
-    <Link href={`/games/${game.slug}`} className="game-card-v2" style={{ '--accent': game.accent }}>
+    <Link href={`/games/${game.slug}`} className="game-card-v2" style={{ '--accent': game.accent, ...maintStyle }}>
       <div className="game-card-art-slot">
         {hasArt ? (
           <img

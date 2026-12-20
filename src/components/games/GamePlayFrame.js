@@ -5,6 +5,7 @@ import Link from 'next/link';
 import GameRunner from './GameRunner';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { isSoundEnabled, setSoundEnabled, playSound } from '@/lib/sound';
+import { useGameStatus } from '@/components/GameStatusProvider';
 
 const VOTE_KEY_PREFIX = 'trendplay_vote_v1_';
 
@@ -16,6 +17,7 @@ export default function GamePlayFrame({ game }) {
   const [reported, setReported] = useState(false);
   const [shareMsg, setShareMsg] = useState('');
   const [bannerFailed, setBannerFailed] = useState(false);
+  const liveStatus = useGameStatus(game.slug);
   const adsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
 
   useEffect(() => {
@@ -74,6 +76,14 @@ export default function GamePlayFrame({ game }) {
 
   return (
     <div>
+      {liveStatus.status === 'maintenance' && (
+        <div className="glass-card" style={{ padding: '10px 14px', marginBottom: 10, borderColor: '#F59E0B', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '0.84rem', color: '#FDE047', fontWeight: 700 }}>
+            This game just went under maintenance. Your progress up to now is saved on this device.
+          </span>
+          <Link href="/games" className="btn btn-secondary btn-sm">Other Games →</Link>
+        </div>
+      )}
       {/* Mobile Compact Header */}
       <div className="tp-game-mobile-head">
         <Link href="/games" className="icon-btn" aria-label="Back to All Games">←</Link>

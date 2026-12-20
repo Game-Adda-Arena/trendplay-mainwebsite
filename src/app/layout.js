@@ -6,6 +6,7 @@ import SidebarNav from '@/components/SidebarNav';
 import SiteFooter from '@/components/SiteFooter';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import { GameStatusProvider } from '@/components/GameStatusProvider';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { GAME_COUNT } from '@/lib/games';
 
@@ -72,6 +73,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${spaceGrotesk.variable} ${inter.variable}`}>
       <head>
+        <link rel="alternate" type="application/rss+xml" title="TRENDPLAY Blog" href="/blog/rss.xml" />
         <link rel="preload" as="image" href={getStorageAssetUrl('artwork/hero-banner-mobile.webp')} media="(max-width: 768px)" fetchPriority="high" />
         <link rel="preload" as="image" href={getStorageAssetUrl('artwork/hero-banner.webp')} media="(min-width: 769px)" fetchPriority="high" />
         <script
@@ -119,14 +121,16 @@ export default function RootLayout({ children }) {
           <span className="tp-glow tp-glow-cyan" />
         </div>
         <div className="tp-app-frame">
-          <SidebarNav />
-          <div className="tp-main-col">
-            <SiteHeader />
-            <div className="tp-glass-shell">
-              <main>{children}</main>
-              <SiteFooter />
+          <GameStatusProvider>
+            <SidebarNav />
+            <div className="tp-main-col">
+              <SiteHeader />
+              <div className="tp-glass-shell">
+                <main>{children}</main>
+                <SiteFooter />
+              </div>
             </div>
-          </div>
+          </GameStatusProvider>
         </div>
         <MobileBottomNav />
       </body>

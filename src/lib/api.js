@@ -20,9 +20,17 @@ export async function apiFetch(path, { token, method = 'GET', body, timeoutMs = 
 
     const data = await res.json().catch(() => null);
     if (!res.ok) {
-      const err = new Error(data?.error?.message || `Request failed (${res.status})`);
+      if (res.status === 503 && data?.code === 'GAME_UNDER_MAINTENANCE' && typeof window !== 'undefined') {
+        const m = window.location.pathname.match(/\/games\/([^/]+)/);
+        window.dispatchEvent(
+          new CustomEvent('trendplay:game-maintenance', {
+            detail: { slug: m?.[1] || '', message: data?.message, until: data?.until }
+          })
+        );
+      }
+      const err = new Error(data?.error?.message || data?.message || `Request failed (${res.status})`);
       err.status = res.status;
-      err.code = data?.error?.code;
+      err.code = data?.error?.code || data?.code;
       throw err;
     }
     return data;
