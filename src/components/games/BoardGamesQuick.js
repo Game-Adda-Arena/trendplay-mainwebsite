@@ -356,7 +356,12 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-        <div style={{ display: 'flex', gap: 12, fontWeight: 700, fontSize: '0.9rem' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 700, fontSize: '0.9rem' }}>
+          {lobbyConfig?.onBackToLobby && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={lobbyConfig.onBackToLobby}>
+              ← Lobby
+            </button>
+          )}
           <span style={{ color: '#FF2EA6' }}>P1: {p1Score}</span>
           <span style={{ color: '#00E5FF' }}>{vsBot ? 'Bot' : 'P2'}: {p2Score}</span>
         </div>
@@ -401,7 +406,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
           const y = pad + r * step;
           return (
             <g key={`h-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && applyLine('h', idx, turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
-              <line x1={x1} y1={y} x2={x1 + step} y2={y} stroke="transparent" strokeWidth="22" />
+              <line x1={x1} y1={y} x2={x1 + step} y2={y} stroke="transparent" strokeWidth="26" pointerEvents="stroke" />
               <line
                 x1={x1 + 6}
                 y1={y}
@@ -422,7 +427,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
           const y1 = pad + r * step;
           return (
             <g key={`v-${idx}`} onClick={() => (!vsBot || turn === 'P1') && !finished && applyLine('v', idx, turn)} style={{ cursor: owner ? 'default' : 'pointer' }}>
-              <line x1={x} y1={y1} x2={x} y2={y1 + step} stroke="transparent" strokeWidth="22" />
+              <line x1={x} y1={y1} x2={x} y2={y1 + step} stroke="transparent" strokeWidth="26" pointerEvents="stroke" />
               <line
                 x1={x}
                 y1={y1 + 6}

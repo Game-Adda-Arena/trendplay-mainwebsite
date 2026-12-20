@@ -26,7 +26,7 @@ const post = {
       heading: 'Special Action Cards: 4, 5, 7, 10, J, Q, and K',
       paragraphs: [
         'Number cards 3, 6, 8, and 9 move one of your stones forward by that exact number of holes, hopping one hole at a time. Special cards give Jackaroo its tactical depth:',
-        '4 moves your stone 4 steps backward (-4). 5 lets you move ANY open stone on the board—yours or a rival’s—forward 5 steps. 7 lets you split 7 steps across two of your stones (e.g. 3 + 4). 10 moves 10 steps or lets you pick one of an opponent’s face-down cards to discard. Jack (J) swaps one of your stones with an opponent’s stone. Queen (Q) moves 12 steps forward. King (K) moves 13 steps and kills every rival stone along its path!'
+        '4 moves your stone 4 steps backward (-4). 5 lets you move ANY open stone on the board—yours or a rival’s—forward 5 steps. 7 lets you split 7 steps across two of your stones (e.g. 3 + 4). 10 moves 10 steps or makes an opponent discard a card. Jack (J) swaps one of your stones with an opponent’s stone. Queen (Q) forces an opponent to discard a card. King (K) moves 13 steps and kills every rival stone along its path!'
       ]
     },
     {

@@ -98,20 +98,24 @@ test('7 split totals exactly 7 across two stones', () => {
   for (const m of splits) assert.equal(m.stepsA + m.stepsB, 7);
 });
 
-test('J swaps stone with opponent, Q moves 12, K kills along path, 10 discards chosen opponent card', () => {
+test('J swaps stone with opponent, Q discards opponent card, K kills along path, 10 discards chosen opponent card', () => {
   const state = {
     ...createJackarooState({ playerCount: 2 }),
     marbles: { p1: [0, -1, -1, -1], p2: [3, 9, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
   };
-  // Q = 12
+  // Q = opponent discard
   const qMoves = getLegalMoves(state, 'p1', { id: 'Q♦', rank: 'Q', suit: '♦' });
-  assert.equal(qMoves.find((m) => m.type === 'move')?.steps, 12);
+  assert.ok(qMoves.some((m) => m.type === 'discard_opp'));
 
-  // K kills all opponent stones on path
-  state.hands.p1 = [{ id: 'K♠', rank: 'K', suit: '♠' }];
-  const k13 = getLegalMoves(state, 'p1', state.hands.p1[0]).find((m) => m.type === 'move' && m.steps === 13);
+  // K kills all opponent stones on path (when p1 is NOT locked on start, move p1 from 1 -> 14)
+  const kState = {
+    ...state,
+    marbles: { p1: [1, -1, -1, -1], p2: [3, 9, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+  };
+  kState.hands.p1 = [{ id: 'K♠', rank: 'K', suit: '♠' }];
+  const k13 = getLegalMoves(kState, 'p1', kState.hands.p1[0]).find((m) => m.type === 'move' && m.steps === 13);
   assert.equal(k13?.kills.length, 2);
-  const afterK = applyJackarooMove(state, 'p1', 'K♠', k13).state;
+  const afterK = applyJackarooMove(kState, 'p1', 'K♠', k13).state;
   assert.equal(afterK.marbles.p2[0], -1);
   assert.equal(afterK.marbles.p2[1], -1);
 
@@ -128,6 +132,23 @@ test('J swaps stone with opponent, Q moves 12, K kills along path, 10 discards c
   const after10 = applyJackarooMove(s3, 'p1', '10♣', { type: 'discard_opp', oppPlayer: 'p2', oppCardIdx: 1 }).state;
   assert.equal(after10.hands.p2.length, 3);
   assert.ok(!after10.hands.p2.some((c) => c.id === targetCardId));
+});
+
+test('Locked start hole blocks passing, and connected star (47 -> 5) jumps across', () => {
+  const state = {
+    ...createJackarooState({ playerCount: 2 }),
+    marbles: { p1: [0, -1, -1, -1], p2: [45, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+  };
+  // p2 at 45 moving 2 lands on star 47 and jumps to connected 5th-hole star 5!
+  const m2 = getLegalMoves(state, 'p2', { id: '2♠', rank: '2', suit: '♠' }).find((m) => m.type === 'move');
+  assert.equal(m2?.dest, 5);
+  // p2 at 55 would be blocked by p1's locked start 0
+  const blockedState = {
+    ...createJackarooState({ playerCount: 2 }),
+    marbles: { p1: [0, -1, -1, -1], p2: [55, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+  };
+  const mBlocked = getLegalMoves(blockedState, 'p2', { id: '3♠', rank: '3', suit: '♠' }).find((m) => m.type === 'move');
+  assert.equal(mBlocked, undefined);
 });
 
 test('4P finished player controls partner stones and team wins when both partners finish', () => {

@@ -485,14 +485,17 @@ export function JackarooGame({ lobbyConfig }) {
 
   const highlightedDestinations = selectedStone
     ? filteredMoves.filter((m) => m.type === 'move' && m.targetPlayer === selectedStone.player && m.ballIdx === selectedStone.ballIdx)
-    : [];
+    : selectedCard && optionMode !== 'discard_opp'
+      ? filteredMoves.filter((m) => m.type === 'move')
+      : [];
 
   const canEnterLane = (card) =>
     getLegalMoves(game, game.turn, card).some((m) => (typeof m.dest === 'number' && m.dest >= 100) || (typeof m.destA === 'number' && m.destA >= 100) || (typeof m.destB === 'number' && m.destB >= 100));
 
   const onlyBurn = selectedCard && allMovesForCard.length === 1 && allMovesForCard[0].type === 'burn';
-  const showDiscardPicker = selectedCard && optionMode === 'discard_opp';
-  const discardTargetOpp = showDiscardPicker ? allMovesForCard.find((m) => m.type === 'discard_opp')?.oppPlayer : null;
+  const isDiscardAction = selectedCard && (selectedCard.rank === 'Q' || optionMode === 'discard_opp');
+  const showDiscardPicker = isDiscardAction && game.mode === 'passplay';
+  const discardTargetOpp = isDiscardAction ? allMovesForCard.find((m) => m.type === 'discard_opp')?.oppPlayer : null;
 
   return (
     <div style={{ textAlign: 'center', background: theme.bg, borderRadius: 20, padding: '12px 10px 16px', border: `1px solid ${theme.boardStroke}55`, maxWidth: 480, margin: '0 auto', position: 'relative' }}>
@@ -574,6 +577,9 @@ export function JackarooGame({ lobbyConfig }) {
             ))}
           </defs>
           <rect x="12" y="10" width="256" height="380" rx="48" fill={theme.boardFill} stroke={theme.boardStroke} strokeWidth="3.5" />
+          {/* Connected Star Shortcut Bridges (47 <-> 5 and 19 <-> 33) */}
+          <line x1={PTS_2P[47][0]} y1={PTS_2P[47][1]} x2={PTS_2P[5][0]} y2={PTS_2P[5][1]} stroke="#FDE047" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="4 4" />
+          <line x1={PTS_2P[19][0]} y1={PTS_2P[19][1]} x2={PTS_2P[33][0]} y2={PTS_2P[33][1]} stroke="#FDE047" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="4 4" />
           {/* 56 Outer Holes */}
           {PTS_2P.map(([x, y], i) => {
             const destMove = highlightedDestinations.find((m) => m.dest === i);
@@ -725,9 +731,21 @@ export function JackarooGame({ lobbyConfig }) {
                   Move {selectedCard.rank === 'A' ? '1 / 11' : selectedCard.rank === 'K' ? '13' : selectedCard.rank}
                 </button>
               )}
-              {selectedCard.rank === '10' && allMovesForCard.some((m) => m.type === 'discard_opp') && (
-                <button type="button" className={`btn btn-sm ${optionMode === 'discard_opp' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setOptionMode('discard_opp'); setStatus('Tap one of your opponent’s face-down cards.'); }}>
-                  Make Opponent Discard
+              {(selectedCard.rank === '10' || selectedCard.rank === 'Q') && allMovesForCard.some((m) => m.type === 'discard_opp') && (
+                <button
+                  type="button"
+                  className={`btn btn-sm ${optionMode === 'discard_opp' ? 'btn-primary' : 'btn-secondary'}`}
+                  onClick={() => {
+                    const dMove = allMovesForCard.find((m) => m.type === 'discard_opp');
+                    if (game.mode !== 'passplay' && dMove) {
+                      executeMove(game.turn, selectedCard, dMove);
+                    } else {
+                      setOptionMode('discard_opp');
+                      setStatus(`${dMove?.oppPlayer?.toUpperCase()}: Pick which card to discard.`);
+                    }
+                  }}
+                >
+                  Opponent Discards Card
                 </button>
               )}
               {onlyBurn && (

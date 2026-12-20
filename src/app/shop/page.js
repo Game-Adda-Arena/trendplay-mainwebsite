@@ -197,7 +197,7 @@ export default function ShopPage() {
 
   const visibleItems =
     activeTab === 'recommended'
-      ? SHOP_ITEMS.filter((i) => i.featured || i.category === 'hint')
+      ? SHOP_ITEMS.filter((i) => !i.featured)
       : SHOP_ITEMS.filter((i) => i.category === activeTab);
 
   const adStatus = eco ? getAdStatus(adsConfig.dailyLimit, adsConfig.cooldownSec) : { limitReached: false, cooldownLeft: 0 };
@@ -211,32 +211,32 @@ export default function ShopPage() {
           </div>
         )}
 
-        {/* 3.1 STOREFRONT HERO ENTRANCE */}
-        {!entered && (
-          <div className={`tp-store-entrance${doorOpening ? ' is-opening' : ''}`}>
-            {!heroImgFailed ? (
-              <picture>
-                <source media="(max-width: 699px)" srcSet="/artwork/shop/shop-hero-mobile.jpg" />
-                <img
-                  src="/artwork/shop/shop-hero.jpg"
-                  alt="TRENDPLAY Shop storefront"
-                  width="1536"
-                  height="1024"
-                  className="tp-store-entrance-img"
-                  onError={() => setHeroImgFailed(true)}
-                />
-              </picture>
-            ) : (
-              <div className="tp-store-scene" aria-hidden="true" />
-            )}
-            <div className="tp-store-entrance-scrim" aria-hidden="true" />
+        {/* 3.1 STOREFRONT HERO (Full door before entering, compact storefront banner after entering) */}
+        <div className={`tp-store-entrance${doorOpening ? ' is-opening' : ''}${entered ? ' is-compact' : ''}`}>
+          {!heroImgFailed ? (
+            <picture>
+              <source media="(max-width: 699px)" srcSet="/artwork/shop/shop-hero-mobile.jpg" />
+              <img
+                src="/artwork/shop/shop-hero.jpg"
+                alt="TRENDPLAY Shop storefront"
+                width="1536"
+                height="1024"
+                className="tp-store-entrance-img"
+                onError={() => setHeroImgFailed(true)}
+              />
+            </picture>
+          ) : (
+            <div className="tp-store-scene" aria-hidden="true" />
+          )}
+          <div className="tp-store-entrance-scrim" aria-hidden="true" />
 
-            <div className="tp-store-side-labels" aria-hidden="true">
-              <span className="tp-sign-pill">Daily Deals</span>
-              <span className="tp-sign-pill">Marbles</span>
-              <span className="tp-sign-pill">Hints</span>
-            </div>
+          <div className="tp-store-side-labels" aria-hidden="true">
+            <span className="tp-sign-pill">Daily Deals</span>
+            <span className="tp-sign-pill">Marbles</span>
+            <span className="tp-sign-pill">Hints</span>
+          </div>
 
+          {!entered && (
             <div className="tp-store-door-overlay">
               <button
                 type="button"
@@ -257,8 +257,8 @@ export default function ShopPage() {
                 <span>Instant unlock</span>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* 3.2 SHOP TOP BAR + LAYOUT */}
         <div ref={shelfRef} className="tp-shop-topbar">

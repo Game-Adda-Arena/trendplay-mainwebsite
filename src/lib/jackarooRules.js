@@ -16,9 +16,9 @@ export const CARD_RULES = {
   7: { split: 7, badge: '7 SPLIT', desc: 'Split 7 steps across two of your stones' },
   8: { move: [8], badge: '8', desc: 'Move 8 steps forward' },
   9: { move: [9], badge: '9', desc: 'Move 9 steps forward' },
-  10: { move: [10], discardOpp: true, badge: '10/DROP', desc: 'Move 10 steps, OR make an opponent discard' },
+  10: { move: [10], discardOpp: true, badge: '10/DROP', desc: 'Move 10 steps, OR opponent discards a card' },
   J: { swap: true, badge: 'SWAP', desc: 'Swap one of your stones with an opponent’s stone' },
-  Q: { move: [12], badge: '12', desc: 'Move 12 steps forward' },
+  Q: { discardOpp: true, badge: 'Q/DROP', desc: 'Opponent discards a card from their hand' },
   K: { move: [13], killAll: true, enter: true, badge: '13/KILL', desc: 'Move 13 steps (kill-all on path), OR bring a new stone out' }
 };
 
@@ -26,7 +26,8 @@ export const RULE_DESC = Object.fromEntries(
   Object.entries(CARD_RULES).map(([k, v]) => [k, v.desc])
 );
 
-export const TURN_SECONDS = 30;
+export const TURN_SECONDS = 15;
+export const STAR_SHORTCUTS_2P = { 47: 5, 19: 33 };
 
 export function getBoardConfig(playerCount = 2) {
   return BOARDS[playerCount === 4 ? 4 : 2];
@@ -160,6 +161,18 @@ function getOccupant(marbles, activePlayers, pos) {
   return null;
 }
 
+function isStartLockedAt(state, pos, movingPlayer) {
+  const active = getActivePlayers(state.playerCount);
+  for (const pl of active) {
+    const startPos = getStartPos(state.playerCount, pl);
+    if (pos === startPos && state.marbles[pl].includes(startPos)) {
+      // Locked start hole blocks everyone except the owner when leaving it
+      return true;
+    }
+  }
+  return false;
+}
+
 export function computeStoneMove(state, targetPlayer, currentPos, steps) {
   const cfg = getBoardConfig(state.playerCount);
   const { trackLen, laneLen } = cfg;
@@ -173,7 +186,6 @@ export function computeStoneMove(state, targetPlayer, currentPos, steps) {
     const curSlot = currentPos - 99;
     const nextSlot = curSlot + steps;
     if (nextSlot > laneLen) return null;
-    // Cannot land on or jump over own stone inside the lane
     for (let s = curSlot + 1; s <= nextSlot; s++) {
       if (ownStones.includes(99 + s)) return null;
     }
@@ -184,12 +196,23 @@ export function computeStoneMove(state, targetPlayer, currentPos, steps) {
 
   // Backward move on outer track
   if (steps < 0) {
-    const dest = ((currentPos + steps) % trackLen + trackLen) % trackLen;
+    const path = [];
+    let cursor = currentPos;
+    for (let k = 0; k < Math.abs(steps); k++) {
+      cursor = (cursor - 1 + trackLen) % trackLen;
+      if (isStartLockedAt(state, cursor, targetPlayer)) return null;
+      path.push(cursor);
+    }
+    let dest = cursor;
+    // Connected star jump (2P): if landing on 47 or 19, jump to connected 5th-hole star (5 or 33)
+    if (state.playerCount === 2 && STAR_SHORTCUTS_2P[dest] !== undefined) {
+      const jumped = STAR_SHORTCUTS_2P[dest];
+      if (!ownStones.includes(jumped)) {
+        dest = jumped;
+        path.push(jumped);
+      }
+    }
     if (ownStones.includes(dest)) return null;
-    const path = Array.from(
-      { length: Math.abs(steps) },
-      (_, k) => ((currentPos - k - 1) % trackLen + trackLen) % trackLen
-    );
     return { dest, path };
   }
 
@@ -197,19 +220,60 @@ export function computeStoneMove(state, targetPlayer, currentPos, steps) {
   const walked = (currentPos - startPos + trackLen) % trackLen;
   const entryWalked = trackLen - 2; // middle hole of tip row, 2 holes before start
 
+  // If stone is on a connected star portal (47 or 19 in 2P) and next start is locked, allow 1-step jump across star bridge
+  if (state.playerCount === 2 && STAR_SHORTCUTS_2P[currentPos] !== undefined && steps >= 1) {
+    const bridgePos = STAR_SHORTCUTS_2P[currentPos];
+    const remaining = steps - 1;
+    const bridgeDest = (bridgePos + remaining) % trackLen;
+    let blocked = false;
+    const bridgePath = [bridgePos];
+    for (let k = 1; k <= remaining; k++) {
+      const p = (bridgePos + k) % trackLen;
+      if (isStartLockedAt(state, p, targetPlayer)) {
+        blocked = true;
+        break;
+      }
+      bridgePath.push(p);
+    }
+    if (!blocked && !ownStones.includes(bridgeDest)) {
+      // If normal path is blocked by locked start, take the star bridge
+      const normalFirstCheck = (currentPos + 1) % trackLen;
+      if (isStartLockedAt(state, normalFirstCheck, targetPlayer) || walked > entryWalked) {
+        return { dest: bridgeDest, path: bridgePath };
+      }
+    }
+  }
+
   // Stone at walked === trackLen - 1 (1 hole before start) wraps around outer track
   if (walked > entryWalked) {
-    const dest = (currentPos + steps) % trackLen;
+    const path = [];
+    for (let k = 1; k <= steps; k++) {
+      const p = (currentPos + k) % trackLen;
+      if (isStartLockedAt(state, p, targetPlayer)) return null;
+      path.push(p);
+    }
+    const dest = path[path.length - 1];
     if (ownStones.includes(dest)) return null;
-    const path = Array.from({ length: steps }, (_, k) => (currentPos + k + 1) % trackLen);
     return { dest, path };
   }
 
   const nextWalked = walked + steps;
   if (nextWalked <= entryWalked) {
-    const dest = (currentPos + steps) % trackLen;
+    const path = [];
+    for (let k = 1; k <= steps; k++) {
+      const p = (currentPos + k) % trackLen;
+      if (isStartLockedAt(state, p, targetPlayer)) return null;
+      path.push(p);
+    }
+    let dest = path[path.length - 1];
+    if (state.playerCount === 2 && STAR_SHORTCUTS_2P[dest] !== undefined) {
+      const jumped = STAR_SHORTCUTS_2P[dest];
+      if (!ownStones.includes(jumped)) {
+        dest = jumped;
+        path.push(jumped);
+      }
+    }
     if (ownStones.includes(dest)) return null;
-    const path = Array.from({ length: steps }, (_, k) => (currentPos + k + 1) % trackLen);
     return { dest, path };
   }
 
@@ -222,7 +286,13 @@ export function computeStoneMove(state, targetPlayer, currentPos, steps) {
   const path = [];
   for (let k = 1; k <= steps; k++) {
     const w = walked + k;
-    path.push(w <= entryWalked ? (currentPos + k) % trackLen : 99 + (w - entryWalked));
+    if (w <= entryWalked) {
+      const p = (currentPos + k) % trackLen;
+      if (isStartLockedAt(state, p, targetPlayer)) return null;
+      path.push(p);
+    } else {
+      path.push(99 + (w - entryWalked));
+    }
   }
   return { dest: 99 + laneSlot, path };
 }
