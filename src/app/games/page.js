@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import GameCatalog from '@/components/GameCatalog';
 import { GAME_COUNT, GAMES } from '@/lib/games';
 
@@ -34,9 +35,11 @@ export default function GamesPage() {
           <h1 className="hero-title" style={{ fontSize: 'clamp(2rem, 4vw, 3rem)', marginTop: 14 }}>
             Choose Your Arena
           </h1>
-          <p className="muted">16 instant-play viral &amp; daily browser games — no download required.</p>
+          <p className="muted">{GAME_COUNT} instant-play viral &amp; daily browser games — no download required.</p>
         </div>
-        <GameCatalog />
+        <Suspense fallback={<div className="muted">Loading games...</div>}>
+          <GameCatalog />
+        </Suspense>
       </div>
     </section>
   );

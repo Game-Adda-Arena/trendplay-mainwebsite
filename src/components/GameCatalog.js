@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CATEGORIES, GAMES } from '@/lib/games';
 import GameCard from './GameCard';
 import Icon from './Icon';
@@ -20,6 +20,12 @@ const TWO_PLAYER_SLUGS = new Set(['shabd-guess', 'lock-code', 'tic-tac-toe', 'do
 
 export default function GameCatalog({ initialCategory = 'all', showHeader = false, compactGrid = false }) {
   const [active, setActive] = useState(initialCategory);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const cat = new URLSearchParams(window.location.search).get('category');
+    if (cat) setActive(cat);
+  }, []);
   const filtered =
     active === 'all'
       ? GAMES

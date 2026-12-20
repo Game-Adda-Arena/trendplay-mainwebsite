@@ -324,7 +324,7 @@ export const GAMES = [
     categoryLabel: 'Board Games',
     accent: '#FF2EA6',
     hasDaily: false,
-    multiplayer: false,
+    multiplayer: true,
     description: 'Play 3×3 Classic or 5×5 (4-in-a-row) Tic-Tac-Toe against our Smart Bot or Pass & Play with a friend.',
     instructions: [
       'Choose 3×3 (3-in-a-row) or 5×5 (4-in-a-row) mode.',
@@ -340,7 +340,7 @@ export const GAMES = [
     categoryLabel: 'Board Games',
     accent: '#00E5FF',
     hasDaily: false,
-    multiplayer: false,
+    multiplayer: true,
     description: 'Draw lines between glowing dots to close boxes, chain extra turns, and outscore your opponent.',
     instructions: [
       'Tap any faint edge between two dots to claim a line.',
@@ -357,7 +357,7 @@ export const GAMES = [
     trending: true,
     accent: '#F59E0B',
     hasDaily: false,
-    multiplayer: false,
+    multiplayer: true,
     description: 'Play full legal Chess with highlighted moves, check alerts, auto-Queen promotion, Smart Bot, and Pass & Play.',
     instructions: [
       'Tap any piece to highlight all legal destination squares.',
@@ -374,7 +374,7 @@ export const GAMES = [
     trending: true,
     accent: '#A3E635',
     hasDaily: false,
-    multiplayer: false,
+    multiplayer: true,
     description: 'Roll the dice, unlock tokens on 6, capture rivals on unsafe tiles, and race home before the 5-minute clock ends.',
     instructions: [
       'Roll a 6 to bring a token out of your home yard.',
@@ -391,7 +391,7 @@ export const GAMES = [
     trending: true,
     accent: '#F59E0B',
     hasDaily: false,
-    multiplayer: false,
+    multiplayer: true,
     description: 'Play 52-card Jackaroo (no jokers) with custom A, 2, 4 (-4), 5, 7 (split), 10, J (swap), Q (discard), and K (13 kill-all) rules.',
     instructions: [
       'Use A, 2, or K to bring a marble onto the track.',

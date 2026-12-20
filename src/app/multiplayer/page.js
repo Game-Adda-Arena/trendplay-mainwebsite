@@ -8,6 +8,7 @@ import { getStorageAssetUrl } from '@/lib/assets';
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 import Icon from '@/components/Icon';
+import { cardImageSrc, cardImageAlt, cardBackSrc } from '@/lib/jackarooCardArt';
 
 const MP_GAMES = GAMES.filter((g) => g.multiplayer);
 const BOT_OPPONENTS = ['Aarav_99', 'DiyaPlays', 'Kabir_X', 'Rohan_Pro', 'MeeraLive'];
@@ -1041,6 +1042,178 @@ function MultiplayerHubInner() {
                     {reactionPhase === 'ready' ? 'STRIKE NOW!' : reactionPhase === 'waiting' ? 'HOLD FOR NEON...' : 'TAP TO ARM ROUND'}
                   </button>
                 )}
+
+                {roundPrompt.type === 'board' && (() => {
+                  const turnOrder = Array.isArray(roundPrompt.turnOrder) ? roundPrompt.turnOrder : [];
+                  const turnUid = turnOrder[Number(roundPrompt.turnIdx || 0)];
+                  const isMyTurn = !spectating && turnUid === userId;
+                  const turnPlayerName = players.find((p) => p.user_id === turnUid)?.display_name || 'Opponent';
+                  const bs = roundPrompt.boardState || {};
+                  const gSlug = roundPrompt.gameSlug;
+
+                  return (
+                    <div style={{ display: 'grid', gap: 14, textAlign: 'center' }}>
+                      <div className="badge" style={{ margin: '0 auto', borderColor: isMyTurn ? 'var(--lime)' : 'var(--border)', color: isMyTurn ? 'var(--lime)' : 'var(--muted)' }}>
+                        {isMyTurn ? 'Your Turn!' : `Waiting for ${turnPlayerName}...`}
+                      </div>
+
+                      {gSlug === 'tic-tac-toe' && (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, maxWidth: 260, margin: '0 auto', width: '100%' }}>
+                          {(bs.board || Array(9).fill(null)).map((cell, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              disabled={!isMyTurn || Boolean(cell) || busy}
+                              onClick={() => handleSubmitMove({ cell })}
+                              style={{
+                                aspectRatio: '1 / 1',
+                                borderRadius: 12,
+                                border: '1px solid rgba(168,85,247,0.45)',
+                                background: '#0E0B1A',
+                                color: cell === 'X' ? '#FF2EA6' : '#00E5FF',
+                                fontSize: '1.8rem',
+                                fontWeight: 900,
+                                cursor: isMyTurn && !cell ? 'pointer' : 'default'
+                              }}
+                            >
+                              {cell || ''}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {gSlug === 'dots-and-boxes' && (() => {
+                        const N = 4;
+                        const side = 3;
+                        const step = 76;
+                        const pad = 26;
+                        const svgSize = pad * 2 + (N - 1) * step;
+                        const hLines = bs.hLines || Array(12).fill(0);
+                        const vLines = bs.vLines || Array(12).fill(0);
+                        const boxes = bs.boxes || Array(9).fill(0);
+                        return (
+                          <svg viewBox={`0 0 ${svgSize} ${svgSize}`} style={{ width: '100%', maxWidth: 300, margin: '0 auto', display: 'block', touchAction: 'manipulation' }}>
+                            {boxes.map((owner, bIdx) => {
+                              if (!owner) return null;
+                              const r = Math.floor(bIdx / side);
+                              const c = bIdx % side;
+                              return <rect key={`b-${bIdx}`} x={pad + c * step + 6} y={pad + r * step + 6} width={step - 12} height={step - 12} rx={8} fill={owner === 1 ? 'rgba(255,46,166,0.28)' : 'rgba(0,229,255,0.28)'} />;
+                            })}
+                            {hLines.map((owner, idx) => {
+                              const r = Math.floor(idx / side);
+                              const c = idx % side;
+                              const x1 = pad + c * step;
+                              const y = pad + r * step;
+                              return (
+                                <g key={`h-${idx}`} onClick={() => isMyTurn && !owner && !busy && handleSubmitMove({ lineType: 'h', idx })} style={{ cursor: isMyTurn && !owner ? 'pointer' : 'default' }}>
+                                  <line x1={x1} y1={y} x2={x1 + step} y2={y} stroke="transparent" strokeWidth="36" pointerEvents="all" />
+                                  <line x1={x1 + 6} y1={y} x2={x1 + step - 6} y2={y} stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.2)'} strokeWidth={owner ? 5 : 3} strokeLinecap="round" />
+                                </g>
+                              );
+                            })}
+                            {vLines.map((owner, idx) => {
+                              const r = Math.floor(idx / N);
+                              const c = idx % N;
+                              const x = pad + c * step;
+                              const y1 = pad + r * step;
+                              return (
+                                <g key={`v-${idx}`} onClick={() => isMyTurn && !owner && !busy && handleSubmitMove({ lineType: 'v', idx })} style={{ cursor: isMyTurn && !owner ? 'pointer' : 'default' }}>
+                                  <line x1={x} y1={y1} x2={x} y2={y1 + step} stroke="transparent" strokeWidth="36" pointerEvents="all" />
+                                  <line x1={x} y1={y1 + 6} x2={x} y2={y1 + step - 6} stroke={owner === 1 ? '#FF2EA6' : owner === 2 ? '#00E5FF' : 'rgba(242,240,233,0.2)'} strokeWidth={owner ? 5 : 3} strokeLinecap="round" />
+                                </g>
+                              );
+                            })}
+                            {Array.from({ length: 16 }).map((_, i) => <circle key={i} cx={pad + (i % 4) * step} cy={pad + Math.floor(i / 4) * step} r="6" fill="#F2F0E9" />)}
+                          </svg>
+                        );
+                      })()}
+
+                      {gSlug === 'jackaroo' && (() => {
+                        const myHand = roundPrompt.myHand || [];
+                        const oppIds = turnOrder.filter((id) => id !== userId);
+                        const discard = bs.discardPile || [];
+                        const topCard = discard[discard.length - 1] || null;
+                        return (
+                          <div style={{ display: 'grid', gap: 14 }}>
+                            <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>
+                              {oppIds.map((oid) => {
+                                const pName = players.find((p) => p.user_id === oid)?.display_name || 'Opponent';
+                                const cnt = bs.handCounts?.[oid] ?? 0;
+                                return (
+                                  <div key={oid} className="tp-glass" style={{ padding: '8px 12px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                                    <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>{pName}:</span>
+                                    <div style={{ display: 'flex', gap: 4 }}>
+                                      {Array.from({ length: cnt }).map((_, i) => (
+                                        <img key={i} src={cardBackSrc()} alt="Face-down card" width={24} height={36} style={{ borderRadius: 4, objectFit: 'cover' }} />
+                                      ))}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+
+                            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
+                              {topCard ? (
+                                <div style={{ width: 84, aspectRatio: '2 / 3', borderRadius: 10, overflow: 'hidden', border: '2px solid var(--cyan)' }}>
+                                  <img src={cardImageSrc(topCard)} alt={cardImageAlt(topCard)} width={240} height={360} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                </div>
+                              ) : (
+                                <div className="muted" style={{ fontSize: '0.84rem', padding: '18px 24px', borderRadius: 12, border: '1px dashed var(--border)' }}>
+                                  No card played yet
+                                </div>
+                              )}
+                            </div>
+
+                            {bs.lastAction && <div className="muted" style={{ fontSize: '0.82rem' }}>{bs.lastAction}</div>}
+
+                            {!spectating && (
+                              <div>
+                                <div className="muted" style={{ fontSize: '0.76rem', marginBottom: 6 }}>Your Hand (Private — only you can see these cards)</div>
+                                <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                  {myHand.map((card) => (
+                                    <button
+                                      key={card.id}
+                                      type="button"
+                                      disabled={!isMyTurn || busy}
+                                      onClick={() => handleSubmitMove({ cardId: card.id, action: `Played ${card.id}` })}
+                                      style={{
+                                        width: 78,
+                                        aspectRatio: '2 / 3',
+                                        padding: 0,
+                                        borderRadius: 10,
+                                        overflow: 'hidden',
+                                        border: isMyTurn ? '2px solid #C5F36A' : '1px solid var(--border)',
+                                        opacity: isMyTurn ? 1 : 0.6,
+                                        cursor: isMyTurn ? 'pointer' : 'default'
+                                      }}
+                                    >
+                                      <img src={cardImageSrc(card)} alt={cardImageAlt(card)} width={240} height={360} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+
+                      {(gSlug === 'chess' || gSlug === 'ludo') && (
+                        <div style={{ display: 'grid', gap: 10 }}>
+                          <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+                            Room synced ({(bs.moves || []).length} moves recorded).
+                          </p>
+                          {isMyTurn && (
+                            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: gSlug === 'ludo' ? `Rolled ${1 + Math.floor(Math.random() * 6)}` : 'Made move' })}>
+                                {gSlug === 'ludo' ? 'Roll & Send Move' : 'Send Turn Move'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {roundFeedback && <p style={{ marginTop: 12, marginBottom: 0, color: 'var(--lime)' }}>{roundFeedback}</p>}
                 {activeSlug && <p className="muted" style={{ fontSize: '0.78rem', marginTop: 8, marginBottom: 0 }}>Moves validated server-side for {activeSlug}.</p>}
