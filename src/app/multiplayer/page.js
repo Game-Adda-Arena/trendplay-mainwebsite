@@ -159,6 +159,27 @@ function MultiplayerHubInner() {
   }, [roomState?.currentRound?.prompt_payload?.expiresAt, roomState?.room?.status]);
 
   useEffect(() => {
+    if (!initialInviteCode || !/^[A-Z0-9]{6}$/.test(initialInviteCode) || roomCode) return;
+    let active = true;
+    (async () => {
+      setBusy(true);
+      try {
+        const { sb, accessToken, uid } = await ensureSession();
+        await apiFetch(`/api/multiplayer/rooms/${initialInviteCode}/join`, { token: accessToken, method: 'POST' });
+        if (active) {
+          await enterRoom(initialInviteCode, sb, uid, accessToken);
+          setMessage(`Joined room ${initialInviteCode}! Tap Mark Ready when set.`);
+        }
+      } catch (err) {
+        if (active) setMessage(err.message);
+      } finally {
+        if (active) setBusy(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [initialInviteCode, roomCode, ensureSession, enterRoom]);
+
+  useEffect(() => {
     if (roomCode) return;
     apiFetch('/api/multiplayer/rooms')
       .then((res) => { if (Array.isArray(res?.rooms)) setPublicRooms(res.rooms); })
@@ -629,6 +650,15 @@ function MultiplayerHubInner() {
                 </h2>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(`Join my TRENDPLAY ${room.games?.title || 'Game'} room! Code: ${room.room_code}\nhttps://www.trendplay.online/multiplayer?code=${room.room_code}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary btn-sm"
+                  style={{ borderColor: 'rgba(37, 211, 102, 0.5)', color: '#4ADE80' }}
+                >
+                  Share on WhatsApp
+                </a>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyInvite}>
                   {copiedInvite ? 'Invite Link Copied!' : 'Copy Invite Link'}
                 </button>
@@ -649,6 +679,34 @@ function MultiplayerHubInner() {
                 )}
               </div>
             </div>
+
+            {/* Ready Status Prompt Banner */}
+            {room.status === 'waiting' && (
+              <div style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 12, background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.4)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                {me && !me.is_ready ? (
+                  <>
+                    <span style={{ color: 'var(--amber)', fontWeight: 700, fontSize: '0.88rem' }}>
+                      Tap &ldquo;Mark Ready&rdquo; so the Host can start the match!
+                    </span>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => handleToggleReady(true)}>
+                      Mark Ready Now ✓
+                    </button>
+                  </>
+                ) : isHost ? (
+                  <span style={{ color: players.every((p) => p.is_ready) && players.length >= 2 ? 'var(--lime)' : 'var(--cyan)', fontWeight: 700, fontSize: '0.88rem' }}>
+                    {players.length < 2
+                      ? 'Share on WhatsApp or Copy Invite Link — waiting for a friend to join...'
+                      : players.every((p) => p.is_ready)
+                      ? 'All players are Ready! Tap Start Match →'
+                      : `Waiting for ${players.filter((p) => !p.is_ready).map((p) => p.display_name).join(', ')} to tap Ready...`}
+                  </span>
+                ) : (
+                  <span style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.88rem' }}>
+                    You are Ready! Waiting for Host to start the match...
+                  </span>
+                )}
+              </div>
+            )}
 
             {/* Floating Live Reactions + Reaction Bar */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14, padding: '8px 12px', borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
