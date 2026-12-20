@@ -69,11 +69,30 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false,
   const slantedSrc = imgSrc;
 
   const badges = (
-    <div className="game-card-badges">
-      {isMaint && <span className="badge" style={{ borderColor: '#F59E0B', color: '#FDE047', background: 'rgba(17,15,26,0.9)' }}>Under Maintenance</span>}
-      {!isMaint && game.hasDaily && <span className="badge badge-lime">DAILY</span>}
-      {!isMaint && showNewBadge && <span className="badge" style={{ borderColor: 'var(--cyan)', color: 'var(--cyan)' }}>NEW</span>}
-      {!isMaint && game.multiplayer && <span className="badge">MULTIPLAYER</span>}
+    <div className="tp-card-badges-row">
+      <div className="tp-card-badges-left">
+        {isMaint ? (
+          <span className="tp-card-chip is-maint">Under Maintenance</span>
+        ) : (
+          <>
+            {game.hasDaily && (
+              <span className="tp-card-chip is-daily" title="Daily Challenge">
+                <Icon name="nav-daily" size={14} alt="" />
+                <span className="tp-chip-label">Daily</span>
+              </span>
+            )}
+            {game.multiplayer && (
+              <span className="tp-card-chip is-multi" title="Multiplayer">
+                <Icon name="nav-multiplayer" size={14} alt="" />
+                <span className="tp-chip-label">PvP</span>
+              </span>
+            )}
+          </>
+        )}
+      </div>
+      {!isMaint && showNewBadge && (
+        <span className="tp-card-chip is-new">NEW</span>
+      )}
     </div>
   );
 
@@ -131,7 +150,7 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false,
   }
 
   return (
-    <Link href={`/games/${game.slug}`} className="game-card-v2" style={{ '--accent': game.accent, ...maintStyle }}>
+    <Link href={`/games/${game.slug}`} className="game-card-v2" style={{ '--accent': game.accent, ...maintStyle }} aria-label={`${game.title} — ${game.categoryLabel}`}>
       <div className="game-card-art-slot">
         {hasArt ? (
           <img
@@ -150,7 +169,11 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false,
         {badges}
       </div>
       <div className="game-card-title-bar">
-        <span className="game-card-name">{game.title}</span>
+        <div className="tp-card-meta">
+          <span className="game-card-name">{game.title}</span>
+          <span className="tp-card-cat">{game.categoryLabel}</span>
+        </div>
+        <span className="tp-card-play-pill">{isMaint ? 'Soon' : 'Play'}</span>
       </div>
     </Link>
   );
