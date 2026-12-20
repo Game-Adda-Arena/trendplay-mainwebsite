@@ -8,9 +8,11 @@ import {
   buyOrEquipShopItem,
   claimDailyCoins,
   getAdStatus,
+  getServerNowMs,
   readEconomy,
   recordRewardedAdCoin
 } from '@/lib/economy';
+import { getBuiltinCatalogItems, getCatalog, getEffectivePrice, isItemActiveNow } from '@/lib/shopCatalog';
 import { getIstDateString } from '@/lib/games';
 import { getBrowserSupabase } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
@@ -23,6 +25,7 @@ const SHOP_TABS = [
   { id: 'recommended', label: 'Recommended', disabled: false },
   { id: 'marble', label: 'Marbles', disabled: false },
   { id: 'board', label: 'Board Themes', disabled: false },
+  { id: 'cardback', label: 'Card Backs', disabled: false },
   { id: 'hint', label: 'Hints', disabled: false },
   { id: 'avatars', label: 'Avatars (Coming soon)', disabled: true }
 ];
@@ -50,6 +53,9 @@ export default function ShopPage() {
   const [getCoinsModal, setGetCoinsModal] = useState(null); // { needed: number }
   const [adBusy, setAdBusy] = useState(false);
   const [adMsg, setAdMsg] = useState('');
+  const [catalogItems, setCatalogItems] = useState(() => getBuiltinCatalogItems());
+  const [banners, setBanners] = useState([]);
+  const [bannerIdx, setBannerIdx] = useState(0);
   const shelfRef = useRef(null);
 
   const showToast = (msg, type = 'ok') => {
@@ -97,8 +103,23 @@ export default function ShopPage() {
       })
       .catch(() => {});
 
+    getCatalog()
+      .then((cat) => {
+        if (Array.isArray(cat?.items) && cat.items.length) setCatalogItems(cat.items);
+        if (Array.isArray(cat?.banners)) setBanners(cat.banners);
+      })
+      .catch(() => {});
+
     return () => window.removeEventListener('trendplay:economy-updated', sync);
   }, []);
+
+  useEffect(() => {
+    if (banners.length <= 1) return undefined;
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return undefined;
+    const id = setInterval(() => setBannerIdx((i) => (i + 1) % banners.length), 6000);
+    return () => clearInterval(id);
+  }, [banners.length]);
 
   const today = getIstDateString();
   const coins = eco?.coins ?? 100;
@@ -139,9 +160,10 @@ export default function ShopPage() {
     showToast(`Claimed ${parts.join(' & ')}!`);
   }
 
-  function executeBuyOrEquip(item) {
-    const res = buyOrEquipShopItem(item.id);
+  function executeBuyOrEquip(item, expectedPrice) {
+    const res = buyOrEquipShopItem(item.id, { catalogItems, expectedPrice });
     if (!res.ok) {
+      if (res.priceChanged) getCatalog({ force: true }).then((c) => c?.items && setCatalogItems(c.items));
       showToast(res.error, 'err');
       return;
     }
@@ -149,22 +171,22 @@ export default function ShopPage() {
     showToast(res.action === 'bought_hint' ? `${item.name} added!` : `Equipped: ${item.name} — Try it in Jackaroo, Ludo, Chess or TTT!`);
   }
 
-  function handleItemClick(item, owned) {
-    if (!owned && item.category !== 'hint' && coins < item.price) {
+  function handleItemClick(item, owned, effectivePrice) {
+    if (!owned && item.category !== 'hint' && coins < effectivePrice) {
       setAdMsg('');
-      setGetCoinsModal({ needed: item.price - coins });
+      setGetCoinsModal({ needed: effectivePrice - coins });
       return;
     }
-    if (item.category === 'hint' && coins < item.price) {
+    if (item.category === 'hint' && coins < effectivePrice) {
       setAdMsg('');
-      setGetCoinsModal({ needed: item.price - coins });
+      setGetCoinsModal({ needed: effectivePrice - coins });
       return;
     }
-    if (!owned && item.price >= 250) {
-      setConfirmItem(item);
+    if (!owned && effectivePrice >= 250) {
+      setConfirmItem({ ...item, effectivePrice });
       return;
     }
-    executeBuyOrEquip(item);
+    executeBuyOrEquip(item, effectivePrice);
   }
 
   async function handleWatchAd() {
@@ -196,10 +218,19 @@ export default function ShopPage() {
     }
   }
 
+  const nowMs = getServerNowMs(eco);
+  const activeGrants = (eco?.grants || []).filter((g) => new Date(g.expires_at).getTime() > nowMs);
+  const grantById = new Map(activeGrants.map((g) => [g.item_id, g]));
+
+  const activeCatalog = catalogItems.filter((i) => {
+    const owned = eco?.unlockedItems?.includes(i.id) || grantById.has(i.id);
+    return owned || isItemActiveNow(i, nowMs);
+  });
+
   const visibleItems =
     activeTab === 'recommended'
-      ? SHOP_ITEMS.filter((i) => !i.featured)
-      : SHOP_ITEMS.filter((i) => i.category === activeTab);
+      ? activeCatalog.filter((i) => !i.featured)
+      : activeCatalog.filter((i) => i.category === activeTab);
 
   const adStatus = eco ? getAdStatus(adsConfig.dailyLimit, adsConfig.cooldownSec) : { limitReached: false, cooldownLeft: 0 };
 
@@ -316,6 +347,50 @@ export default function ShopPage() {
 
           {/* Main Shelf */}
           <div className="tp-shop-main">
+            {banners.length > 0 && (() => {
+              const b = banners[bannerIdx % banners.length];
+              return (
+                <div className="tp-glass" style={{ position: 'relative', overflow: 'hidden', marginBottom: 16, minHeight: 140 }}>
+                  {b.imageUrl && (
+                    <img src={b.imageUrl} alt={b.title} width="1600" height="600" style={{ width: '100%', height: 170, objectFit: 'cover', display: 'block' }} />
+                  )}
+                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(7,6,11,0.92) 0%, rgba(7,6,11,0.45) 55%, transparent 100%)', padding: '18px 22px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 6 }}>
+                    <strong style={{ fontSize: '1.15rem' }}>{b.title}</strong>
+                    {b.subtitle && <span className="muted" style={{ fontSize: '0.84rem', maxWidth: 360 }}>{b.subtitle}</span>}
+                    {b.itemId && (
+                      <button type="button" className="btn btn-primary btn-sm" style={{ alignSelf: 'flex-start', marginTop: 4 }} onClick={() => setActiveTab('recommended')}>
+                        View Drop →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {activeGrants.length > 0 && (
+              <div className="tp-glass" style={{ padding: '12px 16px', marginBottom: 16, borderColor: 'rgba(0,229,255,0.45)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                  <Icon name="ui-gift" size={20} alt="" />
+                  <strong style={{ fontSize: '0.94rem', color: 'var(--cyan)' }}>Active Trial Gifts</strong>
+                </div>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  {activeGrants.map((g) => {
+                    const item = activeCatalog.find((i) => i.id === g.item_id) || { id: g.item_id, name: g.item_id, category: 'marble' };
+                    const daysLeft = Math.max(1, Math.ceil((new Date(g.expires_at).getTime() - nowMs) / 86400000));
+                    return (
+                      <div key={g.item_id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 10px', borderRadius: 12, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}>
+                        <span style={{ fontWeight: 700, fontSize: '0.82rem' }}>{item.name}</span>
+                        <span className="badge" style={{ fontSize: '0.68rem', color: '#FDE047' }}>{daysLeft}d left</span>
+                        <button type="button" className="btn btn-primary btn-sm" style={{ minHeight: 32, padding: '0 10px', fontSize: '0.74rem' }} onClick={() => executeBuyOrEquip(item, 0)}>
+                          Equip
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {activeTab === 'recommended' && (
               <div className="tp-daily-offer-box">
                 <div className="tp-daily-offer-head">
@@ -348,28 +423,37 @@ export default function ShopPage() {
                     </button>
                   </div>
 
-                  {SHOP_ITEMS.filter((i) => i.featured).slice(0, 3).map((item) => {
-                    const unlocked = eco?.unlockedItems?.includes(item.id) || item.price === 0;
-                    const equipped = eco?.equippedMarble === item.id || eco?.equippedBoard === item.id;
-                    const needMore = !unlocked && coins < item.price;
+                  {activeCatalog.filter((i) => i.featured).slice(0, 3).map((item) => {
+                    const grant = grantById.get(item.id);
+                    const effPrice = getEffectivePrice(item, nowMs);
+                    const unlocked = eco?.unlockedItems?.includes(item.id) || Boolean(grant) || effPrice === 0;
+                    const equipped = eco?.equippedMarble === item.id || eco?.equippedBoard === item.id || eco?.equippedCardback === item.id;
+                    const needMore = !unlocked && coins < effPrice;
+                    const onSale = effPrice < item.price && effPrice > 0;
                     return (
                       <div key={item.id} className="tp-shop-tile">
-                        {(equipped || item.badge) && (
+                        {(equipped || grant || onSale || item.badge) && (
                           <span className={`tp-tile-badge ${equipped ? 'is-ok' : ''}`}>
-                            {equipped ? 'Equipped ✓' : item.badge}
+                            {equipped ? 'Equipped ✓' : grant ? 'Trial' : onSale ? 'SALE' : item.badge}
                           </span>
                         )}
                         <div className="tp-tile-art"><ShopItemArt item={item} size={88} /></div>
                         <div className="tp-tile-name">{item.name}</div>
-                        <div className="muted tp-tile-desc">{item.desc}</div>
+                        <div className="muted tp-tile-desc">{item.description || item.desc}</div>
                         <button
                           type="button"
                           className={`btn btn-sm ${equipped ? 'btn-secondary' : 'btn-primary'}`}
                           style={{ width: '100%', minHeight: 44, gap: 6 }}
-                          onClick={() => handleItemClick(item, unlocked)}
+                          onClick={() => handleItemClick(item, unlocked, effPrice)}
                           disabled={equipped}
                         >
-                          {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : (<><Icon name="ui-coin" size={16} alt="" /><span>{item.price}</span></>)}
+                          {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${effPrice - coins} more` : (
+                            <>
+                              <Icon name="ui-coin" size={16} alt="" />
+                              {onSale && <span style={{ textDecoration: 'line-through', opacity: 0.65, fontSize: '0.75rem' }}>{item.price}</span>}
+                              <span>{effPrice}</span>
+                            </>
+                          )}
                         </button>
                       </div>
                     );
@@ -389,31 +473,45 @@ export default function ShopPage() {
               <div className="tp-shop-grid">
                 {visibleItems.map((item) => {
                   const isHint = item.category === 'hint';
-                  const unlocked = !isHint && (eco.unlockedItems?.includes(item.id) || item.price === 0);
-                  const equipped = eco.equippedMarble === item.id || eco.equippedBoard === item.id;
-                  const needMore = (isHint || !unlocked) && coins < item.price;
-                  const hintCount = isHint ? eco.hints?.[item.slug] || 0 : 0;
+                  const grant = grantById.get(item.id);
+                  const effPrice = getEffectivePrice(item, nowMs);
+                  const unlocked = !isHint && (eco.unlockedItems?.includes(item.id) || Boolean(grant) || effPrice === 0);
+                  const equipped = eco.equippedMarble === item.id || eco.equippedBoard === item.id || eco.equippedCardback === item.id;
+                  const needMore = (isHint || !unlocked) && coins < effPrice;
+                  const hintKey = item.hintSlug || item.slug;
+                  const hintCount = isHint ? eco.hints?.[hintKey] || 0 : 0;
+                  const onSale = effPrice < item.price && effPrice > 0;
+                  const worksLabel = Array.isArray(item.games) && !item.games.includes('all') ? `Works in: ${item.games.join(', ')}` : '';
 
                   return (
                     <div key={item.id} className="tp-shop-tile">
-                      {(equipped || unlocked || item.badge) && (
+                      {(equipped || unlocked || grant || onSale || item.badge) && (
                         <span className={`tp-tile-badge ${equipped || unlocked ? 'is-ok' : ''}`}>
-                          {equipped ? 'Equipped ✓' : unlocked ? 'Owned' : item.badge}
+                          {equipped ? 'Equipped ✓' : grant ? 'Trial' : unlocked ? 'Owned' : onSale ? 'SALE' : item.badge}
                         </span>
                       )}
                       <div className="tp-tile-art"><ShopItemArt item={item} size={88} /></div>
                       <div className="tp-tile-name">{item.name}</div>
                       <div className="muted tp-tile-desc">
-                        {isHint ? `Owned: ${hintCount}` : item.desc}
+                        {isHint ? `Owned: ${hintCount}` : (item.description || item.desc)}
                       </div>
+                      {worksLabel && (
+                        <div className="muted" style={{ fontSize: '0.68rem', marginBottom: 4 }}>{worksLabel}</div>
+                      )}
                       <button
                         type="button"
                         className={`btn btn-sm ${equipped ? 'btn-secondary' : 'btn-primary'}`}
-                        style={{ width: '100%', minHeight: 44 }}
-                        onClick={() => handleItemClick(item, unlocked)}
+                        style={{ width: '100%', minHeight: 44, gap: 6 }}
+                        onClick={() => handleItemClick(item, unlocked, effPrice)}
                         disabled={equipped}
                       >
-                        {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : (<><Icon name="ui-coin" size={16} alt="" /><span>{item.price}</span></>)}
+                        {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${effPrice - coins} more` : (
+                          <>
+                            <Icon name="ui-coin" size={16} alt="" />
+                            {onSale && <span style={{ textDecoration: 'line-through', opacity: 0.65, fontSize: '0.75rem' }}>{item.price}</span>}
+                            <span>{effPrice}</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   );
@@ -429,11 +527,11 @@ export default function ShopPage() {
             <div className="tp-modal-card" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
               <h3 style={{ margin: '0 0 8px' }}>Confirm Unlock</h3>
               <p className="muted" style={{ margin: '0 0 16px', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                Unlock <strong>{confirmItem.name}</strong> for <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="ui-coin" size={16} alt="" />{confirmItem.price}</strong>?
+                Unlock <strong>{confirmItem.name}</strong> for <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="ui-coin" size={16} alt="" />{confirmItem.effectivePrice ?? confirmItem.price}</strong>?
               </p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmItem(null)}>Cancel</button>
-                <button type="button" className="btn btn-primary btn-sm" onClick={() => executeBuyOrEquip(confirmItem)}>Buy &amp; Equip</button>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => executeBuyOrEquip(confirmItem, confirmItem.effectivePrice ?? confirmItem.price)}>Buy &amp; Equip</button>
               </div>
             </div>
           </div>

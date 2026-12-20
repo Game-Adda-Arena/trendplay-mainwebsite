@@ -312,7 +312,7 @@ export function JackarooGame({ lobbyConfig }) {
   const [showHelp, setShowHelp] = useState(false);
   const [toast, setToast] = useState('');
   const [status, setStatus] = useState('52 cards shuffled! Tap a card to begin.');
-  const { marble: marbleSkin, board: boardTheme } = useEquipped();
+  const { marble: marbleSkin, board: boardTheme, cardbackUrl } = useEquipped('jackaroo');
   const [profileAvatar, setProfileAvatar] = useState('🎮');
   const [profileName, setProfileName] = useState('You');
   const recordedWinRef = useRef(false);
@@ -816,7 +816,7 @@ export function JackarooGame({ lobbyConfig }) {
                     style={{ width: 52, height: 78, padding: 0, borderRadius: 8, border: '2px solid #FF2EA6', background: '#140D24', cursor: 'pointer', overflow: 'hidden' }}
                   >
                     <img
-                      src={cardBackSrc()}
+                      src={cardbackUrl || cardBackSrc()}
                       alt="Face-down card"
                       width={240}
                       height={360}

@@ -93,14 +93,16 @@ test('rewarded ads enforce daily limit, cooldown, and return no_ad when disabled
 });
 
 test('resolveEquipped falls back to defaults for unknown ids', async () => {
-  const { resolveEquipped, DEFAULT_MARBLE, DEFAULT_BOARD } = await import('../src/lib/economy.js');
+  const { resolveEquipped, DEFAULT_MARBLE, DEFAULT_BOARD, DEFAULT_CARDBACK } = await import('../src/lib/economy.js');
   assert.deepEqual(resolveEquipped({ equippedMarble: 'bad-id', equippedBoard: 'nope' }), {
     marble: DEFAULT_MARBLE,
-    board: DEFAULT_BOARD
+    board: DEFAULT_BOARD,
+    cardback: DEFAULT_CARDBACK
   });
   assert.deepEqual(resolveEquipped({ equippedMarble: 'marble-gold', equippedBoard: 'board-cyber' }), {
     marble: 'marble-gold',
-    board: 'board-cyber'
+    board: 'board-cyber',
+    cardback: DEFAULT_CARDBACK
   });
 });
 
@@ -136,5 +138,67 @@ test('guest -> account merge unions unlocked items, keeps higher coins, and logo
     // Equipping unowned item is rejected
     const denied = equipItem('marble-fire');
     assert.equal(denied.ok, false);
+  });
+});
+
+test('Phase 6B: catalog fallback, sale/free pricing, price re-check, grant expiry & game scope', async () => {
+  const {
+    getBuiltinCatalogItems,
+    getEffectivePrice,
+    isItemActiveNow,
+    resolveMarbleStyle,
+    resolveBoardStyle
+  } = await import('../src/lib/shopCatalog.js');
+  const {
+    buyOrEquipShopItem,
+    normalizeExpiredGrants,
+    setActiveEconomyAccount,
+    readEconomy,
+    DEFAULT_MARBLE
+  } = await import('../src/lib/economy.js');
+  const { resolveEquippedForGame } = await import('../src/lib/useEquipped.js');
+
+  assert.equal(getBuiltinCatalogItems().length, 10);
+
+  const now = Date.parse('2026-12-20T12:00:00Z');
+  const saleItem = {
+    id: 'marble-diya',
+    category: 'marble',
+    name: 'Diya',
+    price: 200,
+    salePrice: 120,
+    saleEndsAt: '2026-12-21T00:00:00Z',
+    games: ['jackaroo']
+  };
+  assert.equal(getEffectivePrice(saleItem, now), 120);
+  assert.equal(getEffectivePrice(saleItem, Date.parse('2026-12-22T00:00:00Z')), 200);
+  assert.equal(isItemActiveNow({ ...saleItem, endsAt: '2026-12-20T10:00:00Z' }, now), false);
+
+  assert.equal(resolveMarbleStyle({ style: { base: '#FF00AA', glow: 'javascript:alert(1)' } }).glow, '#00E5FF');
+  assert.equal(resolveBoardStyle({ style: { surface: '#112233', frame: 'bad' } }).frame, '#FF2EA6');
+
+  withMockLocalStorage(() => {
+    setActiveEconomyAccount('user-6b');
+    const staleRes = buyOrEquipShopItem('marble-diya', { catalogItems: [saleItem], expectedPrice: 200 });
+    assert.equal(staleRes.ok, false);
+    assert.equal(staleRes.priceChanged, true);
+
+    // Grant expiry switches equipped marble back to default
+    const cur = readEconomy();
+    window.localStorage.setItem(
+      'trendplay_economy_v2:user-6b',
+      JSON.stringify({
+        ...cur,
+        equippedMarble: 'marble-diya',
+        grants: [{ item_id: 'marble-diya', expires_at: '2026-12-20T11:00:00Z' }]
+      })
+    );
+    const normalized = normalizeExpiredGrants(now);
+    assert.equal(normalized.equippedMarble, DEFAULT_MARBLE);
+
+    // Game scope: Jackaroo-only marble applies in jackaroo, falls back to default in ludo
+    const scopedEco = { equippedMarble: 'marble-diya', equippedBoard: 'board-dark', grants: [] };
+    assert.equal(resolveEquippedForGame(scopedEco, 'jackaroo', [saleItem], now).marble, 'marble-diya');
+    assert.equal(resolveEquippedForGame(scopedEco, 'ludo', [saleItem], now).marble, DEFAULT_MARBLE);
   });
 });

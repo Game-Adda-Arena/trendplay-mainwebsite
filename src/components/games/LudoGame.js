@@ -83,7 +83,7 @@ export function LudoGame({ lobbyConfig }) {
   const [timeLeft, setTimeLeft] = useState(FAST_MODE_SECS);
   const [status, setStatus] = useState('Roll Dice to start!');
   const [finished, setFinished] = useState(null);
-  const { marble: marbleSkin, board: boardTheme } = useEquipped();
+  const { marble: marbleSkin, board: boardTheme } = useEquipped('ludo');
 
   const ludoTheme = BOARD_THEMES[boardTheme] || BOARD_THEMES['board-dark'];
   const ludoSkin = MARBLE_SKINS[marbleSkin] || MARBLE_SKINS['marble-neon'];

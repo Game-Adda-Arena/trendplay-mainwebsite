@@ -73,21 +73,32 @@ export function ShopFallbackSvg({ itemId }) {
 }
 
 export default function ShopItemArt({ item, size = 84 }) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [remoteFailed, setRemoteFailed] = useState(false);
+  const [localFailed, setLocalFailed] = useState(false);
 
-  if (imgFailed) {
+  const src =
+    item.imageUrl && !remoteFailed
+      ? item.imageUrl
+      : !localFailed
+        ? `/artwork/shop/${item.id}.jpg`
+        : null;
+
+  if (!src) {
     return <ShopFallbackSvg itemId={item.id} />;
   }
 
   return (
     <img
-      src={`/artwork/shop/${item.id}.jpg`}
+      src={src}
       alt={item.name}
       width={size}
       height={size}
       style={{ width: size, height: size, objectFit: 'cover', borderRadius: '20%' }}
       loading="lazy"
-      onError={() => setImgFailed(true)}
+      onError={() => {
+        if (item.imageUrl && !remoteFailed) setRemoteFailed(true);
+        else setLocalFailed(true);
+      }}
     />
   );
 }

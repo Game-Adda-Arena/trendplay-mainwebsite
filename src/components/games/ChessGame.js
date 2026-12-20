@@ -227,7 +227,7 @@ export function ChessGame({ lobbyConfig }) {
   const [selected, setSelected] = useState(null);
   const [lastMove, setLastMove] = useState(null);
   const [captured, setCaptured] = useState({ w: [], b: [] });
-  const { board: boardTheme } = useEquipped();
+  const { board: boardTheme } = useEquipped('chess');
   const [finished, setFinished] = useState(null);
 
   const palette = BOARD_PALETTES[boardTheme] || BOARD_PALETTES['board-dark'];

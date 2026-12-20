@@ -7,6 +7,7 @@ const COSMETICS_QUEUE_KEY = 'trendplay_cosmetics_queue_v1';
 export const DAILY_WIN_COIN_CAP = 8;
 export const DEFAULT_MARBLE = 'marble-neon';
 export const DEFAULT_BOARD = 'board-dark';
+export const DEFAULT_CARDBACK = 'jk-back-neon';
 export const VALID_MARBLES = new Set(['marble-neon', 'marble-gold', 'marble-fire', 'marble-emoji']);
 export const VALID_BOARDS = new Set(['board-dark', 'board-cyber', 'board-wood']);
 
@@ -18,12 +19,18 @@ export function getEconomyStorageKey(userId = activeAccountId) {
   return `trendplay_economy_v2:${userId || 'guest'}`;
 }
 
-export function resolveEquipped(eco) {
+export function getServerNowMs(eco) {
+  return Date.now() + (Number(eco?.serverDeltaMs) || 0);
+}
+
+export function resolveEquipped(eco, validIds = null) {
   const rawMarble = eco?.equippedMarble;
   const rawBoard = eco?.equippedBoard;
+  const rawCardback = eco?.equippedCardback;
   return {
-    marble: VALID_MARBLES.has(rawMarble) ? rawMarble : DEFAULT_MARBLE,
-    board: VALID_BOARDS.has(rawBoard) ? rawBoard : DEFAULT_BOARD
+    marble: VALID_MARBLES.has(rawMarble) || validIds?.has(rawMarble) ? rawMarble : DEFAULT_MARBLE,
+    board: VALID_BOARDS.has(rawBoard) || validIds?.has(rawBoard) ? rawBoard : DEFAULT_BOARD,
+    cardback: rawCardback === DEFAULT_CARDBACK || validIds?.has(rawCardback) ? rawCardback : DEFAULT_CARDBACK
   };
 }
 
@@ -239,6 +246,27 @@ export async function syncCosmeticsWithSupabase(supabase, userId) {
   activeSupabaseClient = supabase;
   setActiveEconomyAccount(userId);
   try {
+    const rpcRes = await supabase.rpc('cosmetics_get');
+    if (!rpcRes.error && rpcRes.data) {
+      const local = readEconomy();
+      const d = rpcRes.data;
+      const serverNowMs = d.serverNow ? new Date(d.serverNow).getTime() : Date.now();
+      const serverDeltaMs = Number.isFinite(serverNowMs) ? serverNowMs - Date.now() : 0;
+      const mergedOwned = Array.from(new Set([...(local.unlockedItems || []), ...(d.owned || [])]));
+      const eq = d.equipped || {};
+      saveEconomy({
+        ...local,
+        unlockedItems: mergedOwned,
+        equippedMarble: eq.marble || local.equippedMarble || DEFAULT_MARBLE,
+        equippedBoard: eq.board || local.equippedBoard || DEFAULT_BOARD,
+        equippedCardback: eq.cardback || local.equippedCardback || DEFAULT_CARDBACK,
+        grants: Array.isArray(d.grants) ? d.grants : [],
+        notices: Array.isArray(d.notices) ? d.notices : [],
+        serverDeltaMs
+      });
+      return;
+    }
+
     const { data, error } = await supabase
       .from('user_cosmetics')
       .select('owned, equipped, hints')
@@ -250,13 +278,15 @@ export async function syncCosmeticsWithSupabase(supabase, userId) {
       const mergedOwned = Array.from(new Set([...(local.unlockedItems || []), ...(data.owned || [])]));
       const serverEq = resolveEquipped({
         equippedMarble: data.equipped?.marble,
-        equippedBoard: data.equipped?.board
+        equippedBoard: data.equipped?.board,
+        equippedCardback: data.equipped?.cardback
       });
       const next = saveEconomy({
         ...local,
         unlockedItems: mergedOwned,
         equippedMarble: serverEq.marble,
         equippedBoard: serverEq.board,
+        equippedCardback: serverEq.cardback,
         hints: { ...local.hints, ...(data.hints || {}) }
       });
       await supabase.from('user_cosmetics').upsert({
@@ -381,29 +411,86 @@ export function recordRewardedAdCoin(amount = 20) {
   return { ok: true, added: add, economy: next };
 }
 
-export function buyOrEquipShopItem(itemId) {
-  const item = SHOP_ITEMS.find((i) => i.id === itemId);
+export function normalizeExpiredGrants(nowMs = Date.now()) {
+  const cur = readEconomy();
+  const grants = Array.isArray(cur.grants) ? cur.grants : [];
+  if (grants.length === 0) return cur;
+  const active = grants.filter((g) => new Date(g.expires_at).getTime() > nowMs);
+  const activeIds = new Set(active.map((g) => g.item_id));
+  const unlocked = new Set(cur.unlockedItems || []);
+  let nextMarble = cur.equippedMarble || DEFAULT_MARBLE;
+  let nextBoard = cur.equippedBoard || DEFAULT_BOARD;
+  let nextCardback = cur.equippedCardback || DEFAULT_CARDBACK;
+  let changed = active.length !== grants.length;
+
+  if (nextMarble !== DEFAULT_MARBLE && !unlocked.has(nextMarble) && !activeIds.has(nextMarble)) {
+    nextMarble = DEFAULT_MARBLE;
+    changed = true;
+  }
+  if (nextBoard !== DEFAULT_BOARD && !unlocked.has(nextBoard) && !activeIds.has(nextBoard)) {
+    nextBoard = DEFAULT_BOARD;
+    changed = true;
+  }
+  if (nextCardback !== DEFAULT_CARDBACK && !unlocked.has(nextCardback) && !activeIds.has(nextCardback)) {
+    nextCardback = DEFAULT_CARDBACK;
+    changed = true;
+  }
+  if (!changed) return cur;
+  return saveEconomy({
+    ...cur,
+    grants: active,
+    equippedMarble: nextMarble,
+    equippedBoard: nextBoard,
+    equippedCardback: nextCardback
+  });
+}
+
+export function buyOrEquipShopItem(itemId, opts = {}) {
+  const list = Array.isArray(opts.catalogItems) && opts.catalogItems.length ? opts.catalogItems : SHOP_ITEMS;
+  const item = list.find((i) => i.id === itemId);
   if (!item) return { ok: false, error: 'Item not found.' };
 
   const cur = readEconomy();
+  const nowMs = getServerNowMs(cur);
+  const effectivePrice =
+    item.freeUntil && new Date(item.freeUntil).getTime() > nowMs
+      ? 0
+      : typeof item.salePrice === 'number' && item.salePrice < item.price && (!item.saleEndsAt || new Date(item.saleEndsAt).getTime() > nowMs)
+        ? item.salePrice
+        : Number(item.price || 0);
+
+  if (typeof opts.expectedPrice === 'number' && effectivePrice !== opts.expectedPrice) {
+    return { ok: false, error: 'Price updated, tap again.', priceChanged: true };
+  }
+
   if (item.category === 'hint') {
-    if (cur.coins < item.price) return { ok: false, error: 'Not enough coins.' };
+    if (item.retired || (item.endsAt && new Date(item.endsAt).getTime() <= nowMs)) {
+      return { ok: false, error: 'This hint is no longer available.' };
+    }
+    if (cur.coins < effectivePrice) return { ok: false, error: 'Not enough coins.' };
+    const hintKey = item.hintSlug || item.slug;
     const next = saveEconomy({
       ...cur,
-      coins: cur.coins - item.price,
+      coins: cur.coins - effectivePrice,
       hints: {
         ...cur.hints,
-        [item.slug]: (cur.hints[item.slug] || 0) + 1
+        [hintKey]: (cur.hints[hintKey] || 0) + 1
       }
     });
     return { ok: true, action: 'bought_hint', economy: next };
   }
 
   const unlocked = new Set(cur.unlockedItems || []);
+  const activeGrant = (cur.grants || []).some((g) => g.item_id === item.id && new Date(g.expires_at).getTime() > nowMs);
+  const isGlobalFree = Boolean(item.freeUntil && new Date(item.freeUntil).getTime() > nowMs);
   let coins = cur.coins;
-  if (!unlocked.has(item.id)) {
-    if (coins < item.price) return { ok: false, error: 'Not enough coins.' };
-    coins -= item.price;
+
+  if (!unlocked.has(item.id) && !activeGrant && !isGlobalFree) {
+    if (item.retired || (item.endsAt && new Date(item.endsAt).getTime() <= nowMs)) {
+      return { ok: false, error: 'This item is no longer for sale.' };
+    }
+    if (coins < effectivePrice) return { ok: false, error: 'Not enough coins.' };
+    coins -= effectivePrice;
     unlocked.add(item.id);
   }
 
@@ -412,25 +499,31 @@ export function buyOrEquipShopItem(itemId) {
     coins,
     unlockedItems: Array.from(unlocked),
     equippedMarble: item.category === 'marble' ? item.id : cur.equippedMarble,
-    equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard
+    equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard,
+    equippedCardback: item.category === 'cardback' ? item.id : cur.equippedCardback
   });
   return { ok: true, action: 'equipped', economy: next };
 }
 
-export function equipItem(itemId) {
-  const item = SHOP_ITEMS.find((i) => i.id === itemId);
-  if (!item || (item.category !== 'marble' && item.category !== 'board')) {
+export function equipItem(itemId, catalogItems = null) {
+  const list = Array.isArray(catalogItems) && catalogItems.length ? catalogItems : SHOP_ITEMS;
+  const item = list.find((i) => i.id === itemId);
+  if (!item || !['marble', 'board', 'cardback'].includes(item.category)) {
     return { ok: false, error: 'Item not found.' };
   }
   const cur = readEconomy();
+  const nowMs = getServerNowMs(cur);
   const unlocked = new Set(cur.unlockedItems || []);
-  if (!unlocked.has(itemId)) {
+  const activeGrant = (cur.grants || []).some((g) => g.item_id === itemId && new Date(g.expires_at).getTime() > nowMs);
+  const isGlobalFree = Boolean(item.freeUntil && new Date(item.freeUntil).getTime() > nowMs);
+  if (!unlocked.has(itemId) && !activeGrant && !isGlobalFree) {
     return { ok: false, error: 'Item not owned.' };
   }
   const next = saveEconomy({
     ...cur,
     equippedMarble: item.category === 'marble' ? item.id : cur.equippedMarble,
-    equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard
+    equippedBoard: item.category === 'board' ? item.id : cur.equippedBoard,
+    equippedCardback: item.category === 'cardback' ? item.id : cur.equippedCardback
   });
   return { ok: true, action: 'equipped', economy: next };
 }

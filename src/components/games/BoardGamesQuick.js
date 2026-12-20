@@ -75,7 +75,7 @@ export function TicTacToeGame({ lobbyConfig }) {
   const [board, setBoard] = useState(() => Array(9).fill(null));
   const [turn, setTurn] = useState('X');
   const [result, setResult] = useState(null);
-  const { marble: equippedMarble, board: equippedBoard } = useEquipped();
+  const { marble: equippedMarble, board: equippedBoard } = useEquipped('tic-tac-toe');
   const skinSuffix = equippedMarble.includes('gold') ? 'gold' : equippedMarble.includes('fire') ? 'fire' : 'neon';
   const boardBg =
     equippedBoard === 'board-cyber' ? 'rgba(0, 229, 255, 0.08)' :
@@ -267,7 +267,7 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
   const [dotsState, setDotsState] = useState(() => createDotsState(4));
   const [toast, setToast] = useState('');
   const [finished, setFinished] = useState(null);
-  const { marble: equippedMarble, board: equippedBoard } = useEquipped();
+  const { marble: equippedMarble, board: equippedBoard } = useEquipped('dots-and-boxes');
   const p1Stroke = equippedMarble === 'marble-gold' ? '#FDE047' : equippedMarble === 'marble-fire' ? '#FB923C' : '#FF2EA6';
   const boardFrameStyle =
     equippedBoard === 'board-cyber'
