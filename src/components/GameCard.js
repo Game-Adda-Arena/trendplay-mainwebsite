@@ -57,8 +57,7 @@ export function GameFallbackArt({ game }) {
   );
 }
 
-export default function GameCard({ game, variant = 'tile', showNewBadge = false }) {
-  const [bannerFailed, setBannerFailed] = useState(false);
+export default function GameCard({ game, variant = 'tile', showNewBadge = false, priority = false }) {
   const [imgFailed, setImgFailed] = useState(false);
   const statusInfo = useGameStatus(game.slug);
   if (statusInfo.status === 'hidden') return null;
@@ -67,7 +66,7 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
   const maintStyle = isMaint ? { opacity: 0.6, filter: 'grayscale(50%)' } : undefined;
   const hasArt = MATCHING_ARTWORK.has(game.slug) && !imgFailed;
   const imgSrc = getStorageAssetUrl(`artwork/games/${game.slug}.webp`);
-  const slantedSrc = !bannerFailed ? `/artwork/banners/${game.slug}.webp` : imgSrc;
+  const slantedSrc = imgSrc;
 
   const badges = (
     <div className="game-card-badges">
@@ -88,11 +87,9 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
               alt={`${game.title} game artwork`}
               width="320"
               height="220"
-              loading="lazy"
-              onError={() => {
-                if (!bannerFailed) setBannerFailed(true);
-                else setImgFailed(true);
-              }}
+              loading={priority ? 'eager' : 'lazy'}
+              fetchPriority={priority ? 'high' : undefined}
+              onError={() => setImgFailed(true)}
             />
           ) : (
             <GameFallbackArt game={game} />
@@ -113,7 +110,7 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
       <Link href={`/games/${game.slug}`} className="tp-row-card" style={{ '--accent': game.accent, ...maintStyle }}>
         <div className="tp-row-thumb">
           {hasArt ? (
-            <img src={imgSrc} alt={`${game.title} game artwork`} width="120" height="80" loading="lazy" onError={() => setImgFailed(true)} />
+            <img src={imgSrc} alt={`${game.title} game artwork`} width="120" height="80" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} onError={() => setImgFailed(true)} />
           ) : (
             <GameFallbackArt game={game} />
           )}
@@ -143,7 +140,8 @@ export default function GameCard({ game, variant = 'tile', showNewBadge = false 
             width="374"
             height="246"
             className="game-card-img"
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
             onError={() => setImgFailed(true)}
           />
         ) : (

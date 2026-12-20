@@ -58,8 +58,8 @@ export default function GameCatalog({ initialCategory = 'all', showHeader = fals
       </div>
 
       <div className={compactGrid ? 'games-grid-6' : 'games-grid'}>
-        {filtered.map((game) => (
-          <GameCard key={game.slug} game={game} />
+        {filtered.map((game, idx) => (
+          <GameCard key={game.slug} game={game} priority={idx < 6} />
         ))}
       </div>
     </div>

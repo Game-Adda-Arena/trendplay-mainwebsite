@@ -4,7 +4,7 @@ const ASSET_ALIASES = {
   'artwork/games/word-groups.webp': 'artwork/games/connections.webp'
 };
 
-export function getStorageAssetUrl(relativePath) {
+export function getRemoteStorageAssetUrl(relativePath) {
   const rawClean = String(relativePath || '').replace(/^\/+/, '');
   const clean = ASSET_ALIASES[rawClean] || rawClean;
   if (!clean) return '/';
@@ -12,4 +12,13 @@ export function getStorageAssetUrl(relativePath) {
     return `${SUPABASE_URL}/storage/v1/object/public/game-assets/${clean}`;
   }
   return `/${clean}`;
+}
+
+export function getStorageAssetUrl(relativePath) {
+  const rawClean = String(relativePath || '').replace(/^\/+/, '');
+  if (!rawClean) return '/';
+  if (rawClean.startsWith('artwork/games/') || rawClean.startsWith('artwork/banners/')) {
+    return `/${rawClean}`;
+  }
+  return getRemoteStorageAssetUrl(rawClean);
 }

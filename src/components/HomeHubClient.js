@@ -72,9 +72,9 @@ function CarouselSection({ title, icon, seeAllHref, games, variant = 'slanted' }
       </div>
 
       <CardSlider itemMinWidth={210} gap={14} ariaLabel={title}>
-        {games.map((g) => (
+        {games.map((g, idx) => (
           <div key={g.slug} className="tp-carousel-item">
-            <GameCard game={g} variant={variant} showNewBadge={NEW_SLUGS.has(g.slug)} />
+            <GameCard game={g} variant={variant} showNewBadge={NEW_SLUGS.has(g.slug)} priority={idx < 4} />
           </div>
         ))}
       </CardSlider>
