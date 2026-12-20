@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Icon from '@/components/Icon';
 import {
   DAILY_TASKS_LIST,
   MILESTONE_CHESTS,
@@ -53,7 +54,7 @@ export default function TasksPage() {
           </p>
         </div>
         <div className="glass-card" style={{ padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: '1.3rem' }}>🪙</span>
+          <Icon name="ui-coin" size={28} alt="" />
           <div>
             <div style={{ fontSize: '0.72rem', opacity: 0.75, fontWeight: 700 }}>PLAY-MONEY BALANCE</div>
             <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#FDE68A' }}>{state?.coins ?? 0}</div>
@@ -100,7 +101,9 @@ export default function TasksPage() {
                   textAlign: 'center'
                 }}
               >
-                <div style={{ fontSize: '1.4rem', marginBottom: 4 }}>{claimed ? '✅' : unlocked ? '🎁' : '🔒'}</div>
+                <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 4 }}>
+                  <Icon name={claimed ? 'nav-tasks' : unlocked ? 'ui-gift' : 'menu-privacy'} size={28} alt="" />
+                </div>
                 <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>{chest.label} Chest</div>
                 <div className="muted" style={{ fontSize: '0.78rem', marginBottom: 10 }}>
                   {chest.points} pts · +{chest.coins} coins

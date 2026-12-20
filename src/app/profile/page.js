@@ -12,6 +12,7 @@ import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 import { getGameBySlug } from '@/lib/games';
 import AuthSplitScreen from '@/components/AuthSplitScreen';
+import Avatar from '@/components/Avatar';
 
 export default function ProfilePage() {
   const [progress, setProgress] = useState(null);
@@ -332,16 +333,19 @@ export default function ProfilePage() {
                       title={av.label}
                       onClick={() => setAvatarInput(av.emoji)}
                       style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 10,
+                        width: 46,
+                        height: 46,
+                        borderRadius: 12,
                         border: avatarInput === av.emoji ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
                         background: avatarInput === av.emoji ? 'var(--lime-dim)' : 'var(--bg)',
-                        fontSize: '1.35rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 4,
                         cursor: 'pointer'
                       }}
                     >
-                      {av.emoji}
+                      <Avatar value={av.emoji} size={34} />
                     </button>
                   ))}
                 </div>

@@ -6,6 +6,7 @@ import GameRunner from './GameRunner';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { isSoundEnabled, setSoundEnabled, playSound } from '@/lib/sound';
 import { useGameStatus } from '@/components/GameStatusProvider';
+import Icon from '@/components/Icon';
 
 const VOTE_KEY_PREFIX = 'trendplay_vote_v1_';
 
@@ -91,14 +92,14 @@ export default function GamePlayFrame({ game }) {
           <h1 style={{ fontSize: '1.02rem', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{game.title}</h1>
         </div>
         <div className="tp-mobile-frame-actions">
-          <button type="button" className="tp-frame-btn" onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
-            {soundOn ? '🔊' : '🔇'}
+          <button type="button" className={`tp-frame-btn${!soundOn ? ' is-muted' : ''}`} onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
+            <Icon name="ui-sound" size={18} alt="" />
           </button>
           <button type="button" className="tp-frame-btn" onClick={() => setRunKey((k) => k + 1)} title="Restart Game" aria-label="Restart Game">
-            ↻
+            <Icon name="ui-restart" size={18} alt="" />
           </button>
           <button type="button" className="tp-frame-btn" onClick={handleFullscreen} title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
-            ⛶
+            <Icon name="ui-fullscreen" size={18} alt="" />
           </button>
         </div>
       </div>
@@ -106,14 +107,14 @@ export default function GamePlayFrame({ game }) {
       {/* Player Frame */}
       <div className="tp-player-frame" ref={frameRef}>
         <div className="tp-player-controls">
-          <button type="button" className="tp-frame-btn" onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
-            {soundOn ? '🔊' : '🔇'}
+          <button type="button" className={`tp-frame-btn${!soundOn ? ' is-muted' : ''}`} onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
+            <Icon name="ui-sound" size={18} alt="" />
           </button>
           <button type="button" className="tp-frame-btn" onClick={() => setRunKey((k) => k + 1)} title="Restart Game" aria-label="Restart Game">
-            ↻
+            <Icon name="ui-restart" size={18} alt="" />
           </button>
           <button type="button" className="tp-frame-btn" onClick={handleFullscreen} title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
-            ⛶
+            <Icon name="ui-fullscreen" size={18} alt="" />
           </button>
         </div>
 
@@ -147,7 +148,7 @@ export default function GamePlayFrame({ game }) {
             aria-pressed={vote === 'like'}
             aria-label="Like game"
           >
-            👍 <span>Like</span>
+            <Icon name="ui-thumbs-up" size={18} alt="" /> <span>Like</span>
           </button>
           <button
             type="button"
@@ -156,7 +157,7 @@ export default function GamePlayFrame({ game }) {
             aria-pressed={vote === 'dislike'}
             aria-label="Dislike game"
           >
-            👎
+            <Icon name="ui-thumbs-down" size={18} alt="" />
           </button>
           <button
             type="button"
@@ -165,7 +166,7 @@ export default function GamePlayFrame({ game }) {
             aria-label="Report issue"
             title={reported ? 'Thanks! Reported.' : 'Report a bug'}
           >
-            🚩 {reported && <span style={{ fontSize: '0.72rem' }}>Sent</span>}
+            <Icon name="ui-resign" size={18} alt="" /> {reported && <span style={{ fontSize: '0.72rem' }}>Sent</span>}
           </button>
           <button type="button" className="tp-act-btn is-share" onClick={handleShare}>
             ↗ <span>{shareMsg || 'Share'}</span>

@@ -3,6 +3,18 @@
 import { useState } from 'react';
 import { CATEGORIES, GAMES } from '@/lib/games';
 import GameCard from './GameCard';
+import Icon from './Icon';
+
+const CAT_ICONS = {
+  all: 'cat-all',
+  trending: 'cat-trending',
+  word: 'cat-word',
+  logic: 'cat-logic',
+  movies: 'cat-movies',
+  world: 'cat-world',
+  quick: 'cat-quick',
+  board: 'cat-board'
+};
 
 const TWO_PLAYER_SLUGS = new Set(['shabd-guess', 'lock-code', 'tic-tac-toe', 'dots-and-boxes', 'chess', 'ludo', 'jackaroo', 'word-blanks']);
 
@@ -35,9 +47,11 @@ export default function GameCatalog({ initialCategory = 'all', showHeader = fals
               role="tab"
               aria-selected={active === cat.id}
               className={`pill pill-compact${active === cat.id ? ' active' : ''}`}
+              style={{ gap: 6 }}
               onClick={() => setActive(cat.id)}
             >
-              {cat.label}
+              {CAT_ICONS[cat.id] && <Icon name={CAT_ICONS[cat.id]} size={16} alt="" />}
+              <span>{cat.label}</span>
             </button>
           ))}
         </div>

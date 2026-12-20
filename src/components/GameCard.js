@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { useGameStatus } from '@/components/GameStatusProvider';
+import Icon from '@/components/Icon';
 
 const MATCHING_ARTWORK = new Set([
   'shabd-guess',
@@ -34,23 +35,23 @@ const MATCHING_ARTWORK = new Set([
   'bollywood-cricket-trivia'
 ]);
 
-const CATEGORY_EMOJI = {
-  word: '🔤',
-  logic: '🔢',
-  movies: '🎬',
-  world: '🌍',
-  quick: '⚡',
-  board: '♟️'
+const CATEGORY_ICON = {
+  word: 'cat-word',
+  logic: 'cat-logic',
+  movies: 'cat-movies',
+  world: 'cat-world',
+  quick: 'cat-quick',
+  board: 'cat-board'
 };
 
 export function GameFallbackArt({ game }) {
-  const icon = CATEGORY_EMOJI[game.category] || '🎮';
+  const iconName = CATEGORY_ICON[game.category] || 'cat-all';
   return (
     <div
       className="tp-art-fallback"
       style={{ background: `linear-gradient(135deg, ${game.accent || '#FF2EA6'}55 0%, #110F1A 85%)` }}
     >
-      <span className="tp-art-fallback-icon" aria-hidden="true">{icon}</span>
+      <Icon name={iconName} size={40} alt="" className="tp-art-fallback-icon" />
       <span className="tp-art-fallback-title">{game.title}</span>
     </div>
   );

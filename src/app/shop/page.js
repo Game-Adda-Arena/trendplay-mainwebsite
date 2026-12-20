@@ -17,6 +17,7 @@ import { apiFetch } from '@/lib/api';
 import { requestRewardedAd } from '@/lib/rewardedAds';
 import ShopItemArt from '@/components/ShopItemArt';
 import DailyCountdown from '@/components/DailyCountdown';
+import Icon from '@/components/Icon';
 
 const SHOP_TABS = [
   { id: 'recommended', label: 'Recommended', disabled: false },
@@ -271,7 +272,7 @@ export default function ShopPage() {
 
           <div className="tp-shop-coinbar">
             <span className="coin-pill" style={{ fontSize: '0.96rem', minHeight: 40, padding: '0 14px' }}>
-              <span aria-hidden="true">🪙</span>
+              <Icon name="ui-coin" size={18} alt="" />
               <span>{eco ? coins : '—'}</span>
             </span>
             <button
@@ -318,7 +319,10 @@ export default function ShopPage() {
             {activeTab === 'recommended' && (
               <div className="tp-daily-offer-box">
                 <div className="tp-daily-offer-head">
-                  <strong style={{ fontSize: '1.02rem' }}>⚡ Daily Offer</strong>
+                  <strong style={{ fontSize: '1.02rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Icon name="ui-streak" size={20} alt="" />
+                    <span>Daily Offer</span>
+                  </strong>
                   <span className="muted" style={{ fontSize: '0.8rem' }}>
                     Resets in <strong style={{ color: 'var(--amber)' }}><DailyCountdown /></strong>
                   </span>
@@ -361,11 +365,11 @@ export default function ShopPage() {
                         <button
                           type="button"
                           className={`btn btn-sm ${equipped ? 'btn-secondary' : 'btn-primary'}`}
-                          style={{ width: '100%', minHeight: 44 }}
+                          style={{ width: '100%', minHeight: 44, gap: 6 }}
                           onClick={() => handleItemClick(item, unlocked)}
                           disabled={equipped}
                         >
-                          {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : `🪙 ${item.price}`}
+                          {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : (<><Icon name="ui-coin" size={16} alt="" /><span>{item.price}</span></>)}
                         </button>
                       </div>
                     );
@@ -409,7 +413,7 @@ export default function ShopPage() {
                         onClick={() => handleItemClick(item, unlocked)}
                         disabled={equipped}
                       >
-                        {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : `🪙 ${item.price}`}
+                        {equipped ? 'Equipped ✓' : unlocked ? 'Equip' : needMore ? `Need ${item.price - coins} more` : (<><Icon name="ui-coin" size={16} alt="" /><span>{item.price}</span></>)}
                       </button>
                     </div>
                   );
@@ -424,8 +428,8 @@ export default function ShopPage() {
           <div className="tp-modal-backdrop" onClick={() => setConfirmItem(null)}>
             <div className="tp-modal-card" style={{ maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
               <h3 style={{ margin: '0 0 8px' }}>Confirm Unlock</h3>
-              <p className="muted" style={{ margin: '0 0 16px' }}>
-                Unlock <strong>{confirmItem.name}</strong> for <strong>🪙 {confirmItem.price}</strong>?
+              <p className="muted" style={{ margin: '0 0 16px', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                Unlock <strong>{confirmItem.name}</strong> for <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name="ui-coin" size={16} alt="" />{confirmItem.price}</strong>?
               </p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmItem(null)}>Cancel</button>

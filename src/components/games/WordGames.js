@@ -200,7 +200,16 @@ export function ShabdGuessGame() {
       <HintTokenButton
         slug="shabd-guess"
         disabled={Boolean(finished)}
-        getClue={() => liveDaily?.puzzle?.public_payload?.hint || `Starts with "${target[0]}" · ${new Set(target).size} unique letters`}
+        getClue={() => {
+          const ans = String(liveDaily?.puzzle?.public_payload?.answerPreview || target || '').toUpperCase();
+          if (ans && roundOffset === 0 && !liveDaily) {
+            return `starts with ${ans[0]} (${ans.length} letters)`;
+          }
+          if (target && (!liveDaily || randomWord || roundOffset > 0)) {
+            return `starts with ${target[0]} (${target.length} letters)`;
+          }
+          return `${new Set(guesses.flatMap((g) => g.word.split(''))).size} letters tested so far · try vowels A, E, I, O`;
+        }}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {Array.from({ length: SHABD_MAX_ATTEMPTS }).map((_, r) => {

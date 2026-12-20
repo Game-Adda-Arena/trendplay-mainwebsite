@@ -4,18 +4,20 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import BrandMark from './BrandMark';
+import Icon from './Icon';
+import Avatar from './Avatar';
 import { readLocalProgress, clearLocalProgress } from '@/lib/storage';
 import { getBrowserSupabase } from '@/lib/supabase';
 
 const RAIL_ITEMS = [
-  { href: '/', label: 'Home', icon: '🏠' },
-  { href: '/games', label: 'All Games', icon: '🎮' },
-  { href: '/daily', label: 'Daily', icon: '🔥' },
-  { href: '/tasks', label: 'Tasks', icon: '✅' },
-  { href: '/multiplayer', label: 'Multiplayer', icon: '👥' },
-  { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },
-  { href: '/shop', label: 'Shop', icon: '🪙' },
-  { href: '/how-to-play', label: 'How to Play', icon: '❓' }
+  { href: '/', label: 'Home', icon: 'nav-home' },
+  { href: '/games', label: 'All Games', icon: 'nav-games' },
+  { href: '/daily', label: 'Daily', icon: 'nav-daily' },
+  { href: '/tasks', label: 'Tasks', icon: 'nav-tasks' },
+  { href: '/multiplayer', label: 'Multiplayer', icon: 'nav-multiplayer' },
+  { href: '/leaderboards', label: 'Leaderboard', icon: 'nav-leaderboard' },
+  { href: '/shop', label: 'Shop', icon: 'nav-shop' },
+  { href: '/how-to-play', label: 'How to Play', icon: 'nav-howto' }
 ];
 
 export default function SidebarNav() {
@@ -84,7 +86,9 @@ export default function SidebarNav() {
               aria-label={item.label}
               data-tooltip={item.label}
             >
-              <span className="tp-rail-icon" aria-hidden="true">{item.icon}</span>
+              <span className="tp-rail-icon" aria-hidden="true">
+                <Icon name={item.icon} size={28} alt="" />
+              </span>
             </Link>
           );
         })}
@@ -99,7 +103,7 @@ export default function SidebarNav() {
           title={isLoggedIn ? 'Profile Menu' : 'Log in / Guest'}
           onClick={() => setMenuOpen((o) => !o)}
         >
-          <span aria-hidden="true">{isLoggedIn ? avatar : '👤'}</span>
+          {isLoggedIn ? <Avatar value={avatar} size={32} /> : <Icon name="ui-guest" size={28} alt="" />}
         </button>
 
         {menuOpen && (

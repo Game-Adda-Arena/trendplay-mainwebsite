@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { GAMES } from '@/lib/games';
 import { apiFetch } from '@/lib/api';
+import Icon from '@/components/Icon';
 
 export default function LeaderboardsPage() {
   const [slug, setSlug] = useState('shabd-guess');
@@ -61,7 +62,7 @@ export default function LeaderboardsPage() {
           {status === 'loading' && <p className="muted">Fetching records from server...</p>}
           {status === 'error' && (
             <div style={{ textAlign: 'center', padding: '24px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: '2rem' }} aria-hidden="true">🏆</span>
+              <Icon name="ui-trophy" size={40} alt="" />
               <p style={{ margin: 0, fontWeight: 700, fontSize: '1rem' }}>
                 Rankings are taking a break. Please try again in a moment.
               </p>

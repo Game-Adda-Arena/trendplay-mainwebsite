@@ -4,14 +4,14 @@ const STORAGE_KEY = 'trendplay_local_v1';
 const LEGACY_STORAGE_KEY = 'gameadda_arena_local_v1';
 
 export const PRESET_AVATARS = [
-  { id: 'neon-fox', emoji: '🦊', label: 'Neon Fox' },
-  { id: 'cyber-bolt', emoji: '⚡', label: 'Cyber Bolt' },
-  { id: 'arena-crown', emoji: '👑', label: 'Arena Crown' },
-  { id: 'pixel-dragon', emoji: '🐉', label: 'Pixel Dragon' },
-  { id: 'rocket-ace', emoji: '🚀', label: 'Rocket Ace' },
-  { id: 'shadow-ninja', emoji: '🥷', label: 'Shadow Ninja' },
-  { id: 'cosmic-star', emoji: '🌟', label: 'Cosmic Star' },
-  { id: 'game-pad', emoji: '🎮', label: 'Arcade Pro' }
+  { id: 'neon-fox', emoji: '🦊', label: 'Neon Fox', image: 'avatar-neon-fox' },
+  { id: 'cyber-bolt', emoji: '⚡', label: 'Cyber Bolt', image: 'avatar-cyber-bolt' },
+  { id: 'arena-crown', emoji: '👑', label: 'Arena Crown', image: 'avatar-arena-crown' },
+  { id: 'pixel-dragon', emoji: '🐉', label: 'Pixel Dragon', image: 'avatar-pixel-dragon' },
+  { id: 'rocket-ace', emoji: '🚀', label: 'Rocket Ace', image: 'avatar-rocket-ace' },
+  { id: 'shadow-ninja', emoji: '🥷', label: 'Shadow Ninja', image: 'avatar-shadow-ninja' },
+  { id: 'cosmic-star', emoji: '🌟', label: 'Cosmic Star', image: 'avatar-cosmic-star' },
+  { id: 'game-pad', emoji: '🎮', label: 'Arcade Pro', image: 'avatar-game-pad' }
 ];
 
 export function generateRandomGuestUsername() {

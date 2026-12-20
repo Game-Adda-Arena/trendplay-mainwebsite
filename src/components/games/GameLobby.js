@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { getGameBySlug } from '@/lib/games';
 import { readLocalProgress } from '@/lib/storage';
+import Icon from '@/components/Icon';
 
 const SUPPORTS_4P = new Set(['ludo', 'jackaroo']);
 
@@ -61,11 +62,12 @@ export default function GameLobby({ slug, children }) {
                 <button
                   key={cnt}
                   type="button"
-                  className={`pill${playerCount === cnt ? ' active' : ''}`}
-                  style={{ minHeight: 32, padding: '0 10px', fontSize: '0.76rem' }}
+                  className={`pill pill-compact${playerCount === cnt ? ' active' : ''}`}
+                  style={{ gap: 6, fontSize: '0.76rem' }}
                   onClick={() => setPlayerCount(cnt)}
                 >
-                  {cnt}P
+                  <Icon name={cnt === 2 ? 'lobby-2p' : 'lobby-4p'} size={16} alt="" />
+                  <span>{cnt}P</span>
                 </button>
               ))}
             </div>
@@ -76,11 +78,12 @@ export default function GameLobby({ slug, children }) {
               <button
                 key={d}
                 type="button"
-                className={`pill${difficulty === d ? ' active' : ''}`}
-                style={{ minHeight: 32, padding: '0 10px', fontSize: '0.76rem', textTransform: 'capitalize' }}
+                className={`pill pill-compact${difficulty === d ? ' active' : ''}`}
+                style={{ gap: 6, fontSize: '0.76rem', textTransform: 'capitalize' }}
                 onClick={() => setDifficulty(d)}
               >
-                {d}
+                <Icon name={`diff-${d}`} size={16} alt="" />
+                <span>{d}</span>
               </button>
             ))}
           </div>
@@ -100,7 +103,7 @@ export default function GameLobby({ slug, children }) {
               </div>
             </div>
             <div className="tp-lobby-card-right">
-              <span aria-hidden="true" style={{ fontSize: '1.6rem' }}>🤖</span>
+              <Icon name="lobby-bot" size={32} alt="" />
               <span className="tp-lobby-play-tag">Play ›</span>
             </div>
           </button>
@@ -117,7 +120,7 @@ export default function GameLobby({ slug, children }) {
               </div>
             </div>
             <div className="tp-lobby-card-right">
-              <span aria-hidden="true" style={{ fontSize: '1.6rem' }}>🤝</span>
+              <Icon name="lobby-passplay" size={32} alt="" />
               <span className="tp-lobby-play-tag">Play ›</span>
             </div>
           </button>
@@ -130,7 +133,7 @@ export default function GameLobby({ slug, children }) {
                   <div className="tp-lobby-card-sub">Match with a live opponent</div>
                 </div>
                 <div className="tp-lobby-card-right">
-                  <span aria-hidden="true" style={{ fontSize: '1.6rem' }}>⚡</span>
+                  <Icon name="lobby-quick" size={32} alt="" />
                   <span className="tp-lobby-play-tag">Play ›</span>
                 </div>
               </Link>
@@ -140,7 +143,7 @@ export default function GameLobby({ slug, children }) {
                   <div className="tp-lobby-card-sub">Create room or join with 6-letter code</div>
                 </div>
                 <div className="tp-lobby-card-right">
-                  <span aria-hidden="true" style={{ fontSize: '1.6rem' }}>👥</span>
+                  <Icon name="lobby-online" size={32} alt="" />
                   <span className="tp-lobby-play-tag">Play ›</span>
                 </div>
               </Link>
@@ -178,15 +181,21 @@ export default function GameLobby({ slug, children }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, textAlign: 'center' }}>
             <div>
-              <div className="muted" style={{ fontSize: '0.68rem' }}>PLAYED</div>
+              <div className="muted" style={{ fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Icon name="stat-played" size={14} alt="" /> PLAYED
+              </div>
               <div style={{ fontWeight: 800, fontSize: '1.1rem' }}>{stats.played}</div>
             </div>
             <div>
-              <div className="muted" style={{ fontSize: '0.68rem' }}>WINS</div>
+              <div className="muted" style={{ fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Icon name="ui-trophy" size={14} alt="" /> WINS
+              </div>
               <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--lime)' }}>{stats.wins}</div>
             </div>
             <div>
-              <div className="muted" style={{ fontSize: '0.68rem' }}>BEST</div>
+              <div className="muted" style={{ fontSize: '0.68rem', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Icon name="stat-best" size={14} alt="" /> BEST
+              </div>
               <div style={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--cyan)' }}>{stats.bestScore}</div>
             </div>
           </div>

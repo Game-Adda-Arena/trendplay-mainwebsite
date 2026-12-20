@@ -7,10 +7,17 @@ import { GAMES } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
+import Icon from '@/components/Icon';
 
 const MP_GAMES = GAMES.filter((g) => g.multiplayer);
 const BOT_OPPONENTS = ['Aarav_99', 'DiyaPlays', 'Kabir_X', 'Rohan_Pro', 'MeeraLive'];
-const REACTION_EMOJIS = ['👏', '🔥', '😂', '😮', '💯'];
+const REACTION_ITEMS = [
+  { emoji: '👏', icon: 'react-clap', label: 'Clap' },
+  { emoji: '🔥', icon: 'ui-streak', label: 'Fire' },
+  { emoji: '😂', icon: 'react-laugh', label: 'Laugh' },
+  { emoji: '😮', icon: 'react-wow', label: 'Wow' },
+  { emoji: '❤️', icon: 'react-heart', label: 'Heart' }
+];
 
 function MultiplayerHubInner() {
   const searchParams = useSearchParams();
@@ -792,27 +799,30 @@ function MultiplayerHubInner() {
             {/* Floating Live Reactions + Reaction Bar */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14, padding: '8px 12px', borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {REACTION_EMOJIS.map((em) => (
+                {REACTION_ITEMS.map((item) => (
                   <button
-                    key={em}
+                    key={item.icon}
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    style={{ minHeight: 36, padding: '0 10px', fontSize: '1.05rem' }}
+                    style={{ minHeight: 36, padding: '0 8px' }}
+                    aria-label={item.label}
                     onClick={() => {
                       const rid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-                      setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: em }]);
-                      setTimeout(() => setFloatingReactions((prev) => prev.filter((item) => item.id !== rid)), 2500);
-                      channelRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { emoji: em } });
+                      setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: item.emoji, icon: item.icon }]);
+                      setTimeout(() => setFloatingReactions((prev) => prev.filter((x) => x.id !== rid)), 2500);
+                      channelRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { emoji: item.emoji, icon: item.icon } });
                     }}
                   >
-                    {em}
+                    <Icon name={item.icon} size={22} alt="" />
                   </button>
                 ))}
               </div>
               {floatingReactions.length > 0 && (
-                <div style={{ display: 'flex', gap: 6, fontSize: '1.35rem', alignItems: 'center' }} aria-live="polite">
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }} aria-live="polite">
                   {floatingReactions.map((r) => (
-                    <span key={r.id}>{r.emoji}</span>
+                    <span key={r.id}>
+                      {r.icon ? <Icon name={r.icon} size={22} alt="" /> : r.emoji}
+                    </span>
                   ))}
                 </div>
               )}

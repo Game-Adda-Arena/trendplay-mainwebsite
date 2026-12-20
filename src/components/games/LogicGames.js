@@ -180,7 +180,12 @@ export function LockCodeGame() {
       <HintTokenButton
         slug="lock-code"
         disabled={Boolean(finished)}
-        getClue={() => liveDaily?.puzzle?.public_payload?.hint || `First digit is ${secret[0]}`}
+        getClue={() => {
+          if (!liveDaily || practiceOffset > 0) {
+            return `first digit is ${secret[0]}`;
+          }
+          return 'try digits 0–9 with no repeats first to narrow down exact slots';
+        }}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {guesses.map((row, idx) => (

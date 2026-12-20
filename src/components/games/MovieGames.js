@@ -181,7 +181,11 @@ export function EmojiFilmGame() {
       <HintTokenButton
         slug="emoji-film"
         disabled={Boolean(finished)}
-        getClue={() => (!isLive ? `${localItem.year} · ${localItem.industry} · ${hint}` : hint) || 'Think of a famous blockbuster!'}
+        getClue={() => {
+          const yr = liveDaily?.puzzle?.public_payload?.year || localItem.year;
+          const ind = liveDaily?.puzzle?.public_payload?.industry || localItem.industry;
+          return yr ? `released in ${yr} (${ind})` : `industry: ${ind}`;
+        }}
       />
       {tries >= 1 && (
         <p className="muted" style={{ marginBottom: 8, fontSize: '0.88rem' }}>

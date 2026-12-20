@@ -9,6 +9,7 @@ import DailyMissionsStrip from './DailyMissionsStrip';
 import RecentlyPlayedStrip from './RecentlyPlayedStrip';
 import GameCard from './GameCard';
 import CardSlider from './CardSlider';
+import Icon from './Icon';
 
 const TWO_PLAYER_SLUGS = new Set([
   'shabd-guess',
@@ -38,14 +39,14 @@ const UNDER_ONE_MIN_SLUGS = [
 ];
 
 const CATEGORY_CARDS = [
-  { id: 'word', label: 'Word', icon: '🔤', accent: '#FF2EA6' },
-  { id: 'logic', label: 'Logic', icon: '🔢', accent: '#00E5FF' },
-  { id: 'movies', label: 'Movies', icon: '🎬', accent: '#FF9F1C' },
-  { id: 'world', label: 'World', icon: '🌍', accent: '#22C55E' },
-  { id: 'quick', label: 'Quick', icon: '⚡', accent: '#A855F7' },
-  { id: 'board', label: 'Board', icon: '♟️', accent: '#F59E0B' },
-  { id: 'multiplayer', label: 'Multiplayer', icon: '👥', accent: '#EC4899' },
-  { id: '2player', label: '2-Player', icon: '🤝', accent: '#38BDF8' }
+  { id: 'word', label: 'Word', icon: 'cat-word', accent: '#FF2EA6' },
+  { id: 'logic', label: 'Logic', icon: 'cat-logic', accent: '#00E5FF' },
+  { id: 'movies', label: 'Movies', icon: 'cat-movies', accent: '#FF9F1C' },
+  { id: 'world', label: 'World', icon: 'cat-world', accent: '#22C55E' },
+  { id: 'quick', label: 'Quick', icon: 'cat-quick', accent: '#A855F7' },
+  { id: 'board', label: 'Board', icon: 'cat-board', accent: '#F59E0B' },
+  { id: 'multiplayer', label: 'Multiplayer', icon: 'nav-multiplayer', accent: '#EC4899' },
+  { id: '2player', label: '2-Player', icon: 'lobby-passplay', accent: '#38BDF8' }
 ];
 
 const TAB_DEFS = [
@@ -343,7 +344,7 @@ export default function HomeHubClient() {
         <div className="tp-cat-grid">
           {CATEGORY_CARDS.map((cat) => (
             <Link key={cat.id} href={`/games?category=${cat.id}`} className="tp-cat-card" style={{ '--accent': cat.accent }}>
-              <span className="tp-cat-icon" aria-hidden="true">{cat.icon}</span>
+              <span className="tp-cat-icon" aria-hidden="true"><Icon name={cat.icon} size={32} alt="" /></span>
               <span className="tp-cat-label">{cat.label}</span>
             </Link>
           ))}

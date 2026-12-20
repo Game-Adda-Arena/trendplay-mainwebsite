@@ -6,6 +6,7 @@ import { playSound } from '@/lib/sound';
 import { GAME_COUNT } from '@/lib/games';
 import { readLocalProgress } from '@/lib/storage';
 import { getStorageAssetUrl } from '@/lib/assets';
+import Icon from '@/components/Icon';
 
 function extractGameTitle(shareText, explicitTitle) {
   if (explicitTitle) return explicitTitle;
@@ -44,12 +45,20 @@ function captureBoardSvgDataUrl() {
   }
 }
 
-function loadImage(src) {
+function loadImage(src, timeoutMs = 1500) {
   return new Promise((resolve) => {
+    let done = false;
+    const finish = (val) => {
+      if (done) return;
+      done = true;
+      clearTimeout(tid);
+      resolve(val);
+    };
+    const tid = setTimeout(() => finish(null), timeoutMs);
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
+    img.onload = () => finish(img);
+    img.onerror = () => finish(null);
     img.src = src;
   });
 }
@@ -113,13 +122,19 @@ async function renderShareCardBlob({ won, score, gameTitle, streak, emojiLines, 
   ctx.fillText('THINK FAST. PLAY SMART. OWN THE GAME.', 132, 310);
 
   // Outcome badge
+  const badgeIcon = await loadImage(won ? '/artwork/ui/ui-trophy-96.webp' : '/artwork/results/result-lose-96.webp');
   ctx.fillStyle = won ? 'rgba(255, 46, 166, 0.2)' : 'rgba(255, 159, 28, 0.2)';
   ctx.beginPath();
-  ctx.roundRect(132, 370, 430, 64, 32);
+  ctx.roundRect(132, 370, 470, 64, 32);
   ctx.fill();
   ctx.fillStyle = won ? '#FF2EA6' : '#FF9F1C';
   ctx.font = 'bold 30px system-ui, -apple-system, sans-serif';
-  ctx.fillText(won ? '🏆 ARENA VICTORY' : 'ROUND COMPLETE', 166, 412);
+  if (badgeIcon) {
+    ctx.drawImage(badgeIcon, 154, 382, 40, 40);
+    ctx.fillText(won ? 'ARENA VICTORY' : 'ROUND COMPLETE', 208, 412);
+  } else {
+    ctx.fillText(won ? '🏆 ARENA VICTORY' : 'ROUND COMPLETE', 166, 412);
+  }
 
   // Game title
   ctx.fillStyle = '#F2F0E9';
@@ -259,15 +274,18 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={getStorageAssetUrl('brand/trendplay-logo.png')} alt="TRENDPLAY" width="32" height="32" style={{ borderRadius: 7, objectFit: 'contain' }} />
           <div>
-            <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.2rem', fontWeight: 800, color: won ? 'var(--lime)' : 'var(--amber)' }}>
-              {won ? '🏆 VICTORY UNLOCKED!' : 'ROUND COMPLETE'}
+            <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.2rem', fontWeight: 800, color: won ? 'var(--lime)' : 'var(--amber)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Icon name={won ? 'ui-trophy' : 'result-lose'} size={24} alt="" />
+              <span>{won ? 'VICTORY UNLOCKED!' : 'ROUND COMPLETE'}</span>
             </div>
             <div className="muted" style={{ fontSize: '0.78rem' }}>{title}</div>
           </div>
         </div>
         {won && (
-          <span className="badge" style={{ color: 'var(--amber)', borderColor: 'rgba(255,159,28,0.45)', fontWeight: 700 }}>
-            +25 🪙 Coins Earned
+          <span className="badge" style={{ color: 'var(--amber)', borderColor: 'rgba(255,159,28,0.45)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            <span>+25</span>
+            <Icon name="ui-coin" size={16} alt="" />
+            <span>Coins Earned</span>
           </span>
         )}
       </div>

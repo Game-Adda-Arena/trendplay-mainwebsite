@@ -3,64 +3,26 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import Icon from './Icon';
 
 const ITEMS = [
-  {
-    href: '/',
-    label: 'Home',
-    icon: (
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-      </svg>
-    )
-  },
-  {
-    href: '/games',
-    label: 'Games',
-    icon: (
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="2" y="6" width="20" height="12" rx="4" />
-        <line x1="8" y1="10" x2="8" y2="14" />
-        <line x1="6" y1="12" x2="10" y2="12" />
-        <circle cx="15.5" cy="11" r="1" fill="currentColor" />
-        <circle cx="17.5" cy="13" r="1" fill="currentColor" />
-      </svg>
-    )
-  },
-  {
-    href: '/daily',
-    label: 'Daily',
-    icon: (
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M13.5 2s.5 3.5-2 6c-1.5 1.5-1.5 3-1.5 3s-2-1.5-2-4C5 9.5 4 13 4 15a8 8 0 0 0 16 0c0-5-3.5-9-6.5-13z" />
-      </svg>
-    )
-  },
-  {
-    href: '/multiplayer',
-    label: 'Multiplayer',
-    icon: (
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    )
-  }
+  { href: '/', label: 'Home', icon: 'nav-home' },
+  { href: '/games', label: 'Games', icon: 'nav-games' },
+  { href: '/daily', label: 'Daily', icon: 'nav-daily' },
+  { href: '/multiplayer', label: 'Multiplayer', icon: 'nav-multiplayer' }
 ];
 
 const MORE_LINKS = [
-  { href: '/tasks', label: 'Daily Tasks', icon: '✅' },
-  { href: '/leaderboards', label: 'Leaderboard', icon: '🏆' },
-  { href: '/shop', label: 'Shop & Coins', icon: '🪙' },
-  { href: '/how-to-play', label: 'How to Play', icon: '❓' },
-  { href: '/blog', label: 'Blog', icon: '📝' },
-  { href: '/faq', label: 'FAQ', icon: '💬' },
-  { href: '/about', label: 'About TRENDPLAY', icon: 'ℹ️' },
-  { href: '/contact', label: 'Contact Support', icon: '✉️' },
-  { href: '/privacy', label: 'Privacy Policy', icon: '🔒' },
-  { href: '/terms', label: 'Terms of Use', icon: '📜' }
+  { href: '/tasks', label: 'Daily Tasks', icon: 'nav-tasks' },
+  { href: '/leaderboards', label: 'Leaderboard', icon: 'nav-leaderboard' },
+  { href: '/shop', label: 'Shop & Coins', icon: 'nav-shop' },
+  { href: '/how-to-play', label: 'How to Play', icon: 'nav-howto' },
+  { href: '/blog', label: 'Blog', icon: 'menu-blog' },
+  { href: '/faq', label: 'FAQ', icon: 'menu-faq' },
+  { href: '/about', label: 'About TRENDPLAY', icon: 'menu-about' },
+  { href: '/contact', label: 'Contact Support', icon: 'menu-contact' },
+  { href: '/privacy', label: 'Privacy Policy', icon: 'menu-privacy' },
+  { href: '/terms', label: 'Terms of Use', icon: 'menu-terms' }
 ];
 
 export default function MobileBottomNav() {
@@ -90,7 +52,7 @@ export default function MobileBottomNav() {
                   className="tp-more-link"
                   onClick={() => setMoreOpen(false)}
                 >
-                  <span aria-hidden="true">{item.icon}</span>
+                  <Icon name={item.icon} size={20} alt="" />
                   <span>{item.label}</span>
                 </Link>
               ))}
@@ -109,7 +71,7 @@ export default function MobileBottomNav() {
               className={`mobile-nav-item${active ? ' active' : ''}`}
               onClick={() => setMoreOpen(false)}
             >
-              {item.icon}
+              <Icon name={item.icon} size={20} alt="" />
               <span>{item.label}</span>
             </Link>
           );

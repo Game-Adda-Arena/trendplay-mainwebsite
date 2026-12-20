@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { readLocalProgress } from '@/lib/storage';
 import { apiFetch } from '@/lib/api';
 import { getStorageAssetUrl } from '@/lib/assets';
+import Icon from '@/components/Icon';
 
 export default function GameSidebarWidgets({ slug, playNextGames = [] }) {
   const [best, setBest] = useState({ score: 0, streak: 0 });
@@ -58,7 +59,10 @@ export default function GameSidebarWidgets({ slug, playNextGames = [] }) {
           </div>
           <div style={{ background: 'var(--bg)', borderRadius: 10, padding: '10px 12px', border: '1px solid var(--border)' }}>
             <div className="muted" style={{ fontSize: '0.7rem' }}>STREAK</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--amber)' }}>🔥 {best.streak}</div>
+            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--amber)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Icon name="ui-streak" size={20} alt="" />
+              <span>{best.streak}</span>
+            </div>
           </div>
         </div>
       </div>

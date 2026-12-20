@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import BrandMark from './BrandMark';
+import Icon from './Icon';
 import { CATEGORIES, GAME_COUNT, GAMES } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { readLocalProgress } from '@/lib/storage';
@@ -175,7 +176,7 @@ export default function SiteHeader() {
         <div className="header-actions">
           <button
             type="button"
-            className="icon-btn tp-header-sound-btn"
+            className={`icon-btn tp-header-sound-btn${!soundOn ? ' is-muted' : ''}`}
             aria-label={soundOn ? 'Mute game sounds' : 'Enable game sounds'}
             title={soundOn ? 'Sound On' : 'Sound Muted'}
             onClick={() => {
@@ -185,20 +186,18 @@ export default function SiteHeader() {
               if (next) playSound('tap');
             }}
           >
-            <span style={{ fontSize: '1rem' }} aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span>
+            <Icon name="ui-sound" size={20} alt="" />
           </button>
 
           {!isProfilePage && (
             <>
               <Link href="/shop" className="coin-pill" title="TrendPlay Shop & Daily Coins">
-                <span aria-hidden="true">🪙</span>
+                <Icon name="ui-coin" size={16} alt="" />
                 <span>{coins}</span>
               </Link>
 
               <Link href="/profile" className="streak-pill" data-streak={streak} title="Your Daily Streak">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">
-                  <path d="M13.5 2s.5 3.5-2 6c-1.5 1.5-1.5 3-1.5 3s-2-1.5-2-4C5 9.5 4 13 4 15a8 8 0 0 0 16 0c0-5-3.5-9-6.5-13z" />
-                </svg>
+                <Icon name="ui-streak" size={16} alt="" />
                 <span>{streak}</span>
               </Link>
             </>

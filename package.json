@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "next lint",
+    "assets:icons": "node scripts/make-icons.mjs",
     "test": "node --test tests/games.test.mjs tests/computer_and_modes.test.mjs tests/redesign.test.mjs tests/ludoRules.test.mjs tests/jackarooRules.test.mjs tests/gameStatus.test.mjs tests/seo.test.mjs tests/economy.test.mjs"
   },
   "dependencies": {
@@ -15,5 +16,8 @@
     "next": "^15.3.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
   }
 }
