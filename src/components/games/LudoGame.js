@@ -46,29 +46,55 @@ function getTokenPixel(player, progress, idx) {
   return [c * 20 + 10, r * 20 + 10];
 }
 
-function Dice3DSvg({ value, rolling }) {
+function Dice3DRedSvg({ value, rolling, rollTick = 0 }) {
   const pipMap = {
-    1: [[24, 15]],
-    2: [[17, 11], [31, 19]],
-    3: [[17, 11], [24, 15], [31, 19]],
-    4: [[17, 11], [31, 11], [17, 19], [31, 19]],
-    5: [[17, 11], [31, 11], [24, 15], [17, 19], [31, 19]],
-    6: [[17, 10], [31, 10], [17, 15], [31, 15], [17, 20], [31, 20]]
+    1: [[24, 14]],
+    2: [[17, 10], [31, 18]],
+    3: [[17, 10], [24, 14], [31, 18]],
+    4: [[17, 10], [31, 10], [17, 18], [31, 18]],
+    5: [[17, 10], [31, 10], [24, 14], [17, 18], [31, 18]],
+    6: [[17, 9], [31, 9], [17, 14], [31, 14], [17, 19], [31, 19]]
   };
-  const pips = pipMap[value] || [[24, 15]];
+  const pips = pipMap[value] || [[24, 14]];
+  const angle = rolling ? (rollTick % 2 === 0 ? -24 : 24) : 0;
+  const scale = rolling ? 1.15 : 1;
   return (
-    <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true" style={{ transform: rolling ? 'rotate(18deg) scale(1.06)' : 'none', transition: 'transform 0.15s ease' }}>
-      <polygon points="24,4 44,14 24,24 4,14" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1" />
-      <polygon points="4,14 24,24 24,44 4,34" fill="#E2E8F0" stroke="#94A3B8" strokeWidth="1" />
-      <polygon points="44,14 24,24 24,44 44,34" fill="#CBD5E1" stroke="#94A3B8" strokeWidth="1" />
+    <svg
+      width="42"
+      height="42"
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      style={{
+        transform: `rotate(${angle}deg) scale(${scale})`,
+        transition: 'transform 0.08s ease',
+        filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.45))'
+      }}
+    >
+      <defs>
+        <linearGradient id="redDiceTop" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#FF4D5E" />
+          <stop offset="100%" stopColor="#E11D48" />
+        </linearGradient>
+        <linearGradient id="redDiceLeft" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#DC2626" />
+          <stop offset="100%" stopColor="#991B1B" />
+        </linearGradient>
+        <linearGradient id="redDiceRight" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#B91C1C" />
+          <stop offset="100%" stopColor="#7F1D1D" />
+        </linearGradient>
+      </defs>
+      <polygon points="24,3 45,14 24,25 3,14" fill="url(#redDiceTop)" stroke="#FCA5A5" strokeWidth="0.9" strokeLinejoin="round" />
+      <polygon points="3,14 24,25 24,45 3,34" fill="url(#redDiceLeft)" stroke="#7F1D1D" strokeWidth="0.8" strokeLinejoin="round" />
+      <polygon points="45,14 24,25 24,45 45,34" fill="url(#redDiceRight)" stroke="#7F1D1D" strokeWidth="0.8" strokeLinejoin="round" />
       {pips.map(([cx, cy], i) => (
-        <ellipse key={i} cx={cx} cy={cy} rx="2.6" ry="1.8" fill="#1E293B" />
+        <ellipse key={i} cx={cx} cy={cy} rx="2.7" ry="1.9" fill="#FFFFFF" />
       ))}
-      <circle cx="10" cy="27" r="1.8" fill="#475569" />
-      <circle cx="18" cy="33" r="1.8" fill="#475569" />
-      <circle cx="30" cy="33" r="1.8" fill="#475569" />
-      <circle cx="38" cy="27" r="1.8" fill="#475569" />
-      <circle cx="34" cy="30" r="1.8" fill="#475569" />
+      <circle cx="9.5" cy="27" r="1.9" fill="#FFFFFF" />
+      <circle cx="17.5" cy="33" r="1.9" fill="#FFFFFF" />
+      <circle cx="30" cy="34" r="1.9" fill="#FFFFFF" />
+      <circle cx="38" cy="27" r="1.9" fill="#FFFFFF" />
+      <circle cx="34" cy="30.5" r="1.9" fill="#FFFFFF" />
     </svg>
   );
 }
@@ -84,6 +110,9 @@ export function LudoGame() {
   });
   const [turn, setTurn] = useState('red');
   const [dice, setDice] = useState(null);
+  const [isRolling, setIsRolling] = useState(false);
+  const [rollFace, setRollFace] = useState(5);
+  const [rollTick, setRollTick] = useState(0);
   const [timeLeft, setTimeLeft] = useState(FAST_MODE_SECS);
   const [status, setStatus] = useState('Roll the dice to begin!');
   const [finished, setFinished] = useState(null);
@@ -188,29 +217,41 @@ export function LudoGame() {
   }, [tokens, canMoveToken, activePlayers, vsBot]);
 
   const rollDice = useCallback(() => {
-    if (finished || dice !== null) return;
-    const roll = Math.floor(Math.random() * 6) + 1;
-    setDice(roll);
+    if (finished || dice !== null || isRolling) return;
+    setIsRolling(true);
     playSound('tap');
-    const movable = [0, 1, 2, 3].filter((i) => canMoveToken(turn, i, roll));
-    if (movable.length === 0) {
-      setStatus(`${LUDO_PLAYERS[turn].name} rolled ${roll} — No valid moves.`);
-      setTimeout(() => {
-        setDice(null);
-        const nextTurn = activePlayers[(activePlayers.indexOf(turn) + 1) % activePlayers.length];
-        setTurn(nextTurn);
-        const isBotNext = vsBot && nextTurn !== 'red';
-        setStatus(`${isBotNext ? `${LUDO_PLAYERS[nextTurn].name} Bot` : LUDO_PLAYERS[nextTurn].name}'s turn`);
-      }, 600);
-    } else if (movable.length === 1 && !(vsBot && turn !== 'red')) {
-      setTimeout(() => moveToken(turn, movable[0], roll), 280);
-    } else {
-      setStatus(`Rolled ${roll}! Tap a glowing goti to move.`);
-    }
-  }, [finished, dice, turn, canMoveToken, moveToken, activePlayers, vsBot]);
+    let step = 0;
+    const anim = setInterval(() => {
+      step += 1;
+      setRollFace(Math.floor(Math.random() * 6) + 1);
+      setRollTick(step);
+      if (step >= 6) {
+        clearInterval(anim);
+        const roll = Math.floor(Math.random() * 6) + 1;
+        setIsRolling(false);
+        setRollFace(roll);
+        setDice(roll);
+        const movable = [0, 1, 2, 3].filter((i) => canMoveToken(turn, i, roll));
+        if (movable.length === 0) {
+          setStatus(`${LUDO_PLAYERS[turn].name} rolled ${roll} — No valid moves.`);
+          setTimeout(() => {
+            setDice(null);
+            const nextTurn = activePlayers[(activePlayers.indexOf(turn) + 1) % activePlayers.length];
+            setTurn(nextTurn);
+            const isBotNext = vsBot && nextTurn !== 'red';
+            setStatus(`${isBotNext ? `${LUDO_PLAYERS[nextTurn].name} Bot` : LUDO_PLAYERS[nextTurn].name}'s turn`);
+          }, 550);
+        } else if (movable.length === 1 && !(vsBot && turn !== 'red')) {
+          setTimeout(() => moveToken(turn, movable[0], roll), 260);
+        } else {
+          setStatus(`Rolled ${roll}! Tap a glowing pawn to move.`);
+        }
+      }
+    }, 75);
+  }, [finished, dice, isRolling, turn, canMoveToken, moveToken, activePlayers, vsBot]);
 
   useEffect(() => {
-    if (!vsBot || turn === 'red' || finished) return undefined;
+    if (!vsBot || turn === 'red' || finished || isRolling) return undefined;
     if (dice === null) {
       const id = setTimeout(rollDice, 420);
       return () => clearTimeout(id);
@@ -224,7 +265,7 @@ export function LudoGame() {
       return () => clearTimeout(id);
     }
     return undefined;
-  }, [vsBot, turn, finished, dice, rollDice, canMoveToken, moveToken, tokens]);
+  }, [vsBot, turn, finished, dice, isRolling, rollDice, canMoveToken, moveToken, tokens]);
 
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
@@ -320,23 +361,40 @@ export function LudoGame() {
         <polygon points="180,120 180,180 150,150" fill="#FFB800" stroke="#374151" strokeWidth="1" />
         <polygon points="120,180 180,180 150,150" fill="#18C918" stroke="#374151" strokeWidth="1" />
 
-        {/* 3D Glossy Pin-Style Gotis */}
+        {/* 3D Cone Pawn-Style Gotis */}
         {activePlayers.map((pl) =>
           tokens[pl].map((prog, idx) => {
             const [cx, cy] = getTokenPixel(pl, prog, idx);
             const movable = dice !== null && turn === pl && !(vsBot && pl !== 'red') && canMoveToken(pl, idx, dice);
+            const cfg = LUDO_PLAYERS[pl];
             return (
-              <g key={`${pl}-${idx}`} onClick={() => movable && moveToken(pl, idx, dice)} style={{ cursor: movable ? 'pointer' : 'default' }}>
-                <ellipse cx={cx} cy={cy + 6} rx="6" ry="2.6" fill="rgba(0,0,0,0.45)" />
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={movable ? 9 : 7.5}
+              <g
+                key={`${pl}-${idx}`}
+                onClick={() => movable && moveToken(pl, idx, dice)}
+                style={{
+                  cursor: movable ? 'pointer' : 'default',
+                  transform: movable ? 'translateY(-2px)' : 'none',
+                  transition: 'transform 0.15s ease'
+                }}
+              >
+                <ellipse cx={cx} cy={cy + 6.5} rx="6.8" ry="2.8" fill="rgba(0,0,0,0.45)" />
+                {/* Tapered Pawn Cone Body */}
+                <path
+                  d={`M ${cx - 6.2},${cy + 5} Q ${cx},${cy + 8.5} ${cx + 6.2},${cy + 5} L ${cx + 2.5},${cy - 4.5} L ${cx - 2.5},${cy - 4.5} Z`}
                   fill={`url(#goti-${pl})`}
                   stroke={movable ? '#07060B' : '#FFFFFF'}
-                  strokeWidth={movable ? 2.4 : 1.5}
+                  strokeWidth={movable ? 1.8 : 1}
                 />
-                <circle cx={cx - 2.2} cy={cy - 2.2} r="2.2" fill="rgba(255,255,255,0.8)" />
+                {/* Spherical Pawn Head */}
+                <circle
+                  cx={cx}
+                  cy={cy - 6.2}
+                  r={movable ? 4.8 : 4.2}
+                  fill={`url(#goti-${pl})`}
+                  stroke={movable ? '#07060B' : cfg.dark}
+                  strokeWidth={movable ? 1.6 : 0.8}
+                />
+                <circle cx={cx - 1.3} cy={cy - 7.4} r="1.4" fill="rgba(255,255,255,0.85)" />
               </g>
             );
           })
@@ -348,12 +406,14 @@ export function LudoGame() {
           <button
             type="button"
             className="btn btn-primary"
-            style={{ gap: 10 }}
-            disabled={dice !== null || (vsBot && turn !== 'red')}
+            style={{ gap: 12, padding: '10px 22px', minHeight: 56 }}
+            disabled={dice !== null || isRolling || (vsBot && turn !== 'red')}
             onClick={rollDice}
           >
-            <Dice3DSvg value={dice || 5} rolling={dice !== null} />
-            <span>{dice !== null ? `Rolled ${dice}` : vsBot && turn !== 'red' ? `${LUDO_PLAYERS[turn].name} Bot...` : 'Roll Dice'}</span>
+            <Dice3DRedSvg value={isRolling ? rollFace : (dice || rollFace)} rolling={isRolling} rollTick={rollTick} />
+            <span style={{ fontSize: '1rem', fontWeight: 800 }}>
+              {isRolling ? 'Rolling...' : dice !== null ? `Rolled ${dice}` : vsBot && turn !== 'red' ? `${LUDO_PLAYERS[turn].name} Bot...` : 'Roll Dice'}
+            </span>
           </button>
           <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>{status}</p>
         </div>
