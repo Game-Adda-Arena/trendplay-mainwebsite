@@ -2486,22 +2486,22 @@ button {
   border-color: var(--magenta);
 }
 
-/* Hero Slider */
+/* Hero Slider (Task 3) */
 .tp-hero-slider {
   position: relative;
-  min-height: 300px;
+  min-height: 320px;
   border-radius: 22px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: flex-end;
-  padding: 26px 22px 42px;
+  padding: 24px 20px 44px;
 }
 
 @media (min-width: 1024px) {
   .tp-hero-slider {
-    min-height: 420px;
-    padding: 36px 42px 48px;
+    min-height: 460px;
+    padding: 40px 76px 52px;
   }
 }
 
@@ -2511,12 +2511,25 @@ button {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  opacity: 0;
+  transform: scale(1);
+  transition: opacity 0.65s ease;
+}
+
+.tp-hero-slide-bg.is-active {
+  opacity: 1;
+  animation: tpKenBurns 5.4s ease-out forwards;
+}
+
+@keyframes tpKenBurns {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
 }
 
 .tp-hero-slide-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(7, 6, 11, 0.92) 0%, rgba(7, 6, 11, 0.65) 55%, rgba(7, 6, 11, 0.25) 100%),
+  background: linear-gradient(90deg, rgba(7, 6, 11, 0.94) 0%, rgba(7, 6, 11, 0.68) 55%, var(--slide-tint, rgba(7, 6, 11, 0.25)) 100%),
     linear-gradient(180deg, transparent 40%, rgba(7, 6, 11, 0.9) 100%);
 }
 
@@ -2524,6 +2537,16 @@ button {
   position: relative;
   z-index: 2;
   max-width: 560px;
+}
+
+.tp-stagger-1 { animation: tpSlideUpFade 0.4s ease both; }
+.tp-stagger-2 { animation: tpSlideUpFade 0.45s ease 0.08s both; }
+.tp-stagger-3 { animation: tpSlideUpFade 0.45s ease 0.16s both; }
+.tp-stagger-4 { animation: tpSlideUpFade 0.45s ease 0.24s both; }
+
+@keyframes tpSlideUpFade {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .tp-hero-slide-title {
@@ -2555,13 +2578,13 @@ button {
     top: 50%;
     transform: translateY(-50%);
     z-index: 4;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: rgba(7, 6, 11, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(7, 6, 11, 0.65);
     color: #FFFFFF;
-    font-size: 1.3rem;
+    font-size: 1.35rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2572,7 +2595,7 @@ button {
 
 .tp-hero-dots {
   position: absolute;
-  bottom: 14px;
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 4;
@@ -2581,16 +2604,35 @@ button {
 }
 
 .tp-hero-dot {
-  width: 10px;
-  height: 10px;
+  position: relative;
+  width: 28px;
+  height: 5px;
+  padding: 0;
   border-radius: 999px;
   border: none;
-  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.28);
 }
 
-.tp-hero-dot.active {
-  width: 26px;
+.tp-hero-dot-fill {
+  display: block;
+  width: 0%;
+  height: 100%;
   background: var(--magenta);
+}
+
+.tp-hero-dot.active .tp-hero-dot-fill {
+  animation: tpProgressFill 5s linear forwards;
+}
+
+.tp-hero-dot.active.is-paused .tp-hero-dot-fill {
+  animation-play-state: paused;
+  width: 100%;
+}
+
+@keyframes tpProgressFill {
+  from { width: 0%; }
+  to { width: 100%; }
 }
 
 .tp-hero-thumbs {

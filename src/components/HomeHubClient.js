@@ -96,8 +96,10 @@ function CarouselSection({ title, icon, seeAllHref, games, variant = 'slanted' }
 export default function HomeHubClient() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [activeTab, setActiveTab] = useState('trending');
   const [showAllMosaic, setShowAllMosaic] = useState(false);
+  const touchStartX = useRef(0);
 
   // Featured game rotates deterministically by IST date
   const istStr = getIstDateString();
@@ -114,6 +116,8 @@ export default function HomeHubClient() {
       cta: 'Play Daily Challenge',
       href: '/daily',
       image: getStorageAssetUrl('artwork/hero-banner.webp'),
+      fallbackImage: getStorageAssetUrl('artwork/hero-banner.webp'),
+      tint: 'rgba(255, 46, 166, 0.16)',
       showCountdown: true
     },
     {
@@ -123,7 +127,9 @@ export default function HomeHubClient() {
       sub: featuredGame.description,
       cta: `Play ${featuredGame.title}`,
       href: `/games/${featuredGame.slug}`,
-      image: getStorageAssetUrl(`artwork/games/${featuredGame.slug}.webp`),
+      image: `/artwork/banners/${featuredGame.slug}.webp`,
+      fallbackImage: getStorageAssetUrl(`artwork/games/${featuredGame.slug}.webp`),
+      tint: `${featuredGame.accent}24`,
       showCountdown: false
     },
     {
@@ -133,16 +139,39 @@ export default function HomeHubClient() {
       sub: 'Create a 6-letter room code, share on WhatsApp, or battle live opponents.',
       cta: 'Open Multiplayer',
       href: '/multiplayer',
-      image: getStorageAssetUrl('artwork/games/jackaroo.webp'),
+      image: '/artwork/banners/jackaroo.webp',
+      fallbackImage: getStorageAssetUrl('artwork/games/jackaroo.webp'),
+      tint: 'rgba(0, 229, 255, 0.16)',
+      showCountdown: false
+    },
+    {
+      id: 'quick',
+      eyebrow: 'UNDER 1 MINUTE BLITZ',
+      title: 'QUICK ARCADE RUSH',
+      sub: 'Reaction Speed, Don’t Touch The Color, Memory Match & fast 30-second challenges.',
+      cta: 'Play Quick Games',
+      href: '/games?category=quick',
+      image: '/artwork/banners/dont-touch-color.webp',
+      fallbackImage: getStorageAssetUrl('artwork/games/dont-touch-color.webp'),
+      tint: 'rgba(255, 159, 28, 0.18)',
       showCountdown: false
     }
   ];
 
   useEffect(() => {
-    if (paused) return undefined;
-    const id = setInterval(() => setSlideIdx((s) => (s + 1) % slides.length), 6000);
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e) => setReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (paused || reducedMotion) return undefined;
+    const id = setInterval(() => setSlideIdx((s) => (s + 1) % slides.length), 5000);
     return () => clearInterval(id);
-  }, [paused, slides.length]);
+  }, [paused, reducedMotion, slides.length]);
 
   const featuredRow = GAMES.filter((g) => g.trending).slice(0, 8);
   const dailyHotGames = GAMES.filter((g) => g.hasDaily || NEW_SLUGS.has(g.slug)).slice(0, 8);
@@ -163,31 +192,60 @@ export default function HomeHubClient() {
 
   return (
     <div className="tp-home-stack">
-      {/* 1. HERO SLIDER */}
+      {/* 1. HERO SLIDER (4 slides, 5s Ken-Burns autoplay) */}
       <section
         className="tp-hero-slider"
+        tabIndex={0}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
-        onTouchStart={() => setPaused(true)}
-        onTouchEnd={() => setPaused(false)}
+        onFocus={() => setPaused(true)}
+        onBlur={() => setPaused(false)}
+        onTouchStart={(e) => {
+          setPaused(true);
+          touchStartX.current = e.changedTouches?.[0]?.clientX || 0;
+        }}
+        onTouchEnd={(e) => {
+          const endX = e.changedTouches?.[0]?.clientX || 0;
+          const diff = endX - touchStartX.current;
+          if (Math.abs(diff) > 45) {
+            setSlideIdx((s) => (diff < 0 ? (s + 1) % slides.length : (s - 1 + slides.length) % slides.length));
+          }
+          setPaused(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft') setSlideIdx((s) => (s - 1 + slides.length) % slides.length);
+          if (e.key === 'ArrowRight') setSlideIdx((s) => (s + 1) % slides.length);
+        }}
         aria-label="Featured Highlights"
       >
-        <img
-          src={currentSlide.image}
-          alt={currentSlide.title}
-          width="1280"
-          height="720"
-          className="tp-hero-slide-bg"
-          loading="eager"
-          fetchPriority="high"
+        {slides.map((sl, idx) => (
+          <img
+            key={sl.id}
+            src={sl.image}
+            alt={idx === slideIdx ? sl.title : ''}
+            width="1280"
+            height="720"
+            className={`tp-hero-slide-bg${idx === slideIdx ? ' is-active' : ''}`}
+            loading={idx === 0 ? 'eager' : 'lazy'}
+            fetchPriority={idx === 0 ? 'high' : 'auto'}
+            onError={(e) => {
+              if (e.currentTarget.dataset.fb) return;
+              e.currentTarget.dataset.fb = '1';
+              e.currentTarget.src = sl.fallbackImage;
+            }}
+          />
+        ))}
+        <div
+          className="tp-hero-slide-scrim"
+          style={{ '--slide-tint': currentSlide.tint }}
+          aria-hidden="true"
         />
-        <div className="tp-hero-slide-scrim" aria-hidden="true" />
 
-        <div className="tp-hero-slide-copy">
-          <div className="section-eyebrow">{currentSlide.eyebrow}</div>
-          <h1 className="tp-hero-slide-title">{currentSlide.title}</h1>
-          <p className="tp-hero-slide-sub">{currentSlide.sub}</p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+        <div key={currentSlide.id} className="tp-hero-slide-copy">
+          <div className="section-eyebrow tp-stagger-1">{currentSlide.eyebrow}</div>
+          <h1 className="tp-hero-slide-title tp-stagger-2">{currentSlide.title}</h1>
+          <p className="tp-hero-slide-sub tp-stagger-3">{currentSlide.sub}</p>
+          <div className="tp-stagger-4" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
             <Link href={currentSlide.href} className="btn btn-primary">
               {currentSlide.cta} →
             </Link>
@@ -224,9 +282,11 @@ export default function HomeHubClient() {
               role="tab"
               aria-selected={i === slideIdx}
               aria-label={sl.eyebrow}
-              className={`tp-hero-dot${i === slideIdx ? ' active' : ''}`}
+              className={`tp-hero-dot${i === slideIdx ? ' active' : ''}${paused || reducedMotion ? ' is-paused' : ''}`}
               onClick={() => setSlideIdx(i)}
-            />
+            >
+              <span className="tp-hero-dot-fill" key={`${sl.id}-${i === slideIdx ? slideIdx : 'idle'}`} />
+            </button>
           ))}
         </div>
       </section>
@@ -239,8 +299,16 @@ export default function HomeHubClient() {
             className={`tp-hero-thumb-btn${i === slideIdx ? ' active' : ''}`}
             onClick={() => setSlideIdx(i)}
           >
-            <img src={sl.image} alt="" width="80" height="45" />
-            <span>{sl.id === 'daily' ? 'Daily' : sl.id === 'featured' ? featuredGame.title : 'Multiplayer'}</span>
+            <img src={sl.fallbackImage} alt="" width="80" height="45" loading="lazy" />
+            <span>
+              {sl.id === 'daily'
+                ? 'Daily'
+                : sl.id === 'featured'
+                ? featuredGame.title
+                : sl.id === 'pvp'
+                ? 'Multiplayer'
+                : 'Under 1 Min'}
+            </span>
           </button>
         ))}
       </div>
