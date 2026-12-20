@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { GAMES } from '@/lib/games';
 import { apiFetch } from '@/lib/api';
 
@@ -10,6 +11,8 @@ export default function LeaderboardsPage() {
   const [rows, setRows] = useState([]);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
+  const [retryTick, setRetryTick] = useState(0);
+  const isProd = process.env.NODE_ENV === 'production';
 
   useEffect(() => {
     let active = true;
@@ -28,7 +31,7 @@ export default function LeaderboardsPage() {
         setStatus('error');
       });
     return () => { active = false; };
-  }, [slug, scope]);
+  }, [slug, scope, retryTick]);
 
   return (
     <section className="section">
@@ -57,9 +60,25 @@ export default function LeaderboardsPage() {
         <div className="panel table-wrap">
           {status === 'loading' && <p className="muted">Fetching records from server...</p>}
           {status === 'error' && (
-            <p className="muted">
-              Live backend rankings unavailable right now ({error}). Connect <code>NEXT_PUBLIC_API_URL</code> and Supabase credentials to display global rankings.
-            </p>
+            <div style={{ textAlign: 'center', padding: '24px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <span style={{ fontSize: '2rem' }} aria-hidden="true">🏆</span>
+              <p style={{ margin: 0, fontWeight: 700, fontSize: '1rem' }}>
+                Rankings are taking a break. Please try again in a moment.
+              </p>
+              {!isProd && error && (
+                <p className="muted" style={{ margin: 0, fontSize: '0.82rem' }}>
+                  Dev hint: {error}
+                </p>
+              )}
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setRetryTick((t) => t + 1)}>
+                  Retry
+                </button>
+                <Link href="/games" className="btn btn-secondary btn-sm">
+                  Play a Game →
+                </Link>
+              </div>
+            </div>
           )}
           {status === 'ready' && rows.length === 0 && (
             <p className="muted">No verified scores recorded yet for this selection. Be the first on the board.</p>
