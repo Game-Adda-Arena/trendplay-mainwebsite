@@ -1858,12 +1858,12 @@ button {
   font-weight: 600;
 }
 
-/* Split Login Screen (A3) */
+/* Split Login Screen (A3 + Task 2) */
 .tp-auth-split {
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
-  min-height: calc(100vh - 140px);
+  min-height: calc(100vh - 130px);
 }
 
 .tp-auth-back-btn {
@@ -1871,13 +1871,13 @@ button {
   top: 16px;
   left: 16px;
   z-index: 20;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: 1px solid var(--border-strong);
   background: rgba(25, 22, 38, 0.9);
   color: var(--text);
-  font-size: 1.1rem;
+  font-size: 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1887,34 +1887,34 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 56px 22px 28px;
-  background: rgba(17, 15, 26, 0.92);
+  padding: 56px 20px 24px;
+  background: rgba(17, 15, 26, 0.94);
 }
 
 .tp-auth-left-inner {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
 }
 
 .tp-auth-title {
-  font-size: clamp(1.8rem, 3.6vw, 2.5rem);
+  font-size: clamp(1.6rem, 3.4vw, 2.3rem);
   margin: 0;
 }
 
 .tp-auth-card {
-  margin-top: 22px;
-  padding: 20px;
+  margin-top: 16px;
+  padding: 18px;
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-strong);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .tp-auth-pill-btn {
   width: 100%;
-  min-height: 48px;
+  min-height: 52px;
   border-radius: 999px;
 }
 
@@ -1952,13 +1952,19 @@ button {
 @media (min-width: 1024px) {
   .tp-auth-split {
     grid-template-columns: 45% 55%;
-    min-height: 680px;
+    min-height: calc(100vh - 104px);
+    max-height: 820px;
+  }
+
+  .tp-auth-left {
+    padding: 48px 56px;
+    justify-content: flex-start;
   }
 
   .tp-auth-back-btn {
-    left: 45%;
-    top: 28px;
-    transform: translateX(-50%);
+    left: 20px;
+    top: 20px;
+    transform: none;
   }
 
   .tp-auth-mobile-strip {

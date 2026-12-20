@@ -66,6 +66,8 @@ export default function SiteHeader() {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
+  const isProfilePage = pathname === '/profile';
+
   const searchMatches = query.trim()
     ? GAMES.filter((g) => g.title.toLowerCase().includes(query.trim().toLowerCase()) || g.categoryLabel.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 6)
     : GAMES.slice(0, 6);
@@ -132,7 +134,8 @@ export default function SiteHeader() {
           </Link>
         </nav>
 
-        {/* CrazyGames-style Centered Pill Search */}
+        {/* CrazyGames-style Centered Pill Search (hidden on /profile to avoid crowding) */}
+        {!isProfilePage && (
         <div className="header-search-wrap nav-dropdown-wrap">
           <div className="header-search-box">
             <input
@@ -167,6 +170,7 @@ export default function SiteHeader() {
             </div>
           )}
         </div>
+        )}
 
         <div className="header-actions">
           <button
@@ -184,17 +188,21 @@ export default function SiteHeader() {
             <span style={{ fontSize: '1rem' }} aria-hidden="true">{soundOn ? '🔊' : '🔇'}</span>
           </button>
 
-          <Link href="/shop" className="streak-pill" title="TrendPlay Shop & Daily Coins" style={{ color: 'var(--amber)' }}>
-            <span aria-hidden="true">🪙</span>
-            <span>{coins}</span>
-          </Link>
+          {!isProfilePage && (
+            <>
+              <Link href="/shop" className="streak-pill" title="TrendPlay Shop & Daily Coins" style={{ color: 'var(--amber)' }}>
+                <span aria-hidden="true">🪙</span>
+                <span>{coins}</span>
+              </Link>
 
-          <Link href="/profile" className="streak-pill" data-streak={streak} title="Your Daily Streak">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">
-              <path d="M13.5 2s.5 3.5-2 6c-1.5 1.5-1.5 3-1.5 3s-2-1.5-2-4C5 9.5 4 13 4 15a8 8 0 0 0 16 0c0-5-3.5-9-6.5-13z" />
-            </svg>
-            <span>{streak}</span>
-          </Link>
+              <Link href="/profile" className="streak-pill" data-streak={streak} title="Your Daily Streak">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#F59E0B" aria-hidden="true">
+                  <path d="M13.5 2s.5 3.5-2 6c-1.5 1.5-1.5 3-1.5 3s-2-1.5-2-4C5 9.5 4 13 4 15a8 8 0 0 0 16 0c0-5-3.5-9-6.5-13z" />
+                </svg>
+                <span>{streak}</span>
+              </Link>
+            </>
+          )}
 
           {!hasProfile && (
             <Link
