@@ -43,7 +43,7 @@ export function EmojiFilmGame() {
   const [mode, setMode] = useState('easy'); // easy (A/B/C/D options) | normal (typed)
   const localItem = EMOJI_MOVIES[idx % EMOJI_MOVIES.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [tries, setTries] = useState(0);
@@ -575,7 +575,7 @@ export function DialogueGuessGame() {
   const [idx, setIdx] = useState(0);
   const localItem = DIALOGUES[idx % DIALOGUES.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [clueShown, setClueShown] = useState(false);
@@ -694,7 +694,7 @@ export function SongGuessGame() {
   const [idx, setIdx] = useState(0);
   const localItem = SONGS[idx % SONGS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [extra, setExtra] = useState(false);

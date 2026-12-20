@@ -3,14 +3,17 @@ import assert from 'node:assert/strict';
 import { GAMES, CATEGORIES, getGameBySlug, getRelatedGames, getIstDateString } from '../src/lib/games.js';
 import { readLocalProgress } from '../src/lib/storage.js';
 
-test('catalog contains all 23 unique games across categories including trending', () => {
-  assert.equal(GAMES.length, 23);
+test('catalog contains all 26 unique games across categories including trending', () => {
+  assert.equal(GAMES.length, 26);
   const slugs = new Set(GAMES.map((g) => g.slug));
-  assert.equal(slugs.size, 23);
+  assert.equal(slugs.size, 26);
   assert.ok(slugs.has('word-blanks'));
   assert.ok(slugs.has('dont-touch-color'));
   assert.ok(slugs.has('jackaroo'));
-  assert.equal(GAMES.filter((g) => g.trending).length, 9);
+  assert.ok(slugs.has('undercover-imposter'));
+  assert.ok(slugs.has('name-place-animal-thing'));
+  assert.ok(slugs.has('bollywood-cricket-trivia'));
+  assert.equal(GAMES.filter((g) => g.trending).length, 12);
   const validCategories = new Set(CATEGORIES.filter((c) => c.id !== 'all').map((c) => c.id));
   for (const g of GAMES) {
     assert.ok(validCategories.has(g.category), `Invalid category on ${g.slug}`);

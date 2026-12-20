@@ -32,7 +32,10 @@ const GAME_MAP = {
   'dots-and-boxes': dynamic(() => import('./BoardGamesQuick').then((m) => m.DotsAndBoxesGame), { loading: Loading }),
   chess: dynamic(() => import('./ChessGame').then((m) => m.ChessGame), { loading: Loading }),
   ludo: dynamic(() => import('./LudoGame').then((m) => m.LudoGame), { loading: Loading }),
-  jackaroo: dynamic(() => import('./JackarooGame').then((m) => m.JackarooGame), { loading: Loading })
+  jackaroo: dynamic(() => import('./JackarooGame').then((m) => m.JackarooGame), { loading: Loading }),
+  'undercover-imposter': dynamic(() => import('./Batch2PartyGames').then((m) => m.UndercoverImposterGame), { loading: Loading }),
+  'name-place-animal-thing': dynamic(() => import('./Batch2PartyGames').then((m) => m.NamePlaceAnimalThingGame), { loading: Loading }),
+  'bollywood-cricket-trivia': dynamic(() => import('./Batch2PartyGames').then((m) => m.BollywoodCricketTriviaGame), { loading: Loading })
 };
 
 export default function GameRunner({ slug }) {

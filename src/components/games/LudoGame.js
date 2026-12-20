@@ -240,20 +240,21 @@ export function LudoGame() {
             setTurn(nextTurn);
             const isBotNext = vsBot && nextTurn !== 'red';
             setStatus(`${isBotNext ? `${LUDO_PLAYERS[nextTurn].name} Bot` : LUDO_PLAYERS[nextTurn].name}'s turn`);
-          }, 550);
+          }, 2000);
         } else if (movable.length === 1 && !(vsBot && turn !== 'red')) {
-          setTimeout(() => moveToken(turn, movable[0], roll), 260);
+          setStatus(`Rolled ${roll}! Moving pawn...`);
+          setTimeout(() => moveToken(turn, movable[0], roll), 2000);
         } else {
           setStatus(`Rolled ${roll}! Tap a glowing pawn to move.`);
         }
       }
-    }, 75);
+    }, 85);
   }, [finished, dice, isRolling, turn, canMoveToken, moveToken, activePlayers, vsBot]);
 
   useEffect(() => {
     if (!vsBot || turn === 'red' || finished || isRolling) return undefined;
     if (dice === null) {
-      const id = setTimeout(rollDice, 420);
+      const id = setTimeout(rollDice, 500);
       return () => clearTimeout(id);
     }
     const movable = [0, 1, 2, 3].filter((i) => canMoveToken(turn, i, dice));
@@ -261,7 +262,7 @@ export function LudoGame() {
       const id = setTimeout(() => {
         const best = movable.sort((a, b) => tokens[turn][b] - tokens[turn][a])[0];
         moveToken(turn, best, dice);
-      }, 420);
+      }, 2000);
       return () => clearTimeout(id);
     }
     return undefined;

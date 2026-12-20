@@ -292,5 +292,23 @@ export const GAME_GUIDES = {
     steps: ['Select a card from your 4-card hand.', 'Read its custom rule and choose which marble to move or swap.', 'Get all 4 marbles into your safe home zone first to win.'],
     bullets: ['Shop Skins: Equip Neon, Gold, Fire, or Emoji marbles from the TrendPlay Shop.', 'Scoring: 1,200 pts for winning a Jackaroo match.'],
     replay: 'Tap Play Again to deal a fresh 52-card deck.'
+  },
+  'undercover-imposter': {
+    overview: 'Pass-and-play social deduction for 3 to 6 players! Crew members share a secret word while 1 hidden Imposter gets a closely related decoy word.',
+    steps: ['Pass the phone so each player secretly views their word.', 'Give 1-word clues around the circle.', 'Vote out the suspected Imposter before they blend in.'],
+    bullets: ['Players: Supports 3, 4, 5, or 6 players on one device.', 'Scoring: 950 pts if the crew catches the Imposter.'],
+    replay: 'Tap Play Again for a fresh secret word pair.'
+  },
+  'name-place-animal-thing': {
+    overview: 'The classic Indian 30-second pen-and-paper race, now digital! Spin a random letter and fill Name, Place, Animal, and Thing before time runs out.',
+    steps: ['Spin to reveal your random starting letter.', 'Type one word per category starting with that letter.', 'Lock your answers before the 30-second timer hits zero.'],
+    bullets: ['Unique Bonus: +250 pts per unique answer vs Bot, +100 pts on ties.', 'Speed: Fast typing beats the clock.'],
+    replay: 'Tap Play Again to spin a new letter.'
+  },
+  'bollywood-cricket-trivia': {
+    overview: 'Rapid-fire desi quiz combining iconic Bollywood movies, dialogues, and unforgettable Cricket & IPL moments.',
+    steps: ['Read the question and pick 1 of 4 options.', 'Chain consecutive correct answers for streak bonuses.', 'Complete all 8 questions to claim your Trivia score.'],
+    bullets: ['Streaks: Each consecutive right answer adds +25 bonus pts.', 'Win Target: Score 750+ pts to win.'],
+    replay: 'Tap Play Again to replay the trivia rush.'
   }
 };

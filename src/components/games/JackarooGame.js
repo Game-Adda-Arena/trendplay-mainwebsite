@@ -168,6 +168,8 @@ export function JackarooGame() {
   const [turn, setTurn] = useState('p1');
   const [selectedCard, setSelectedCard] = useState(null);
   const [lastPlayed, setLastPlayed] = useState(null);
+  const [isHopping, setIsHopping] = useState(false);
+  const [previewBall, setPreviewBall] = useState(null);
   const [marbleSkin, setMarbleSkin] = useState('marble-gold');
   const [status, setStatus] = useState('52 cards shuffled! Select a card from your hand.');
   const [finished, setFinished] = useState(null);
@@ -269,10 +271,40 @@ export function JackarooGame() {
     return next;
   }
 
+  const isPathBlocked = useCallback((actor, ballIdx, steps) => {
+    const cur = marbles[actor][ballIdx];
+    if (cur < 0) return false;
+    const dir = steps >= 0 ? 1 : -1;
+    const abs = Math.abs(steps);
+    for (let s = 1; s <= abs; s++) {
+      const p = cur + dir * s;
+      if (p < 0 || p > 51) continue;
+      if (marbles[actor].some((other, oi) => oi !== ballIdx && other === p)) return true;
+    }
+    return false;
+  }, [marbles]);
+
+  const getMoveOutcome = useCallback((actor, ballIdx, steps) => {
+    const cur = marbles[actor][ballIdx];
+    if (cur < 0) return null;
+    let target = cur + steps;
+    if (target < 0) target = Math.max(0, TRACK_LEN + target);
+    else if (target > 51) target = 51;
+    if (target >= 48) return { prog: target, label: 'Finish 🏆', color: '#C5F36A' };
+    const glob = toGlobal(actor, target);
+    const hitsRival = activePlayers.some((opp) => opp !== actor && marbles[opp].some((op) => op >= 0 && op < 48 && toGlobal(opp, op) === glob));
+    return {
+      prog: target,
+      label: hitsRival ? 'Kill Rival 💥' : 'Safe Move',
+      color: hitsRival ? '#FF2EA6' : '#00E5FF'
+    };
+  }, [marbles, activePlayers, toGlobal]);
+
   const canCardPlay = useCallback((actor, card) => {
     if (!card) return false;
     const hasBase = marbles[actor].some((m) => m < 0);
-    const hasOpen = marbles[actor].some((m) => m >= 0 && m < 48);
+    const openIdxs = marbles[actor].map((m, i) => (m >= 0 && m < 48 ? i : -1)).filter((i) => i >= 0);
+    const hasOpen = openIdxs.length > 0;
     if (card.rank === 'A' || card.rank === '2' || card.rank === 'K') return hasBase || hasOpen;
     if (card.rank === 'Q') return activePlayers.some((p) => p !== actor && hands[p]?.length > 0);
     if (card.rank === 'J') {
@@ -284,10 +316,12 @@ export function JackarooGame() {
     if (card.rank === '10') {
       return hasOpen || activePlayers.some((p) => p !== actor && hands[p]?.length > 0);
     }
-    return hasOpen;
-  }, [marbles, hands, activePlayers]);
+    const steps = card.rank === '4' ? -4 : Number(card.rank) || 1;
+    return openIdxs.some((bi) => !isPathBlocked(actor, bi, steps));
+  }, [marbles, hands, activePlayers, isPathBlocked]);
 
   function applyCardAction(actor, card, mode, ballIdx = 0, targetOpp = 'p2', targetBall = 0) {
+    if (isHopping) return;
     const nextM = {
       p1: [...marbles.p1],
       p2: [...marbles.p2],
@@ -306,45 +340,80 @@ export function JackarooGame() {
       if (baseIdx < 0) return;
       nextM[actor][baseIdx] = 0; // personal progress 0 = player's own start hole
       playSound('correct');
-    } else if (mode === 'discard_opp') {
+      finishCardTurn(actor, card, nextM, nextH);
+      return;
+    }
+    if (mode === 'discard_opp') {
       if (nextH[targetOpp]?.length > 0) {
         const dropIdx = Math.floor(Math.random() * nextH[targetOpp].length);
         nextH[targetOpp].splice(dropIdx, 1);
       }
       playSound('tap');
-    } else if (mode === 'swap') {
+      finishCardTurn(actor, card, nextM, nextH);
+      return;
+    }
+    if (mode === 'swap') {
       const myGlob = toGlobal(actor, nextM[actor][ballIdx]);
       const oppGlob = toGlobal(targetOpp, nextM[targetOpp][targetBall]);
       if (myGlob < 0 || oppGlob < 0) return;
       nextM[actor][ballIdx] = (oppGlob - startHoleMap[actor] + TRACK_LEN) % TRACK_LEN;
       nextM[targetOpp][targetBall] = (myGlob - startHoleMap[targetOpp] + TRACK_LEN) % TRACK_LEN;
       playSound('correct');
-    } else if (mode === 'move_any_5') {
+      finishCardTurn(actor, card, nextM, nextH);
+      return;
+    }
+    if (mode === 'move_any_5') {
       nextM[targetOpp] = moveForward(nextM[targetOpp], ballIdx, 5);
       playSound('tap');
-    } else {
-      const steps = Number(mode);
-      const oldProg = nextM[actor][ballIdx];
-      nextM[actor] = moveForward(nextM[actor], ballIdx, steps);
-      const newProg = nextM[actor][ballIdx];
-      const newGlob = toGlobal(actor, newProg);
-      for (const opp of activePlayers) {
-        if (opp === actor) continue;
-        if (card.rank === 'K' && steps === 13) {
-          const passed = new Set();
-          for (let s = 1; s <= 13; s++) {
-            const p = oldProg + s;
-            if (p < 48) passed.add((startHoleMap[actor] + p) % TRACK_LEN);
-          }
-          nextM[opp] = nextM[opp].map((op) => (op >= 0 && op < 48 && passed.has(toGlobal(opp, op)) ? -1 : op));
-        } else if (newGlob >= 0) {
-          nextM[opp] = nextM[opp].map((op) => (op >= 0 && op < 48 && toGlobal(opp, op) === newGlob ? -1 : op));
-        }
-      }
-      playSound('tap');
+      finishCardTurn(actor, card, nextM, nextH);
+      return;
     }
 
-    finishCardTurn(actor, card, nextM, nextH);
+    const steps = Number(mode);
+    if (isPathBlocked(actor, ballIdx, steps)) {
+      if (actor === 'p1') setStatus('Blocked! You cannot overtake your own marble.');
+      return;
+    }
+
+    // Animate 1 hole at a time so user sees each hop clearly
+    const oldProg = nextM[actor][ballIdx];
+    const dir = steps >= 0 ? 1 : -1;
+    const totalHops = Math.abs(steps);
+    setIsHopping(true);
+    setPreviewBall(null);
+    let hop = 0;
+    const timer = setInterval(() => {
+      hop += 1;
+      const stepProg = oldProg + dir * hop;
+      const clamped = stepProg < 0 ? Math.max(0, TRACK_LEN + stepProg) : Math.min(51, stepProg);
+      setMarbles((prev) => {
+        const arr = [...prev[actor]];
+        arr[ballIdx] = clamped;
+        return { ...prev, [actor]: arr };
+      });
+      playSound('tap');
+
+      if (hop >= totalHops) {
+        clearInterval(timer);
+        setIsHopping(false);
+        nextM[actor][ballIdx] = clamped;
+        const newGlob = toGlobal(actor, clamped);
+        for (const opp of activePlayers) {
+          if (opp === actor) continue;
+          if (card.rank === 'K' && steps === 13) {
+            const passed = new Set();
+            for (let s = 1; s <= 13; s++) {
+              const p = oldProg + s;
+              if (p < 48) passed.add((startHoleMap[actor] + p) % TRACK_LEN);
+            }
+            nextM[opp] = nextM[opp].map((op) => (op >= 0 && op < 48 && passed.has(toGlobal(opp, op)) ? -1 : op));
+          } else if (newGlob >= 0) {
+            nextM[opp] = nextM[opp].map((op) => (op >= 0 && op < 48 && toGlobal(opp, op) === newGlob ? -1 : op));
+          }
+        }
+        finishCardTurn(actor, card, nextM, nextH);
+      }
+    }, 130);
   }
 
   // Bot turn automation
@@ -519,6 +588,13 @@ export function JackarooGame() {
               </g>
             );
           })}
+          {previewBall !== null && selectedCard && (() => {
+            const steps = selectedCard.rank === '4' ? -4 : selectedCard.rank === 'A' ? 11 : selectedCard.rank === 'K' ? 13 : Number(selectedCard.rank) || 1;
+            const out = getMoveOutcome('p1', previewBall, steps);
+            if (!out) return null;
+            const [px, py] = out.prog >= 48 ? [130, 314 - (out.prog - 48) * 18] : get2PTrackPoint(toGlobal('p1', out.prog));
+            return <circle cx={px} cy={py} r="9" fill="none" stroke={out.color} strokeWidth="2.5" strokeDasharray="3 2" />;
+          })()}
         </svg>
       ) : (
         /* === 4-PLAYER SCALLOPED OAK & GOLD CROSS BOARD === */
@@ -710,9 +786,19 @@ export function JackarooGame() {
                 {p1Open.map((bIdx) => {
                   const steps = selectedCard.rank === '4' ? -4 : selectedCard.rank === 'A' ? 11 : selectedCard.rank === 'K' ? 13 : Number(selectedCard.rank) || 1;
                   if (selectedCard.rank === 'J' || selectedCard.rank === 'Q') return null;
+                  const blocked = isPathBlocked('p1', bIdx, steps);
+                  const outcome = getMoveOutcome('p1', bIdx, steps);
                   return (
-                    <button key={bIdx} type="button" className="btn btn-primary btn-sm" onClick={() => applyCardAction('p1', selectedCard, steps, bIdx)}>
-                      Move Ball #{bIdx + 1} ({steps > 0 ? `+${steps}` : steps})
+                    <button
+                      key={bIdx}
+                      type="button"
+                      disabled={blocked || isHopping}
+                      onMouseEnter={() => setPreviewBall(bIdx)}
+                      onMouseLeave={() => setPreviewBall(null)}
+                      className="btn btn-primary btn-sm"
+                      onClick={() => applyCardAction('p1', selectedCard, steps, bIdx)}
+                    >
+                      Ball #{bIdx + 1} ({steps > 0 ? `+${steps}` : steps}) · {blocked ? 'Blocked' : outcome?.label}
                     </button>
                   );
                 })}

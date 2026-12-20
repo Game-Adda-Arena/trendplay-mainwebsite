@@ -41,7 +41,7 @@ export function ShabdGuessGame() {
     [randomWord, roundOffset]
   );
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
@@ -304,7 +304,7 @@ export function ConnectionsGame() {
   const [shuffleTick, setShuffleTick] = useState(0);
   const groups = CONNECTION_SETS[setIdx % CONNECTION_SETS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -515,7 +515,7 @@ export function WordLadderGame() {
   const [idx, setIdx] = useState(0);
   const localLadder = LADDERS[idx % LADDERS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 

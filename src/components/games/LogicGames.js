@@ -31,7 +31,7 @@ export function LockCodeGame() {
   });
   const [practiceOffset, setPracticeOffset] = useState(0);
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const secret = useMemo(() => makePin(round + practiceOffset), [round, practiceOffset]);
@@ -599,7 +599,7 @@ export function NumberWordleGame() {
   const [idx, setIdx] = useState(0);
   const target = EQUATIONS[idx % EQUATIONS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(false);
+  const [dailyReady, setDailyReady] = useState(true);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);

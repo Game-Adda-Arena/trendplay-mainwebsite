@@ -222,6 +222,33 @@ const VISUAL_EXAMPLES = {
     ],
     midCaption: 'Use 4 (-4), 5, 7 (split), J (swap), Q, K',
     end: 'Move all 4 marbles home!'
+  },
+  'undercover-imposter': {
+    start: 'Pass phone & peek at your word',
+    mid: [
+      { ch: 'CHAI ✓', cls: 'tile-correct' },
+      { ch: 'COFFEE ?', cls: 'tile-present' }
+    ],
+    midCaption: 'Give 1-word clues & spot the Imposter',
+    end: 'Vote out the Imposter to win!'
+  },
+  'name-place-animal-thing': {
+    start: 'Spin a random starting letter',
+    mid: [
+      { ch: 'SANYA', cls: 'tile-correct' },
+      { ch: 'SHIMLA', cls: 'tile-correct' }
+    ],
+    midCaption: 'Fill Name, Place, Animal, Thing in 30s',
+    end: 'Beat the Bot with unique words!'
+  },
+  'bollywood-cricket-trivia': {
+    start: 'Read movie or cricket question',
+    mid: [
+      { ch: '🔥 x3', cls: 'tile-correct' },
+      { ch: '+225', cls: 'tile-present' }
+    ],
+    midCaption: 'Chain right answers for streak multipliers',
+    end: 'Score 750+ pts to claim the trophy!'
   }
 };
 

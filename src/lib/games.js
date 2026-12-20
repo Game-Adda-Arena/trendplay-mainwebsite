@@ -367,7 +367,7 @@ export const GAMES = [
   },
   {
     slug: 'ludo',
-    title: 'Ludo (5-Min Fast)',
+    title: 'Ludo',
     tagline: 'Fast 5-minute dice race & captures.',
     category: 'board',
     categoryLabel: 'Board Games',
@@ -397,6 +397,57 @@ export const GAMES = [
       'Use A, 2, or K to bring a marble onto the track.',
       'Use special cards: 4 moves -4, 5 moves any ball, 7 splits across 2 balls, J swaps, Q discards opponent card, K kills along 13 steps.',
       'Equip custom Neon, Gold, Fire, or Emoji marbles in the TrendPlay Shop!'
+    ]
+  },
+  {
+    slug: 'undercover-imposter',
+    title: 'Undercover / Imposter',
+    tagline: 'Pass-and-play social deduction with secret words.',
+    category: 'quick',
+    categoryLabel: 'Party Games',
+    trending: true,
+    accent: '#FF2EA6',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Pass one phone around for 3–6 players! Everyone gets the secret word except 1 Imposter. Give clues and vote them out.',
+    instructions: [
+      'Choose 3 to 6 players and pass the phone so each player taps to peek at their secret word.',
+      'Everyone gives a 1-word clue out loud without giving away the exact word.',
+      'Discuss and tap to vote out who you think is the Imposter!'
+    ]
+  },
+  {
+    slug: 'name-place-animal-thing',
+    title: 'Name, Place, Animal, Thing',
+    tagline: '30-second desi letter race against the clock.',
+    category: 'word',
+    categoryLabel: 'Word Games',
+    trending: true,
+    accent: '#00E5FF',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Spin a random letter and fill Name, Place, Animal, and Thing within 30 seconds to beat the Bot!',
+    instructions: [
+      'Tap Spin Letter & Start to get your round letter.',
+      'Type a valid Name, Place, Animal, and Thing starting with that letter before 30s runs out.',
+      'Earn +250 pts for unique answers and +100 pts for ties!'
+    ]
+  },
+  {
+    slug: 'bollywood-cricket-trivia',
+    title: 'Bollywood & Cricket Trivia',
+    tagline: 'Rapid-fire desi cinema & IPL quiz.',
+    category: 'movies',
+    categoryLabel: 'Movies & Entertainment',
+    trending: true,
+    accent: '#F59E0B',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Test your Bollywood dialogue and IPL/Cricket knowledge across 8 rapid-fire questions with streak multipliers.',
+    instructions: [
+      'Read each Bollywood or Cricket trivia question and tap your answer.',
+      'Build consecutive correct streaks for bonus points.',
+      'Score 750+ points to win the Trivia Trophy!'
     ]
   }
 ];
