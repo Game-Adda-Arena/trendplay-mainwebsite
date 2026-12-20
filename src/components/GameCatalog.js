@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { CATEGORIES, GAMES } from '@/lib/games';
 import GameCard from './GameCard';
 
+const TWO_PLAYER_SLUGS = new Set(['shabd-guess', 'lock-code', 'tic-tac-toe', 'dots-and-boxes', 'chess', 'ludo', 'jackaroo', 'word-blanks']);
+
 export default function GameCatalog({ initialCategory = 'all', showHeader = false, compactGrid = false }) {
   const [active, setActive] = useState(initialCategory);
   const filtered =
@@ -11,6 +13,10 @@ export default function GameCatalog({ initialCategory = 'all', showHeader = fals
       ? GAMES
       : active === 'trending'
       ? GAMES.filter((g) => g.trending)
+      : active === 'multiplayer'
+      ? GAMES.filter((g) => g.multiplayer)
+      : active === '2player'
+      ? GAMES.filter((g) => TWO_PLAYER_SLUGS.has(g.slug))
       : GAMES.filter((g) => g.category === active);
 
   return (

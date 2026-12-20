@@ -1,7 +1,9 @@
+'use client';
+
+import { useState } from 'react';
 import Link from 'next/link';
 import { getStorageAssetUrl } from '@/lib/assets';
 
-// All 16 games now have dedicated WebP artwork
 const MATCHING_ARTWORK = new Set([
   'shabd-guess',
   'word-groups',
@@ -31,40 +33,105 @@ const MATCHING_ARTWORK = new Set([
   'bollywood-cricket-trivia'
 ]);
 
-const VS_COMPUTER_SLUGS = new Set(['emoji-film', 'flag-guess', 'reaction-speed']);
+const CATEGORY_EMOJI = {
+  word: '🔤',
+  logic: '🔢',
+  movies: '🎬',
+  world: '🌍',
+  quick: '⚡',
+  board: '♟️'
+};
 
-export default function GameCard({ game }) {
-  const hasArt = MATCHING_ARTWORK.has(game.slug);
+export function GameFallbackArt({ game }) {
+  const icon = CATEGORY_EMOJI[game.category] || '🎮';
+  return (
+    <div
+      className="tp-art-fallback"
+      style={{ background: `linear-gradient(135deg, ${game.accent || '#FF2EA6'}55 0%, #110F1A 85%)` }}
+    >
+      <span className="tp-art-fallback-icon" aria-hidden="true">{icon}</span>
+      <span className="tp-art-fallback-title">{game.title}</span>
+    </div>
+  );
+}
+
+export default function GameCard({ game, variant = 'tile', showNewBadge = false }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const hasArt = MATCHING_ARTWORK.has(game.slug) && !imgFailed;
+  const imgSrc = getStorageAssetUrl(`artwork/games/${game.slug}.webp`);
+
+  const badges = (
+    <div className="game-card-badges">
+      {game.hasDaily && <span className="badge badge-lime">DAILY</span>}
+      {showNewBadge && <span className="badge" style={{ borderColor: 'var(--cyan)', color: 'var(--cyan)' }}>NEW</span>}
+      {game.multiplayer && <span className="badge">MULTIPLAYER</span>}
+    </div>
+  );
+
+  if (variant === 'slanted') {
+    return (
+      <Link href={`/games/${game.slug}`} className="tp-slanted-card" style={{ '--accent': game.accent }}>
+        <div className="tp-slanted-bg">
+          {hasArt ? (
+            <img src={imgSrc} alt={`${game.title} game artwork`} width="320" height="220" loading="lazy" onError={() => setImgFailed(true)} />
+          ) : (
+            <GameFallbackArt game={game} />
+          )}
+          <div className="tp-slanted-scrim" />
+        </div>
+        {badges}
+        <div className="tp-slanted-content">
+          <div className="tp-slanted-title">{game.title}</div>
+          <span className="tp-slanted-play">Play</span>
+        </div>
+      </Link>
+    );
+  }
+
+  if (variant === 'row') {
+    return (
+      <Link href={`/games/${game.slug}`} className="tp-row-card" style={{ '--accent': game.accent }}>
+        <div className="tp-row-thumb">
+          {hasArt ? (
+            <img src={imgSrc} alt={`${game.title} game artwork`} width="120" height="80" loading="lazy" onError={() => setImgFailed(true)} />
+          ) : (
+            <GameFallbackArt game={game} />
+          )}
+        </div>
+        <div className="tp-row-meta">
+          <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{game.title}</div>
+          <p className="muted tp-row-desc">{game.description || game.tagline}</p>
+          <div className="tp-row-tags">
+            <span className="badge">{game.categoryLabel}</span>
+            {game.hasDaily && <span className="badge badge-lime">Daily</span>}
+            {game.multiplayer && <span className="badge">PvP</span>}
+          </div>
+        </div>
+        <span className="btn btn-primary btn-sm tp-row-play">Play</span>
+      </Link>
+    );
+  }
 
   return (
-    <Link
-      href={`/games/${game.slug}`}
-      className="game-card-v2"
-      style={{ '--accent': game.accent }}
-    >
+    <Link href={`/games/${game.slug}`} className="game-card-v2" style={{ '--accent': game.accent }}>
       <div className="game-card-art-slot">
         {hasArt ? (
           <img
-            src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
+            src={imgSrc}
             alt={`${game.title} game artwork`}
             width="374"
             height="246"
             className="game-card-img"
             loading="lazy"
+            onError={() => setImgFailed(true)}
           />
         ) : (
-          <span className="art-slot-label">Artwork pending</span>
+          <GameFallbackArt game={game} />
         )}
-        <div className="game-card-badges">
-          {game.hasDaily && <span className="badge badge-lime">Daily</span>}
-          {VS_COMPUTER_SLUGS.has(game.slug) && <span className="badge">vs Bot</span>}
-          {game.multiplayer && <span className="badge">PvP</span>}
-        </div>
+        {badges}
       </div>
-      <div className="game-card-body">
-        <div style={{ minWidth: 0, width: '100%' }}>
-          <h3 style={{ margin: 0 }}>{game.title}</h3>
-        </div>
+      <div className="game-card-title-bar">
+        <span className="game-card-name">{game.title}</span>
       </div>
     </Link>
   );

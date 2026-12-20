@@ -1,120 +1,93 @@
 import Link from 'next/link';
 import { GAME_COUNT } from '@/lib/games';
-import { getStorageAssetUrl } from '@/lib/assets';
-import DailyCountdown from '@/components/DailyCountdown';
-import DailyMissionsStrip from '@/components/DailyMissionsStrip';
-import RecentlyPlayedStrip from '@/components/RecentlyPlayedStrip';
-import TrendingGamesStrip from '@/components/TrendingGamesStrip';
-import GameCatalog from '@/components/GameCatalog';
-import HomeStatsSidebar from '@/components/HomeStatsSidebar';
+import HomeHubClient from '@/components/HomeHubClient';
+
+const HOME_FAQS = [
+  {
+    q: 'Are all games on TRENDPLAY free without downloading?',
+    a: `Yes! All ${GAME_COUNT} browser games on TRENDPLAY load directly in your mobile or desktop browser with zero downloads or sign-ups required.`
+  },
+  {
+    q: 'How does Guest Mode work?',
+    a: 'You can start any game immediately as a Guest. Your scores, coins, and unlocked shop items are saved on your device, and you can link Google anytime.'
+  },
+  {
+    q: 'When do Daily Challenges reset?',
+    a: 'Daily Challenges and Daily Missions reset worldwide every day at midnight IST (00:00 Asia/Kolkata).'
+  },
+  {
+    q: 'Can I play multiplayer with friends on TRENDPLAY?',
+    a: 'Yes! Supported games offer Private Friend Rooms with a 6-character code, WhatsApp invite links, Live PvP matchmaking, and Pass & Play on one phone.'
+  }
+];
 
 export default function HomePage() {
-  const heroMobileUrl = getStorageAssetUrl('artwork/hero-banner-mobile.webp');
-  const heroDesktopUrl = getStorageAssetUrl('artwork/hero-banner.webp');
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
-  const websiteSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: 'TRENDPLAY',
-    url: siteUrl,
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${siteUrl}/games?q={search_term_string}`,
-      'query-input': 'required name=search_term_string'
+  const jsonLd = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'TRENDPLAY',
+      url: siteUrl,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${siteUrl}/games?q={search_term_string}`,
+        'query-input': 'required name=search_term_string'
+      }
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: HOME_FAQS.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a }
+      }))
     }
-  };
+  ];
 
   return (
-    <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }} />
-      <section className="hero-v2 hero-v2-with-art">
-        <picture>
-          <source media="(max-width: 768px)" srcSet={heroMobileUrl} />
-          <img
-            src={heroDesktopUrl}
-            alt="TRENDPLAY neon sunset hero artwork"
-            width="1280"
-            height="721"
-            className="hero-bg-img"
-            loading="eager"
-            decoding="sync"
-            fetchPriority="high"
-          />
-        </picture>
-        <div className="hero-bg-scrim" aria-hidden="true" />
-        <div className="container hero-v2-inner" style={{ position: 'relative', zIndex: 2 }}>
-          <div className="hero-v2-copy">
-            <div className="section-eyebrow">THE DAILY GAMING DESTINATION</div>
-            <h1 className="hero-v2-title">
-              THINK FAST.<br />
-              <span className="hero-accent">PLAY SMART.</span><br />
-              OWN THE GAME.
-            </h1>
-            <p className="hero-v2-sub">
-              {GAME_COUNT} games. Daily challenges.<br />
-              One place to prove yourself.
-            </p>
-            <div className="hero-actions">
-              <Link href="/games" className="btn btn-primary">
-                EXPLORE GAMES →
-              </Link>
-              <Link href="/daily" className="btn btn-secondary">
-                TODAY’S CHALLENGE
-              </Link>
-            </div>
-            <div className="hero-footnote">
-              <span>New daily puzzles every midnight IST.</span>
-              <span className="muted">· Resets in <DailyCountdown /></span>
-            </div>
-          </div>
-          <div aria-hidden="true" />
-        </div>
-      </section>
+    <div className="tp-home-container">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <section className="section" style={{ paddingTop: 28, paddingBottom: 24 }}>
-        <div className="container">
-          <DailyMissionsStrip />
-          <div style={{ marginTop: 24 }}>
-            <RecentlyPlayedStrip />
-            <TrendingGamesStrip />
+      <HomeHubClient />
+
+      {/* 10. WHAT IS TRENDPLAY? SEO CONTENT & FAQ */}
+      <section className="tp-home-section" style={{ marginTop: 18 }}>
+        <div className="panel tp-about-block">
+          <h2 style={{ fontSize: '1.35rem', marginBottom: 10 }}>What is TRENDPLAY?</h2>
+          <p className="muted" style={{ lineHeight: 1.7, margin: '0 0 12px' }}>
+            TRENDPLAY is a free, guest-first browser gaming arena built for fast daily puzzles, classic board strategy, and instant multiplayer battles with friends. Every title runs smoothly on mobile and desktop with zero app downloads or mandatory sign-up barriers. Jump straight in as a Guest, earn virtual coins from wins and daily check-ins, and compete on global leaderboards or share 9:16 score cards with friends. Official Daily Challenges reset globally at midnight IST (00:00 Asia/Kolkata) so everyone solves the exact same puzzle each day.
+          </p>
+          <p className="muted" style={{ lineHeight: 1.7, margin: '0 0 14px' }}>
+            Explore {GAME_COUNT} curated arcade &amp; puzzle experiences across every mood:
+          </p>
+          <ul className="muted" style={{ margin: '0 0 20px', paddingLeft: 20, lineHeight: 1.75 }}>
+            <li>
+              <strong style={{ color: 'var(--text)' }}>Word games:</strong> Crack 5-letter Hindi-English words in Shabd Guess, connect clues in Word Groups, bridge words in Word Ladder, or race Name, Place, Animal, Thing — <Link href="/games?category=word" style={{ color: 'var(--cyan)' }}>browse Word Games</Link>.
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text)' }}>Logic games:</strong> Deduce 4-digit PINs in Lock Code, solve Sudoku Mini grids, and crack Number Wordle — <Link href="/games?category=logic" style={{ color: 'var(--cyan)' }}>browse Logic Games</Link>.
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text)' }}>Movie games:</strong> Decode Emoji Film clues, link cinema paths in Film Link, guess Dialogue &amp; Song titles, and play Bollywood &amp; Cricket Trivia — <Link href="/games?category=movies" style={{ color: 'var(--cyan)' }}>browse Movie Games</Link>.
+            </li>
+            <li>
+              <strong style={{ color: 'var(--text)' }}>Board &amp; Quick games:</strong> Challenge Chess, Ludo, 52-card Jackaroo, Tic-Tac-Toe, Dots &amp; Boxes, Undercover Imposter, and 1-minute reflex games — <Link href="/games?category=board" style={{ color: 'var(--cyan)' }}>browse Board Games</Link>.
+            </li>
+          </ul>
+
+          <h3 style={{ fontSize: '1.05rem', marginBottom: 10 }}>Quick Answers</h3>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {HOME_FAQS.map((f) => (
+              <details key={f.q} style={{ padding: '10px 14px', borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)' }}>
+                <summary style={{ fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}>{f.q}</summary>
+                <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.86rem', lineHeight: 1.6 }}>{f.a}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
-
-      <section className="section" style={{ paddingTop: 12 }}>
-        <div className="container universe-layout">
-          <GameCatalog showHeader compactGrid />
-          <HomeStatsSidebar />
-        </div>
-      </section>
-
-      <section id="how-to-play" className="section" style={{ paddingTop: 8 }}>
-        <div className="container">
-          <div className="panel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 20 }}>
-            <div>
-              <div className="section-eyebrow">01 · Guest First</div>
-              <h3 style={{ margin: '8px 0 4px' }}>Jump straight in</h3>
-              <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.5 }}>
-                Play every single-player and Practice game immediately. Link an account only when you want cloud progress.
-              </p>
-            </div>
-            <div>
-              <div className="section-eyebrow">02 · Daily Reset (IST)</div>
-              <h3 style={{ margin: '8px 0 4px' }}>Shared midnight puzzle</h3>
-              <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.5 }}>
-                Official Daily Challenges reset worldwide at 00:00 Asia/Kolkata with server-side answer validation.
-              </p>
-            </div>
-            <div>
-              <div className="section-eyebrow">03 · Multiple Modes</div>
-              <h3 style={{ margin: '8px 0 4px' }}>Bot, Friend PvP & Live</h3>
-              <p className="muted" style={{ margin: 0, fontSize: '0.88rem', lineHeight: 1.5 }}>
-                Challenge Easy/Medium/Hard bots on flagship games, or invite friends via code/link on desktop & mobile.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }
