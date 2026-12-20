@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
+import { readEconomy } from '@/lib/economy';
 import { playSound } from '@/lib/sound';
+import Icon from '@/components/Icon';
 import {
   createDotsState,
   applyLine as applyDotsLine,
@@ -73,6 +75,15 @@ export function TicTacToeGame({ lobbyConfig }) {
   const [board, setBoard] = useState(() => Array(9).fill(null));
   const [turn, setTurn] = useState('X');
   const [result, setResult] = useState(null);
+  const [skinSuffix, setSkinSuffix] = useState('neon');
+
+  useEffect(() => {
+    const eco = readEconomy();
+    const m = eco.equippedMarble || 'marble-neon';
+    if (m.includes('gold')) setSkinSuffix('gold');
+    else if (m.includes('fire')) setSkinSuffix('fire');
+    else setSkinSuffix('neon');
+  }, []);
 
   const reset = useCallback(
     (newSize = size, newVsBot = vsBot) => {
@@ -193,15 +204,20 @@ export function TicTacToeGame({ lobbyConfig }) {
                 }}
               >
                 {val === 'X' && (
-                  <svg width="58%" height="58%" viewBox="0 0 32 32" fill="none" stroke="#FF2EA6" strokeWidth="4.4" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 6px rgba(255,46,166,0.75))' }}>
-                    <line x1="6" y1="6" x2="26" y2="26" />
-                    <line x1="26" y1="6" x2="6" y2="26" />
-                  </svg>
+                  <Icon
+                    name={`ttt-x-${skinSuffix}`}
+                    size={56}
+                    alt="X"
+                    style={{ width: '70%', height: '70%', objectFit: 'contain', borderRadius: 10 }}
+                  />
                 )}
                 {val === 'O' && (
-                  <svg width="58%" height="58%" viewBox="0 0 32 32" fill="none" stroke="#00E5FF" strokeWidth="4.4" style={{ filter: 'drop-shadow(0 0 6px rgba(0,229,255,0.75))' }}>
-                    <circle cx="16" cy="16" r="10" />
-                  </svg>
+                  <Icon
+                    name={`ttt-o-${skinSuffix}`}
+                    size={56}
+                    alt="O"
+                    style={{ width: '70%', height: '70%', objectFit: 'contain', borderRadius: 10 }}
+                  />
                 )}
               </button>
             );

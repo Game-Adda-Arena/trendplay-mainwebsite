@@ -4,12 +4,48 @@ import { useState, useEffect, useCallback } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { readEconomy } from '@/lib/economy';
 import { playSound } from '@/lib/sound';
+import { getIconUrls } from '@/lib/icons';
+import Icon from '@/components/Icon';
 import GameResultBanner from './GameResultBanner';
 
 const PIECE_VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
 
-function ChessPieceSvg({ piece }) {
+const CHESS_ICON_MAP = {
+  wK: 'chess-w-king',
+  wQ: 'chess-w-queen',
+  wR: 'chess-w-rook',
+  wB: 'chess-w-bishop',
+  wN: 'chess-w-knight',
+  wP: 'chess-w-pawn',
+  bK: 'chess-b-king',
+  bQ: 'chess-b-queen',
+  bR: 'chess-b-rook',
+  bB: 'chess-b-bishop',
+  bN: 'chess-b-knight',
+  bP: 'chess-b-pawn'
+};
+
+function ChessPieceSvg({ piece, size = 44 }) {
+  const [imgErr, setImgErr] = useState(false);
   if (!piece) return null;
+  const iconName = CHESS_ICON_MAP[piece];
+  if (iconName && !imgErr) {
+    const urls = getIconUrls(iconName, size);
+    if (urls) {
+      return (
+        <img
+          src={urls.src}
+          srcSet={urls.srcSet}
+          alt={piece}
+          width={size}
+          height={size}
+          draggable={false}
+          onError={() => setImgErr(true)}
+          style={{ width: '86%', height: '86%', objectFit: 'contain', borderRadius: '18%', pointerEvents: 'none' }}
+        />
+      );
+    }
+  }
   const isWhite = piece[0] === 'w';
   const type = piece[1];
   const fill = isWhite ? '#F2F0E9' : '#141926';
@@ -271,8 +307,10 @@ export function ChessGame({ lobbyConfig }) {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: inCheck ? '#FF5C7A' : 'var(--cyan)' }}>
-          {finished ? finished.answer : inCheck ? `CHECK on ${turn === 'w' ? 'White' : 'Black'}!` : turn === 'w' ? 'White to Move' : vsBot ? 'Bot (Black) Thinking...' : 'Black to Move'}
+        <div style={{ fontWeight: 700, fontSize: '0.88rem', color: inCheck ? '#FF5C7A' : 'var(--cyan)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          {finished && <Icon name="chess-checkmate" size={22} alt="" />}
+          {!finished && inCheck && <Icon name="chess-check" size={22} alt="" />}
+          <span>{finished ? finished.answer : inCheck ? `CHECK on ${turn === 'w' ? 'White' : 'Black'}!` : turn === 'w' ? 'White to Move' : vsBot ? 'Bot (Black) Thinking...' : 'Black to Move'}</span>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button type="button" className={`pill${vsBot ? ' active' : ''}`} style={{ minHeight: 36, padding: '0 12px', fontSize: '0.78rem' }} onClick={() => reset(true)}>
@@ -287,10 +325,10 @@ export function ChessGame({ lobbyConfig }) {
       {/* Captured tray */}
       <div style={{ display: 'flex', justifyContent: 'space-between', maxWidth: 416, margin: '0 auto 8px', minHeight: 24, fontSize: '0.8rem' }}>
         <div style={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          {captured.w.map((p, i) => <span key={i} style={{ width: 20, height: 20, display: 'inline-flex' }}><ChessPieceSvg piece={p} /></span>)}
+          {captured.w.map((p, i) => <span key={i} style={{ width: 20, height: 20, display: 'inline-flex' }}><ChessPieceSvg piece={p} size={20} /></span>)}
         </div>
         <div style={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-          {captured.b.map((p, i) => <span key={i} style={{ width: 20, height: 20, display: 'inline-flex' }}><ChessPieceSvg piece={p} /></span>)}
+          {captured.b.map((p, i) => <span key={i} style={{ width: 20, height: 20, display: 'inline-flex' }}><ChessPieceSvg piece={p} size={20} /></span>)}
         </div>
       </div>
 

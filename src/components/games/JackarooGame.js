@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { recordLocalGameResult, readLocalProgress } from '@/lib/storage';
 import { readEconomy } from '@/lib/economy';
 import { playSound } from '@/lib/sound';
+import Icon from '@/components/Icon';
+import Avatar from '@/components/Avatar';
 import {
   CARD_RULES,
   RULE_DESC,
@@ -513,6 +515,9 @@ export function JackarooGame({ lobbyConfig }) {
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <span
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 4,
               fontSize: '0.74rem',
               fontWeight: 900,
               padding: '4px 9px',
@@ -522,7 +527,8 @@ export function JackarooGame({ lobbyConfig }) {
               border: turnTimer <= 5 ? '1px solid #FF2EA6' : '1px solid rgba(0,229,255,0.3)'
             }}
           >
-            ⏱ {turnTimer}s
+            <Icon name="ui-timer" size={14} alt="" />
+            <span>{turnTimer}s</span>
           </span>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowHelp(true)}>? Rules</button>
           {[2, 4].map((c) => (
@@ -550,9 +556,12 @@ export function JackarooGame({ lobbyConfig }) {
                 fontWeight: 700
               }}
             >
-              <span>{pl === 'p1' ? profileAvatar : '🤖'}</span>
+              {pl === 'p1' ? <Avatar value={profileAvatar} size={20} /> : <Icon name="lobby-bot" size={20} alt="Bot" />}
               <span>{pl === 'p1' ? profileName : pl.toUpperCase()}</span>
-              <span style={{ opacity: 0.8 }}>🂠{game.hands[pl].length}</span>
+              <span style={{ opacity: 0.85, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                <Icon name="jk-card-back" size={14} alt="" />
+                {game.hands[pl].length}
+              </span>
             </div>
           );
         })}
@@ -775,9 +784,9 @@ export function JackarooGame({ lobbyConfig }) {
                     key={idx}
                     type="button"
                     onClick={() => executeMove(game.turn, selectedCard, { type: 'discard_opp', oppPlayer: discardTargetOpp, oppCardIdx: idx })}
-                    style={{ width: 46, height: 64, borderRadius: 8, border: '2px solid #FF2EA6', background: 'linear-gradient(135deg, #2D1B4E, #140D24)', color: '#FDE047', fontWeight: 900, cursor: 'pointer' }}
+                    style={{ width: 46, height: 64, padding: 2, borderRadius: 8, border: '2px solid #FF2EA6', background: 'linear-gradient(135deg, #2D1B4E, #140D24)', color: '#FDE047', fontWeight: 900, cursor: 'pointer', overflow: 'hidden' }}
                   >
-                    🂠
+                    <Icon name="jk-card-back" size={40} alt="Card back" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 6 }} />
                   </button>
                 ))}
               </div>

@@ -5,6 +5,7 @@ import { recordLocalGameResult } from '@/lib/storage';
 import { readEconomy } from '@/lib/economy';
 import { playSound } from '@/lib/sound';
 import { MARBLE_SKINS, BOARD_THEMES } from './JackarooGame';
+import Icon from '@/components/Icon';
 import {
   OUTER_PATH,
   HOME_STRETCH,
@@ -334,7 +335,10 @@ export function LudoGame({ lobbyConfig }) {
               <g key={gi}>
                 <rect x={c * 20} y={r * 20} width="20" height="20" fill={fill} stroke="#6B7280" strokeWidth="0.7" />
                 {isSafe && (
-                  <text x={c * 20 + 10} y={r * 20 + 14.5} textAnchor="middle" fill={fill === '#FFFFFF' ? '#6B7280' : '#FFFFFF'} fontSize="13" fontWeight="700">☆</text>
+                  <>
+                    <text x={c * 20 + 10} y={r * 20 + 14.5} textAnchor="middle" fill={fill === '#FFFFFF' ? '#6B7280' : '#FFFFFF'} fontSize="13" fontWeight="700">☆</text>
+                    <image href="/artwork/games/ludo/ludo-safe-star-192.webp" x={c * 20 + 2} y={r * 20 + 2} width="16" height="16" opacity="0.9" />
+                  </>
                 )}
               </g>
             );
@@ -413,8 +417,10 @@ export function LudoGame({ lobbyConfig }) {
               className="btn btn-primary"
               disabled={die !== null || isRolling || isAnimating || (vsBot && game.turn !== 'red')}
               onClick={rollDice}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
             >
-              {isRolling ? 'Rolling...' : vsBot && game.turn !== 'red' ? `${LUDO_PLAYERS[game.turn].name} Bot...` : 'Roll Dice'}
+              <Icon name={isRolling ? 'ludo-dice-roll' : 'ludo-dice'} size={22} alt="" />
+              <span>{isRolling ? 'Rolling...' : vsBot && game.turn !== 'red' ? `${LUDO_PLAYERS[game.turn].name} Bot...` : 'Roll Dice'}</span>
             </button>
             {die !== null && !isRolling && (
               <span className="badge badge-lime" style={{ fontSize: '0.92rem', padding: '6px 12px' }}>
