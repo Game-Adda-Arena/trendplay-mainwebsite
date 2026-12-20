@@ -262,5 +262,35 @@ export const GAME_GUIDES = {
       'Scoring: Faster taps earn up to 130 points per round.'
     ],
     replay: 'Hit Play Again to beat your 3-minute survival high score.'
+  },
+  'tic-tac-toe': {
+    overview: 'Play 3×3 Classic or 5×5 (4-in-a-row) Tic-Tac-Toe against our Smart Bot or Pass & Play with a friend on one screen.',
+    steps: ['Pick 3×3 or 5×5 grid size.', 'Tap any empty square to place X or O.', 'Align 3 (or 4 in 5×5) in any row, column, or diagonal to win.'],
+    bullets: ['Modes: Play vs Smart Bot or 2-Player Pass & Play.', 'Scoring: 400 pts on 3×3 win, 600 pts on 5×5 win.'],
+    replay: 'Tap Play Again anytime for a quick rematch.'
+  },
+  'dots-and-boxes': {
+    overview: 'Connect adjacent dots with neon lines to close square boxes. Every completed box scores a point and grants a bonus turn.',
+    steps: ['Tap any edge between two dots to draw a line.', 'Close the 4th side of any box to capture it.', 'Chain consecutive boxes with bonus turns to win.'],
+    bullets: ['Modes: Smart Bot or 2-Player Pass & Play.', 'Scoring: 120 pts per captured box.'],
+    replay: 'Tap Play Again to reset the dot grid.'
+  },
+  chess: {
+    overview: 'Full legal 8×8 Chess in your browser with legal move indicators, check alerts, auto-Queen promotion, Smart Bot, and 2-Player Pass & Play.',
+    steps: ['Tap a piece to reveal all legal destination squares.', 'Tap any highlighted square to move or capture.', 'Trap the opponent King in Checkmate to win.'],
+    bullets: ['Shop Integration: Equip Void Dark, Cyber Neon, or Classic Wood board themes in the TrendPlay Shop.', 'Scoring: 1,000 pts for Checkmate.'],
+    replay: 'Tap Play Again to start a fresh match.'
+  },
+  ludo: {
+    overview: 'Fast 5-Minute Ludo! Roll the dice, unlock tokens on 6, capture opponents on non-star squares, and race home before time runs out.',
+    steps: ['Roll a 6 to bring a token out of your yard.', 'Tap glowing tokens to advance and capture opponents.', 'Lead in home tokens or progress when the 5-minute clock ends.'],
+    bullets: ['Star Tiles: Star squares keep your tokens safe from capture.', 'Bonus Roll: Rolling a 6 or capturing grants an extra roll.'],
+    replay: 'Tap Play Again to launch a fresh 5-minute race.'
+  },
+  jackaroo: {
+    overview: '52-card Jackaroo (no jokers) with classic marble track rules: A (1/11 or new ball), 2 (2 or new ball), 4 (-4), 5 (any ball), 7 (split), 10 (10 or discard), J (swap), Q (discard), K (13 kill-all or new ball).',
+    steps: ['Select a card from your 4-card hand.', 'Read its custom rule and choose which marble to move or swap.', 'Get all 4 marbles into your safe home zone first to win.'],
+    bullets: ['Shop Skins: Equip Neon, Gold, Fire, or Emoji marbles from the TrendPlay Shop.', 'Scoring: 1,200 pts for winning a Jackaroo match.'],
+    replay: 'Tap Play Again to deal a fresh 52-card deck.'
   }
 };

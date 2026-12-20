@@ -176,6 +176,52 @@ const VISUAL_EXAMPLES = {
     ],
     midCaption: 'Tap any safe color within 5s (tiles shuffle!)',
     end: 'Survive 3 mins & stack high score!'
+  },
+  'tic-tac-toe': {
+    start: 'Pick 3×3 or 5×5 Mode',
+    mid: [
+      { ch: 'X', cls: 'tile-correct' },
+      { ch: 'O', cls: 'tile-present' },
+      { ch: 'X', cls: 'tile-correct' }
+    ],
+    midCaption: 'Line up 3 (or 4 in 5×5) before Bot or P2',
+    end: 'Complete the laser line to win!'
+  },
+  'dots-and-boxes': {
+    start: 'Tap edges between dots',
+    mid: [
+      { ch: '—', cls: 'tile-present' },
+      { ch: '■ BOX', cls: 'tile-correct' }
+    ],
+    midCaption: '4th side captures box + grants bonus turn',
+    end: 'Capture more boxes than rival!'
+  },
+  chess: {
+    start: 'Tap any White piece',
+    mid: [
+      { ch: '♘', cls: 'tile-correct' },
+      { ch: '•', cls: 'tile-present' }
+    ],
+    midCaption: 'Green dots show legal moves & captures',
+    end: 'Deliver Checkmate to win!'
+  },
+  ludo: {
+    start: 'Roll 6 to unlock token',
+    mid: [
+      { ch: '🎲 6', cls: 'tile-correct' },
+      { ch: '★ SAFE', cls: 'tile-present' }
+    ],
+    midCaption: 'Capture rivals & race within 5 minutes',
+    end: 'Bring all 4 tokens home!'
+  },
+  jackaroo: {
+    start: 'Play A, 2, or K to exit base',
+    mid: [
+      { ch: 'J ↔', cls: 'tile-present' },
+      { ch: 'K 13', cls: 'tile-correct' }
+    ],
+    midCaption: 'Use 4 (-4), 5, 7 (split), J (swap), Q, K',
+    end: 'Move all 4 marbles home!'
   }
 };
 

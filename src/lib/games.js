@@ -5,7 +5,8 @@ export const CATEGORIES = [
   { id: 'logic', label: 'Logic & Numbers' },
   { id: 'movies', label: 'Movies & Entertainment' },
   { id: 'world', label: 'World & Knowledge' },
-  { id: 'quick', label: 'Quick Play' }
+  { id: 'quick', label: 'Quick Play' },
+  { id: 'board', label: 'Board Games' }
 ];
 
 export const GAMES = [
@@ -313,6 +314,89 @@ export const GAMES = [
       'Watch the announced Forbidden Color each round (e.g. DON’T TOUCH RED!).',
       'Tap any OTHER color tile within 5 seconds to earn points.',
       'Touching the forbidden color ends the game immediately; 5s timeout costs 1 life.'
+    ]
+  },
+  {
+    slug: 'tic-tac-toe',
+    title: 'Tic-Tac-Toe',
+    tagline: 'Classic 3×3 & Pro 5×5 neon duel.',
+    category: 'board',
+    categoryLabel: 'Board Games',
+    accent: '#FF2EA6',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Play 3×3 Classic or 5×5 (4-in-a-row) Tic-Tac-Toe against our Smart Bot or Pass & Play with a friend.',
+    instructions: [
+      'Choose 3×3 (3-in-a-row) or 5×5 (4-in-a-row) mode.',
+      'Play solo vs Bot or 2-player Pass & Play on one screen.',
+      'Complete a line horizontally, vertically, or diagonally to win.'
+    ]
+  },
+  {
+    slug: 'dots-and-boxes',
+    title: 'Dots & Boxes',
+    tagline: 'Connect dots, capture glowing boxes.',
+    category: 'board',
+    categoryLabel: 'Board Games',
+    accent: '#00E5FF',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Draw lines between glowing dots to close boxes, chain extra turns, and outscore your opponent.',
+    instructions: [
+      'Tap any faint edge between two dots to claim a line.',
+      'Closing the 4th side of a box captures it and grants an extra turn.',
+      'Player with the most captured boxes wins.'
+    ]
+  },
+  {
+    slug: 'chess',
+    title: 'Chess',
+    tagline: 'Full legal 8×8 strategy vs Bot or 2P.',
+    category: 'board',
+    categoryLabel: 'Board Games',
+    trending: true,
+    accent: '#F59E0B',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Play full legal Chess with highlighted moves, check alerts, auto-Queen promotion, Smart Bot, and Pass & Play.',
+    instructions: [
+      'Tap any piece to highlight all legal destination squares.',
+      'Protect your King from Check and trap the opponent King in Checkmate.',
+      'Switch between vs Bot and 2-Player Pass & Play anytime.'
+    ]
+  },
+  {
+    slug: 'ludo',
+    title: 'Ludo (5-Min Fast)',
+    tagline: 'Fast 5-minute dice race & captures.',
+    category: 'board',
+    categoryLabel: 'Board Games',
+    trending: true,
+    accent: '#A3E635',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Roll the dice, unlock tokens on 6, capture rivals on unsafe tiles, and race home before the 5-minute clock ends.',
+    instructions: [
+      'Roll a 6 to bring a token out of your home yard.',
+      'Land on rival tokens (outside star safe tiles) to send them back and earn a bonus roll.',
+      'Bring all 4 tokens home or lead when the 5-minute clock ends.'
+    ]
+  },
+  {
+    slug: 'jackaroo',
+    title: 'Jackaroo',
+    tagline: '52-card marble strategy with custom rules.',
+    category: 'board',
+    categoryLabel: 'Board Games',
+    trending: true,
+    accent: '#F59E0B',
+    hasDaily: false,
+    multiplayer: false,
+    description: 'Play 52-card Jackaroo (no jokers) with custom A, 2, 4 (-4), 5, 7 (split), 10, J (swap), Q (discard), and K (13 kill-all) rules.',
+    instructions: [
+      'Use A, 2, or K to bring a marble onto the track.',
+      'Use special cards: 4 moves -4, 5 moves any ball, 7 splits across 2 balls, J swaps, Q discards opponent card, K kills along 13 steps.',
+      'Equip custom Neon, Gold, Fire, or Emoji marbles in the TrendPlay Shop!'
     ]
   }
 ];

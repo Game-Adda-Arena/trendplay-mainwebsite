@@ -20,7 +20,12 @@ const MATCHING_ARTWORK = new Set([
   'reaction-speed',
   'would-you-rather',
   'word-blanks',
-  'dont-touch-color'
+  'dont-touch-color',
+  'tic-tac-toe',
+  'dots-and-boxes',
+  'chess',
+  'ludo',
+  'jackaroo'
 ]);
 
 const VS_COMPUTER_SLUGS = new Set(['emoji-film', 'flag-guess', 'reaction-speed']);

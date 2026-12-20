@@ -27,7 +27,12 @@ const GAME_MAP = {
   'reaction-speed': dynamic(() => import('./QuickGames').then((m) => m.ReactionSpeedGame), { loading: Loading }),
   'would-you-rather': dynamic(() => import('./QuickGames').then((m) => m.WouldYouRatherGame), { loading: Loading }),
   'word-blanks': dynamic(() => import('./WordBlanksGame').then((m) => m.WordBlanksGame), { loading: Loading }),
-  'dont-touch-color': dynamic(() => import('./DontTouchColorGame').then((m) => m.DontTouchColorGame), { loading: Loading })
+  'dont-touch-color': dynamic(() => import('./DontTouchColorGame').then((m) => m.DontTouchColorGame), { loading: Loading }),
+  'tic-tac-toe': dynamic(() => import('./BoardGamesQuick').then((m) => m.TicTacToeGame), { loading: Loading }),
+  'dots-and-boxes': dynamic(() => import('./BoardGamesQuick').then((m) => m.DotsAndBoxesGame), { loading: Loading }),
+  chess: dynamic(() => import('./ChessGame').then((m) => m.ChessGame), { loading: Loading }),
+  ludo: dynamic(() => import('./LudoGame').then((m) => m.LudoGame), { loading: Loading }),
+  jackaroo: dynamic(() => import('./JackarooGame').then((m) => m.JackarooGame), { loading: Loading })
 };
 
 export default function GameRunner({ slug }) {
