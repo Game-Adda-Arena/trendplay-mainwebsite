@@ -126,14 +126,34 @@ export default function GamePlayFrame({ game }) {
       {/* Info Bar Under Frame */}
       <div className="tp-info-bar">
         <div className="tp-info-bar-left">
-          <img
-            src={!bannerFailed ? `/artwork/banners/${game.slug}.webp` : getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
-            alt={game.title}
-            width="48"
-            height="48"
-            className="tp-info-thumb"
-            onError={() => { if (!bannerFailed) setBannerFailed(true); }}
-          />
+          {!bannerFailed ? (
+            <img
+              src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
+              alt={game.title}
+              width="48"
+              height="48"
+              className="tp-info-thumb"
+              onError={() => setBannerFailed(true)}
+            />
+          ) : (
+            <div
+              className="tp-info-thumb"
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 12,
+                background: `linear-gradient(135deg, ${game.accent || '#FF2EA6'}55, #140D24)`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 900,
+                fontSize: '1.1rem'
+              }}
+              aria-hidden="true"
+            >
+              {game.title.slice(0, 1)}
+            </div>
+          )}
           <div>
             <h1 className="tp-info-title">{game.title}</h1>
             <div className="muted" style={{ fontSize: '0.8rem' }}>

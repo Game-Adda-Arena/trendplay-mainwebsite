@@ -116,7 +116,7 @@ export default function HomeHubClient() {
       sub: featuredGame.description,
       cta: `Play ${featuredGame.title}`,
       href: `/games/${featuredGame.slug}`,
-      image: `/artwork/banners/${featuredGame.slug}.webp`,
+      image: getStorageAssetUrl(`artwork/games/${featuredGame.slug}.webp`),
       fallbackImage: getStorageAssetUrl(`artwork/games/${featuredGame.slug}.webp`),
       tint: `${featuredGame.accent}24`,
       showCountdown: false
@@ -128,7 +128,7 @@ export default function HomeHubClient() {
       sub: 'Create a 6-letter room code, share on WhatsApp, or battle live opponents.',
       cta: 'Open Multiplayer',
       href: '/multiplayer',
-      image: '/artwork/banners/jackaroo.webp',
+      image: getStorageAssetUrl('artwork/games/jackaroo.webp'),
       fallbackImage: getStorageAssetUrl('artwork/games/jackaroo.webp'),
       tint: 'rgba(0, 229, 255, 0.16)',
       showCountdown: false
@@ -140,7 +140,7 @@ export default function HomeHubClient() {
       sub: 'Reaction Speed, Don’t Touch The Color, Memory Match & fast 30-second challenges.',
       cta: 'Play Quick Games',
       href: '/games?category=quick',
-      image: '/artwork/banners/dont-touch-color.webp',
+      image: getStorageAssetUrl('artwork/games/dont-touch-color.webp'),
       fallbackImage: getStorageAssetUrl('artwork/games/dont-touch-color.webp'),
       tint: 'rgba(255, 159, 28, 0.18)',
       showCountdown: false

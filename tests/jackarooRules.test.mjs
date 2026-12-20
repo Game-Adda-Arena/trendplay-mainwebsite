@@ -82,7 +82,7 @@ test('4 moves backwards on outer track and wraps past start', () => {
 test('5 moves any open stone including opponent stone', () => {
   const state = {
     ...createJackarooState({ playerCount: 2 }),
-    marbles: { p1: [-1, -1, -1, -1], p2: [10, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+    marbles: { p1: [2, -1, -1, -1], p2: [10, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
   };
   const moves = getLegalMoves(state, 'p1', { id: '5♥', rank: '5', suit: '♥' });
   assert.ok(moves.some((m) => m.type === 'move' && m.targetPlayer === 'p2' && m.dest === 15));
@@ -101,7 +101,7 @@ test('7 split totals exactly 7 across two stones', () => {
 test('J swaps stone with opponent, Q discards opponent card, K kills along path, 10 discards chosen opponent card', () => {
   const state = {
     ...createJackarooState({ playerCount: 2 }),
-    marbles: { p1: [0, -1, -1, -1], p2: [3, 9, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+    marbles: { p1: [1, -1, -1, -1], p2: [3, 9, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
   };
   // Q = opponent discard
   const qMoves = getLegalMoves(state, 'p1', { id: 'Q♦', rank: 'Q', suit: '♦' });
@@ -124,7 +124,7 @@ test('J swaps stone with opponent, Q discards opponent card, K kills along path,
   const swap = getLegalMoves(s2, 'p1', s2.hands.p1[0]).find((m) => m.type === 'swap');
   const afterJ = applyJackarooMove(s2, 'p1', 'J♠', swap).state;
   assert.equal(afterJ.marbles.p1[0], 3);
-  assert.equal(afterJ.marbles.p2[0], 0);
+  assert.equal(afterJ.marbles.p2[0], 1);
 
   // 10 discards specific chosen card index
   const s3 = { ...state, hands: { ...state.hands, p1: [{ id: '10♣', rank: '10', suit: '♣' }] } };
@@ -174,11 +174,14 @@ test('chooseJackarooBotMove returns legal move and no-legal-move falls back to b
   const state = createJackarooState({ playerCount: 2, difficulty: 'hard' });
   state.hands.p2 = [{ id: '3♠', rank: '3', suit: '♠' }];
   const botPick = chooseJackarooBotMove(state, 'p2', 'hard');
-  assert.equal(botPick?.move.type, 'burn');
+  assert.equal(botPick?.move.type, 'burn_all');
 });
 
 test('confirmed Q (discard only) and 4 (no Home Lane backward) rules hold', () => {
-  const state = createJackarooState({ playerCount: 2 });
+  const state = {
+    ...createJackarooState({ playerCount: 2 }),
+    marbles: { p1: [1, -1, -1, -1], p2: [-1, -1, -1, -1], p3: [-1, -1, -1, -1], p4: [-1, -1, -1, -1] }
+  };
   const qMoves = getLegalMoves(state, 'p1', { id: 'Q♦', rank: 'Q', suit: '♦' });
   assert.ok(qMoves.some((m) => m.type === 'discard_opp'));
   assert.ok(!qMoves.some((m) => m.type === 'move'));
@@ -187,6 +190,22 @@ test('confirmed Q (discard only) and 4 (no Home Lane backward) rules hold', () =
   const qEmpty = getLegalMoves(emptyOppHand, 'p1', { id: 'Q♦', rank: 'Q', suit: '♦' });
   assert.equal(qEmpty.length, 1);
   assert.equal(qEmpty[0].type, 'burn');
+
+  // Player with NO stone out cannot use 5 or Q, and burns all cards if no A/2/K
+  const noStoneState = createJackarooState({ playerCount: 2 });
+  noStoneState.hands.p1 = [
+    { id: '5♥', rank: '5', suit: '♥' },
+    { id: 'Q♦', rank: 'Q', suit: '♦' },
+    { id: '9♠', rank: '9', suit: '♠' },
+    { id: '4♣', rank: '4', suit: '♣' }
+  ];
+  noStoneState.marbles.p2 = [10, -1, -1, -1];
+  const m5 = getLegalMoves(noStoneState, 'p1', noStoneState.hands.p1[0]);
+  assert.equal(m5.length, 1);
+  assert.equal(m5[0].type, 'burn_all');
+  const afterBurnAll = applyJackarooMove(noStoneState, 'p1', '5♥', m5[0]).state;
+  assert.equal(afterBurnAll.hands.p1.length, 0);
+  assert.equal(afterBurnAll.discardPile.length, 4);
 
   const laneState = {
     ...createJackarooState({ playerCount: 2 }),

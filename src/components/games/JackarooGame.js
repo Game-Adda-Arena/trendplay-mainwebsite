@@ -788,7 +788,7 @@ export function JackarooGame({ lobbyConfig }) {
               )}
               {onlyBurn && (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => executeMove(game.turn, selectedCard, allMovesForCard[0])}>
-                  Discard {selectedCard.id}
+                  {allMovesForCard[0]?.type === 'burn_all' ? 'Discard All Cards (No Entry)' : `Discard ${selectedCard.id}`}
                 </button>
               )}
             </div>

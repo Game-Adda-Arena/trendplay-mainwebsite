@@ -261,6 +261,29 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
     }
   }
 
+  const isDraw = !won && String(answer || '').toLowerCase().includes('draw');
+  const outcomeTitle = won ? 'YOU WIN!' : isDraw ? 'ROUND COMPLETE · DRAW!' : 'YOU LOST!';
+  const outcomeIcon = won ? 'ui-trophy' : isDraw ? 'result-draw' : 'result-lose';
+  const [inviteCopied, setInviteCopied] = useState(false);
+
+  async function handleInviteFriend() {
+    const shareUrl = typeof window !== 'undefined' ? window.location.href : 'https://www.trendplay.online';
+    const text = `Challenge me on TRENDPLAY! Let's play ${title} → ${shareUrl}`;
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: `Play ${title} on TRENDPLAY`, text, url: shareUrl });
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+        setInviteCopied(true);
+        setTimeout(() => setInviteCopied(false), 2000);
+      }
+    } catch {
+      // user cancelled
+    }
+  }
+
   return (
     <div
       className="result-banner"
@@ -274,11 +297,11 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <img src={getStorageAssetUrl('brand/trendplay-logo.png')} alt="TRENDPLAY" width="32" height="32" style={{ borderRadius: 7, objectFit: 'contain' }} />
           <div>
-            <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.2rem', fontWeight: 800, color: won ? 'var(--lime)' : 'var(--amber)', display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Icon name={won ? 'ui-trophy' : 'result-lose'} size={24} alt="" />
-              <span>{won ? 'VICTORY UNLOCKED!' : 'ROUND COMPLETE'}</span>
+            <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.22rem', fontWeight: 900, color: won ? 'var(--lime)' : isDraw ? 'var(--cyan)' : '#FB7185', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Icon name={outcomeIcon} size={24} alt="" />
+              <span>{outcomeTitle}</span>
             </div>
-            <div className="muted" style={{ fontSize: '0.78rem' }}>{title}</div>
+            <div className="muted" style={{ fontSize: '0.78rem' }}>{title} · Round Complete</div>
           </div>
         </div>
         {won && (
@@ -297,9 +320,12 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
             {answer ? <> · <strong style={{ color: 'var(--lime)' }}>{answer}</strong></> : null}
           </div>
           {snapshotUrl && (
-            <div style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 10, padding: 6, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)' }}>
-              <img src={snapshotUrl} alt="Winning board snapshot" width="54" height="54" style={{ borderRadius: 6 }} />
-              <span className="muted" style={{ fontSize: '0.76rem' }}>Winning board snapshot ready for Story!</span>
+            <div style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 12, padding: 8, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+              <img src={snapshotUrl} alt="Final board snapshot" width="84" height="84" style={{ borderRadius: 8, objectFit: 'contain', background: '#07060B' }} />
+              <div>
+                <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>{won ? 'Winning Move Snapshot' : 'Final Move Snapshot'}</div>
+                <span className="muted" style={{ fontSize: '0.74rem' }}>Included in your IG Story &amp; Share card</span>
+              </div>
             </div>
           )}
         </div>
@@ -326,6 +352,15 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
           >
             <Icon name={cardState === 'saved' ? 'ui-copied' : 'ui-story'} size={20} alt="" />
             <span>{cardState === 'busy' ? 'Rendering...' : cardState === 'saved' ? 'Story Ready!' : 'Share to IG Story'}</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 8 }}
+            onClick={handleInviteFriend}
+          >
+            <Icon name={inviteCopied ? 'ui-copied' : 'ui-invite'} size={20} alt="" />
+            <span>{inviteCopied ? 'Invite Copied!' : 'Invite Friend'}</span>
           </button>
           <button
             type="button"

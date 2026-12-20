@@ -312,6 +312,10 @@ function findPathKills(state, movingOwner, path, killAllOnPath) {
   return kills;
 }
 
+export function hasAnyEntryCard(state, turnPlayer) {
+  return (state.hands[turnPlayer] || []).some((c) => Boolean(CARD_RULES[c.rank]?.enter));
+}
+
 export function getLegalMoves(state, turnPlayer, card) {
   if (!card || state.winner) return [];
   const rule = CARD_RULES[card.rank];
@@ -320,6 +324,7 @@ export function getLegalMoves(state, turnPlayer, card) {
   const active = getActivePlayers(state.playerCount);
   const owner = getControlledPlayer(state, turnPlayer);
   const myStones = state.marbles[owner];
+  const hasStoneOut = myStones.some((p) => p >= 0);
   const moves = [];
 
   // Entry for A, 2, K
@@ -336,6 +341,14 @@ export function getLegalMoves(state, turnPlayer, card) {
         kills: occ && occ.player !== owner ? [occ] : []
       });
     }
+  }
+
+  // Players with no stone on the board cannot play movement or opponent-action cards
+  if (!hasStoneOut) {
+    if (moves.length === 0) {
+      moves.push({ type: hasAnyEntryCard(state, turnPlayer) ? 'burn' : 'burn_all' });
+    }
+    return moves;
   }
 
   // Forward / backward moves
@@ -485,7 +498,7 @@ export function applyJackarooMove(state, turnPlayer, cardId, move, rng = Math.ra
   const card = hand[cardIdx];
   const nextHands = {
     ...state.hands,
-    [turnPlayer]: hand.filter((_, i) => i !== cardIdx)
+    [turnPlayer]: move.type === 'burn_all' ? [] : hand.filter((_, i) => i !== cardIdx)
   };
   const nextMarbles = {
     p1: [...state.marbles.p1],
@@ -493,7 +506,7 @@ export function applyJackarooMove(state, turnPlayer, cardId, move, rng = Math.ra
     p3: [...state.marbles.p3],
     p4: [...state.marbles.p4]
   };
-  const nextDiscard = [...state.discardPile, card];
+  const nextDiscard = move.type === 'burn_all' ? [...state.discardPile, ...hand] : [...state.discardPile, card];
   let log = '';
   const owner = move.targetPlayer || getControlledPlayer(state, turnPlayer);
 
@@ -537,6 +550,8 @@ export function applyJackarooMove(state, turnPlayer, cardId, move, rng = Math.ra
     } else {
       log = `${turnPlayer.toUpperCase()} played ${card.id}.`;
     }
+  } else if (move.type === 'burn_all') {
+    log = `${turnPlayer.toUpperCase()} had no entry card — discarded all ${hand.length} cards!`;
   } else {
     log = `${turnPlayer.toUpperCase()} discarded ${card.id}.`;
   }
