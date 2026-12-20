@@ -78,9 +78,19 @@ export default function GamePlayFrame({ game }) {
       <div className="tp-game-mobile-head">
         <Link href="/games" className="icon-btn" aria-label="Back to All Games">←</Link>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <h1 style={{ fontSize: '1.15rem', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{game.title}</h1>
+          <h1 style={{ fontSize: '1.02rem', margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{game.title}</h1>
         </div>
-        <span className="badge" style={{ flexShrink: 0 }}>{game.categoryLabel}</span>
+        <div className="tp-mobile-frame-actions">
+          <button type="button" className="tp-frame-btn" onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
+            {soundOn ? '🔊' : '🔇'}
+          </button>
+          <button type="button" className="tp-frame-btn" onClick={() => setRunKey((k) => k + 1)} title="Restart Game" aria-label="Restart Game">
+            ↻
+          </button>
+          <button type="button" className="tp-frame-btn" onClick={handleFullscreen} title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+            ⛶
+          </button>
+        </div>
       </div>
 
       {/* Player Frame */}

@@ -3780,3 +3780,53 @@ button {
   width: 22px;
   background: var(--magenta);
 }
+
+/* === PHASE F TASK 10: MOBILE ONE-SCREEN GAME FIT === */
+.tp-mobile-frame-actions {
+  display: none;
+}
+@media (max-width: 699px) {
+  .tp-game-page-section {
+    padding-top: 8px !important;
+  }
+  .tp-game-mobile-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 4px 2px 8px;
+  }
+  .tp-mobile-frame-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .tp-player-frame .tp-player-controls {
+    display: none;
+  }
+  .tp-player-frame {
+    min-height: calc(100dvh - 200px);
+    padding: 10px 8px !important;
+    border-radius: 16px !important;
+  }
+  .tp-mode-bar {
+    display: flex;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 6px;
+  }
+  .tp-mode-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .tp-mode-bar > * {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .tp-player-frame svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
