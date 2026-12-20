@@ -3627,3 +3627,85 @@ button {
   flex-direction: column;
   gap: 14px;
 }
+
+
+/* ============================================================================
+ * PHASE F TASK 5 — CSS 3D LUDO DICE
+ * ========================================================================== */
+.tp-ludo-dice-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 8;
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(7, 6, 11, 0.56);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.tp-dice-scene {
+  width: 56px;
+  height: 56px;
+  perspective: 260px;
+}
+
+.tp-dice-cube {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tp-dice-cube.is-rolling {
+  animation: tpDiceTumble 0.9s linear infinite;
+}
+
+@keyframes tpDiceTumble {
+  0% { transform: rotateX(0deg) rotateY(0deg) scale(1.1); }
+  50% { transform: rotateX(220deg) rotateY(190deg) scale(1.22); }
+  100% { transform: rotateX(360deg) rotateY(360deg) scale(1.1); }
+}
+
+.tp-dice-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #FF3B53, #DC2626);
+  border: 1.5px solid #FCA5A5;
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.tp-dice-face.is-f1 { transform: rotateY(0deg) translateZ(28px); }
+.tp-dice-face.is-f2 { transform: rotateX(90deg) translateZ(28px); }
+.tp-dice-face.is-f3 { transform: rotateY(90deg) translateZ(28px); }
+.tp-dice-face.is-f4 { transform: rotateY(-90deg) translateZ(28px); }
+.tp-dice-face.is-f5 { transform: rotateX(-90deg) translateZ(28px); }
+.tp-dice-face.is-f6 { transform: rotateX(180deg) translateZ(28px); }
+
+.tp-dice-pips {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+}
+
+.tp-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.tp-pip.is-on {
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
