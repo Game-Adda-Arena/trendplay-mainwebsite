@@ -189,10 +189,20 @@ export function ShabdGuessGame() {
 
   return (
     <div className="panel game-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">
-          {liveDaily && roundOffset === 0 && !randomWord ? 'Daily Challenge' : 'Practice Mode'}
-        </span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="badge badge-lime">
+            {liveDaily && roundOffset === 0 && !randomWord ? 'Daily Challenge (Saved)' : 'Practice Mode (Fresh)'}
+          </span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }}
+            onClick={reset}
+          >
+            {liveDaily && roundOffset === 0 && !randomWord ? 'Practice Fresh Word' : 'New Practice Word'}
+          </button>
+        </div>
         {liveDaily?.puzzle?.public_payload?.hint && roundOffset === 0 && !randomWord && (
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
         )}

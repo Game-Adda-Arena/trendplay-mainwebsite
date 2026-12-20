@@ -64,6 +64,7 @@ function MultiplayerHubInner() {
   const [npatInputs, setNpatInputs] = useState({ name: '', place: '', animal: '', thing: '' });
   const [imposterHintInput, setImposterHintInput] = useState('');
   const [mpGuesses, setMpGuesses] = useState([]);
+  const [liveTyping, setLiveTyping] = useState(null);
   const [moveSeq, setMoveSeq] = useState(1);
   const [roundFeedback, setRoundFeedback] = useState('');
   const [reactionPhase, setReactionPhase] = useState('idle');
@@ -122,6 +123,8 @@ function MultiplayerHubInner() {
             .filter((m) => m.guess)
             .map((m) => ({ guess: String(m.guess), marks: m.marks || [], exact: m.exact }))
         );
+        const maxSeq = data.moves.reduce((mx, m) => Math.max(mx, Number(m.seqNumber || 0)), 0);
+        setMoveSeq(maxSeq + 1);
       }
       return data;
     } catch (err) {
@@ -141,11 +144,18 @@ function MultiplayerHubInner() {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'room_players', ...roomFilter }, () => refreshRoom(code, accessToken, spectating))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'multiplayer_rooms', ...selfFilter }, () => refreshRoom(code, accessToken, spectating))
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves', ...roomFilter }, () => refreshRoom(code, accessToken, spectating))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_moves', ...roomFilter }, () => {
+        setLiveTyping(null);
+        refreshRoom(code, accessToken, spectating);
+      })
+      .on('broadcast', { event: 'typing' }, ({ payload }) => {
+        if (!payload || payload.uid === uid) return;
+        setLiveTyping({ uid: payload.uid, text: String(payload.text || '') });
+      })
       .on('broadcast', { event: 'reaction' }, ({ payload }) => {
-        if (!payload?.emoji) return;
+        if (!payload?.emoji && !payload?.icon) return;
         const rid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: payload.emoji }]);
+        setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: payload.emoji, icon: payload.icon, sender: payload.sender }]);
         setTimeout(() => {
           setFloatingReactions((prev) => prev.filter((item) => item.id !== rid));
         }, 2500);
@@ -425,6 +435,8 @@ function MultiplayerHubInner() {
       });
       setMoveSeq(seq + 1);
       setGuessInput('');
+      setLiveTyping(null);
+      channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: '' } });
       if (res.secretSet) {
         setMpSecretInput('');
         setRoundFeedback('Secret locked! Waiting for opponent to guess...');
@@ -822,9 +834,10 @@ function MultiplayerHubInner() {
                     aria-label={item.label}
                     onClick={() => {
                       const rid = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-                      setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: item.emoji, icon: item.icon }]);
+                      const myName = players.find((p) => p.user_id === userId)?.display_name || 'Player';
+                      setFloatingReactions((prev) => [...prev.slice(-7), { id: rid, emoji: item.emoji, icon: item.icon, sender: myName }]);
                       setTimeout(() => setFloatingReactions((prev) => prev.filter((x) => x.id !== rid)), 2500);
-                      channelRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { emoji: item.emoji, icon: item.icon } });
+                      channelRef.current?.send({ type: 'broadcast', event: 'reaction', payload: { emoji: item.emoji, icon: item.icon, sender: myName } });
                     }}
                   >
                     <Icon name={item.icon} size={22} alt="" />
@@ -832,11 +845,40 @@ function MultiplayerHubInner() {
                 ))}
               </div>
               {floatingReactions.length > 0 && (
-                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }} aria-live="polite">
+                <div
+                  aria-live="polite"
+                  style={{
+                    position: 'fixed',
+                    bottom: 88,
+                    right: 16,
+                    zIndex: 90,
+                    pointerEvents: 'none',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                    alignItems: 'flex-end'
+                  }}
+                >
                   {floatingReactions.map((r) => (
-                    <span key={r.id}>
-                      {r.icon ? <Icon name={r.icon} size={22} alt="" /> : r.emoji}
-                    </span>
+                    <div
+                      key={r.id}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '6px 10px',
+                        borderRadius: 999,
+                        background: 'rgba(13, 10, 24, 0.92)',
+                        border: '1px solid var(--magenta)',
+                        boxShadow: '0 6px 20px rgba(255, 46, 166, 0.35)',
+                        color: '#fff',
+                        fontSize: '0.8rem',
+                        fontWeight: 700
+                      }}
+                    >
+                      {r.icon ? <Icon name={r.icon} size={22} alt="" /> : <span>{r.emoji}</span>}
+                      {r.sender && <span>{r.sender}</span>}
+                    </div>
                   ))}
                 </div>
               )}
@@ -884,26 +926,78 @@ function MultiplayerHubInner() {
                   )}
                 </div>
 
-                {(roundPrompt.type === 'word' || roundPrompt.type === 'lock-code') && (
+                {(roundPrompt.type === 'word' || roundPrompt.type === 'lock-code') && (() => {
+                  const isSetter = roundPrompt.setterId === userId;
+                  const isWatcher = spectating || isSetter;
+                  const len = roundPrompt.type === 'lock-code' ? 4 : 5;
+                  const maxRows = roundPrompt.type === 'lock-code' ? Math.max(5, mpGuesses.length + 1) : 5;
+                  const activeStr = isWatcher ? String(liveTyping?.text || '') : guessInput;
+                  const rank = { absent: 1, present: 2, correct: 3 };
+                  const keyColors = {};
+                  for (const g of mpGuesses) {
+                    const chars = String(g.guess || '').split('');
+                    for (let i = 0; i < chars.length; i++) {
+                      const ch = chars[i];
+                      const m = g.marks?.[i];
+                      if (m && (!keyColors[ch] || rank[m] > rank[keyColors[ch]])) keyColors[ch] = m;
+                    }
+                  }
+                  const updateGuess = (fn) => {
+                    setGuessInput((prev) => {
+                      const next = typeof fn === 'function' ? fn(prev) : fn;
+                      channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: next } });
+                      return next;
+                    });
+                  };
+
+                  return (
                   <div>
-                    {mpGuesses.length > 0 && (
+                    {roundFeedback && (
+                      <p style={{ margin: '0 0 10px', textAlign: 'center', color: 'var(--lime)', fontWeight: 700, fontSize: '0.9rem' }}>
+                        {roundFeedback}
+                      </p>
+                    )}
+
+                    {(!roundPrompt.setterId || roundPrompt.secretReady) && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 14, alignItems: 'center' }}>
-                        {mpGuesses.map((g, gi) => (
-                          <div key={gi} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <div style={{ display: 'flex', gap: 5 }}>
-                              {g.guess.split('').map((ch, ci) => (
-                                <div key={ci} className={`tile tile-${g.marks?.[ci] || 'absent'}`} style={{ width: 38, height: 42, fontSize: '1rem' }}>{ch}</div>
-                              ))}
+                        {Array.from({ length: maxRows }).map((_, rowIdx) => {
+                          const submitted = mpGuesses[rowIdx];
+                          const isActiveRow = rowIdx === mpGuesses.length;
+                          const rowStr = submitted ? submitted.guess : isActiveRow ? activeStr : '';
+                          return (
+                            <div key={rowIdx} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <div style={{ display: 'flex', gap: 5 }}>
+                                {Array.from({ length: len }).map((__, ci) => {
+                                  const ch = rowStr[ci] || '';
+                                  const mark = submitted ? (submitted.marks?.[ci] || 'absent') : '';
+                                  const cls = mark ? `tile tile-${mark}` : 'tile';
+                                  return (
+                                    <div
+                                      key={ci}
+                                      className={cls}
+                                      style={{
+                                        width: len === 4 ? 44 : 40,
+                                        height: len === 4 ? 48 : 44,
+                                        fontSize: '1rem',
+                                        borderColor: !submitted && isActiveRow && ch ? 'var(--cyan)' : undefined
+                                      }}
+                                    >
+                                      {ch}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                              {submitted && typeof submitted.exact === 'number' && (
+                                <span className="muted" style={{ fontSize: '0.78rem' }}>{submitted.exact}/4 right</span>
+                              )}
                             </div>
-                            {typeof g.exact === 'number' && (
-                              <span className="muted" style={{ fontSize: '0.78rem' }}>{g.exact}/4 right</span>
-                            )}
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
+
                     {roundPrompt.setterId && !roundPrompt.secretReady ? (
-                      !spectating && roundPrompt.setterId === userId ? (
+                      !spectating && isSetter ? (
                         <form
                           onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ action: 'set_secret', secret: mpSecretInput }); }}
                           style={{ display: 'flex', gap: 10, flexWrap: 'wrap', maxWidth: 420, margin: '0 auto' }}
@@ -921,19 +1015,16 @@ function MultiplayerHubInner() {
                       ) : (
                         <p className="muted" style={{ margin: 0, textAlign: 'center' }}>Waiting for Player 1 to set the challenge...</p>
                       )
-                    ) : spectating || roundPrompt.setterId === userId ? (
+                    ) : isWatcher ? (
                       <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
-                        {spectating ? 'Watching live guesses...' : 'Your secret is locked! Watching opponent’s live guesses above.'}
+                        {liveTyping?.text
+                          ? 'Opponent is typing live...'
+                          : spectating
+                            ? 'Watching live guesses...'
+                            : 'Your secret is locked! Watching opponent’s live board above.'}
                       </p>
                     ) : roundPrompt.type === 'word' ? (
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 12 }}>
-                          {[0, 1, 2, 3, 4].map((i) => (
-                            <div key={i} className="tile" style={{ width: 42, height: 46, borderColor: guessInput[i] ? 'var(--cyan)' : undefined }}>
-                              {guessInput[i] || ''}
-                            </div>
-                          ))}
-                        </div>
                         <div className="qwerty-board">
                           {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, rowIdx) => (
                             <div key={row} className="qwerty-row">
@@ -942,18 +1033,21 @@ function MultiplayerHubInner() {
                                   ENTER
                                 </button>
                               )}
-                              {row.split('').map((ch) => (
-                                <button
-                                  key={ch}
-                                  type="button"
-                                  className="qwerty-key"
-                                  onClick={() => setGuessInput((p) => (p.length < 5 ? p + ch : p))}
-                                >
-                                  {ch}
-                                </button>
-                              ))}
+                              {row.split('').map((ch) => {
+                                const kc = keyColors[ch];
+                                return (
+                                  <button
+                                    key={ch}
+                                    type="button"
+                                    className={`qwerty-key ${kc ? `tile-${kc}` : ''}`}
+                                    onClick={() => updateGuess((p) => (p.length < 5 ? p + ch : p))}
+                                  >
+                                    {ch}
+                                  </button>
+                                );
+                              })}
                               {rowIdx === 2 && (
-                                <button type="button" className="qwerty-key qwerty-key-wide" onClick={() => setGuessInput((p) => p.slice(0, -1))}>
+                                <button type="button" className="qwerty-key qwerty-key-wide" onClick={() => updateGuess((p) => p.slice(0, -1))}>
                                   ⌫
                                 </button>
                               )}
@@ -963,13 +1057,6 @@ function MultiplayerHubInner() {
                       </div>
                     ) : (
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 12 }}>
-                          {[0, 1, 2, 3].map((i) => (
-                            <div key={i} className="tile" style={{ width: 44, height: 48, borderColor: guessInput[i] ? 'var(--cyan)' : undefined }}>
-                              {guessInput[i] || ''}
-                            </div>
-                          ))}
-                        </div>
                         <div className="qwerty-board" style={{ maxWidth: 300 }}>
                           {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['⌫', '0', 'ENTER']].map((row, ri) => (
                             <div key={ri} className="qwerty-row" style={{ gap: 8 }}>
@@ -981,9 +1068,9 @@ function MultiplayerHubInner() {
                                   style={{ maxWidth: 'none', minHeight: 46, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
                                   disabled={key === 'ENTER' && (busy || guessInput.length !== 4)}
                                   onClick={() => {
-                                    if (key === '⌫') setGuessInput((p) => p.slice(0, -1));
+                                    if (key === '⌫') updateGuess((p) => p.slice(0, -1));
                                     else if (key === 'ENTER') handleSubmitMove({ guess: guessInput });
-                                    else setGuessInput((p) => (p.length < 4 ? p + key : p));
+                                    else updateGuess((p) => (p.length < 4 ? p + key : p));
                                   }}
                                 >
                                   {key}
@@ -995,7 +1082,8 @@ function MultiplayerHubInner() {
                       </div>
                     )}
                   </div>
-                )}
+                  );
+                })()}
 
                 {roundPrompt.type === 'choice' && (
                   <div>
