@@ -45,6 +45,57 @@ function captureBoardSvgDataUrl() {
   }
 }
 
+function captureTileGridSvgDataUrl() {
+  if (typeof document === 'undefined') return null;
+  try {
+    const stage = document.querySelector('.game-stage');
+    if (!stage) return null;
+    const rows = Array.from(stage.querySelectorAll('.tile-row'));
+    const filledRows = rows.filter((r) => Array.from(r.querySelectorAll('.tile')).some((t) => (t.textContent || '').trim().length > 0));
+    if (filledRows.length === 0) return null;
+
+    const cols = Math.max(...filledRows.map((r) => r.querySelectorAll('.tile').length), 4);
+    const cell = 44;
+    const gap = 8;
+    const pad = 14;
+    const w = pad * 2 + cols * cell + (cols - 1) * gap;
+    const h = pad * 2 + filledRows.length * cell + (filledRows.length - 1) * gap;
+
+    let rects = '';
+    filledRows.forEach((row, ri) => {
+      const tiles = Array.from(row.querySelectorAll('.tile'));
+      tiles.forEach((tile, ci) => {
+        const ch = (tile.textContent || '').trim().slice(0, 2);
+        const cls = tile.className || '';
+        const fill = cls.includes('tile-correct')
+          ? '#FF2EA6'
+          : cls.includes('tile-present')
+            ? '#FF9F1C'
+            : cls.includes('tile-absent')
+              ? '#262436'
+              : '#141220';
+        const stroke = cls.includes('tile-correct')
+          ? '#FF5EC4'
+          : cls.includes('tile-present')
+            ? '#FBBF24'
+            : '#3A3552';
+        const x = pad + ci * (cell + gap);
+        const y = pad + ri * (cell + gap);
+        const safeCh = ch.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        rects += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="2" />`;
+        if (safeCh) {
+          rects += `<text x="${x + cell / 2}" y="${y + cell / 2 + 7}" text-anchor="middle" fill="#FFFFFF" font-family="system-ui,-apple-system,sans-serif" font-size="22" font-weight="800">${safeCh}</text>`;
+        }
+      });
+    });
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="14" fill="#09080F" />${rects}</svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  } catch {
+    return null;
+  }
+}
+
 function loadImage(src, timeoutMs = 1500) {
   return new Promise((resolve) => {
     let done = false;
@@ -201,10 +252,12 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
   const [copied, setCopied] = useState(false);
   const [cardState, setCardState] = useState('idle'); // idle | busy | saved
   const [snapshotUrl, setSnapshotUrl] = useState(null);
+  const [modalOpen, setModalOpen] = useState(true);
 
   useEffect(() => {
     playSound(won ? 'win' : 'wrong');
-    setSnapshotUrl(captureBoardSvgDataUrl());
+    setModalOpen(true);
+    setSnapshotUrl(captureBoardSvgDataUrl() || captureTileGridSvgDataUrl());
   }, [won]);
 
   const title = extractGameTitle(shareText, gameTitle);
@@ -284,13 +337,20 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
     }
   }
 
-  return (
+  const cardBody = (
     <div
       className="result-banner"
       style={{
-        borderColor: won ? 'rgba(197, 243, 106, 0.55)' : 'rgba(255, 159, 28, 0.45)',
-        background: 'linear-gradient(160deg, rgba(25,22,38,0.98), rgba(11,9,18,0.98))',
-        textAlign: 'left'
+        width: '100%',
+        maxWidth: 520,
+        margin: 0,
+        maxHeight: modalOpen ? '90dvh' : undefined,
+        overflowY: modalOpen ? 'auto' : undefined,
+        borderColor: won ? 'rgba(197, 243, 106, 0.65)' : 'rgba(255, 159, 28, 0.5)',
+        background: 'linear-gradient(160deg, rgba(25,22,38,0.99), rgba(11,9,18,0.99))',
+        boxShadow: modalOpen ? '0 24px 64px rgba(0,0,0,0.75)' : undefined,
+        textAlign: 'left',
+        position: 'relative'
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
@@ -304,31 +364,42 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
             <div className="muted" style={{ fontSize: '0.78rem' }}>{title} · Round Complete</div>
           </div>
         </div>
-        {won && (
-          <span className="badge" style={{ color: 'var(--amber)', borderColor: 'rgba(255,159,28,0.45)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <span>+25</span>
-            <Icon name="ui-coin" size={16} alt="" />
-            <span>Coins Earned</span>
-          </span>
-        )}
-      </div>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, alignItems: 'center' }}>
-        <div>
-          <div style={{ fontSize: '1rem', color: 'var(--text)' }}>
-            Score: <strong style={{ color: 'var(--cyan)' }}>{score}</strong>
-            {answer ? <> · <strong style={{ color: 'var(--lime)' }}>{answer}</strong></> : null}
-          </div>
-          {snapshotUrl && (
-            <div style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 12, padding: 8, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
-              <img src={snapshotUrl} alt="Final board snapshot" width="84" height="84" style={{ borderRadius: 8, objectFit: 'contain', background: '#07060B' }} />
-              <div>
-                <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>{won ? 'Winning Move Snapshot' : 'Final Move Snapshot'}</div>
-                <span className="muted" style={{ fontSize: '0.74rem' }}>Included in your IG Story &amp; Share card</span>
-              </div>
-            </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {won && (
+            <span className="badge" style={{ color: 'var(--amber)', borderColor: 'rgba(255,159,28,0.45)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+              <span>+25</span>
+              <Icon name="ui-coin" size={16} alt="" />
+              <span>Coins</span>
+            </span>
+          )}
+          {modalOpen && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              aria-label="Close result modal"
+              style={{ minWidth: 36, minHeight: 36, padding: '0 10px' }}
+              onClick={() => setModalOpen(false)}
+            >
+              ✕
+            </button>
           )}
         </div>
+      </div>
+
+      <div style={{ display: 'grid', gap: 14 }}>
+        <div style={{ fontSize: '1rem', color: 'var(--text)' }}>
+          Score: <strong style={{ color: 'var(--cyan)' }}>{score}</strong>
+          {answer ? <> · <strong style={{ color: 'var(--lime)' }}>{answer}</strong></> : null}
+        </div>
+        {snapshotUrl && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
+            <img src={snapshotUrl} alt="Final board snapshot" width="120" height="120" style={{ borderRadius: 8, objectFit: 'contain', background: '#07060B', flexShrink: 0 }} />
+            <div>
+              <div style={{ fontSize: '0.84rem', fontWeight: 700 }}>{won ? 'Winning Moment Snapshot' : 'Final Board Snapshot'}</div>
+              <span className="muted" style={{ fontSize: '0.76rem' }}>Ready for WhatsApp, IG Story &amp; Share</span>
+            </div>
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <a
@@ -351,7 +422,7 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
             disabled={cardState === 'busy'}
           >
             <Icon name={cardState === 'saved' ? 'ui-copied' : 'ui-story'} size={20} alt="" />
-            <span>{cardState === 'busy' ? 'Rendering...' : cardState === 'saved' ? 'Story Ready!' : 'Share to IG Story'}</span>
+            <span>{cardState === 'busy' ? 'Rendering...' : cardState === 'saved' ? 'Story Ready!' : 'Share Image / IG'}</span>
           </button>
           <button
             type="button"
@@ -381,6 +452,43 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
           </Link>
         </div>
       </div>
+    </div>
+  );
+
+  if (modalOpen) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={outcomeTitle}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 95,
+          background: 'rgba(7, 6, 11, 0.84)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 16,
+          overflowY: 'auto'
+        }}
+      >
+        {cardBody}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ marginTop: 14, display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+      <button type="button" className="btn btn-primary btn-sm" onClick={() => setModalOpen(true)}>
+        View Result Card
+      </button>
+      {onRestart && (
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onRestart}>
+          {restartLabel}
+        </button>
+      )}
     </div>
   );
 }
