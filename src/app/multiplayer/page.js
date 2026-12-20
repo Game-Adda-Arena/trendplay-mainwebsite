@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { GAMES } from '@/lib/games';
+import { getStorageAssetUrl } from '@/lib/assets';
 import { getBrowserSupabase, isSupabaseEnabled } from '@/lib/supabase';
 import { apiFetch } from '@/lib/api';
 
@@ -21,6 +22,7 @@ function MultiplayerHubInner() {
   const validParamRounds = [1, 3, 5].includes(paramRounds) ? paramRounds : validParamGame === 'shabd-guess' ? 5 : 3;
 
   const [tab, setTab] = useState(initialInviteCode || paramMode === 'friends' ? 'friends' : 'live');
+  const [mpStep, setMpStep] = useState(paramGame && paramMode ? 3 : paramGame ? 2 : 1);
   const [gameSlug, setGameSlug] = useState(validParamGame);
   const [maxPlayers, setMaxPlayers] = useState(2);
   const [totalRounds, setTotalRounds] = useState(validParamRounds);
@@ -488,37 +490,117 @@ function MultiplayerHubInner() {
         )}
 
         {!room && (
-          <>
-            <div className="pills" role="tablist">
-              <button type="button" className={`pill${tab === 'live' ? ' active' : ''}`} onClick={() => setTab('live')}>
-                Live Players (Matchmaking)
-              </button>
-              <button type="button" className={`pill${tab === 'friends' ? ' active' : ''}`} onClick={() => setTab('friends')}>
-                Play with Friends (Private Room)
-              </button>
-            </div>
+          <div className="tp-mp-layout">
+            <div className="tp-mp-main">
+              {/* Stepper Bar */}
+              <div className="tp-mp-stepper" role="tablist" aria-label="Multiplayer setup steps">
+                {[
+                  { n: 1, label: '1. Pick a Game' },
+                  { n: 2, label: '2. Pick Mode' },
+                  { n: 3, label: '3. Players & Rounds' }
+                ].map((s) => (
+                  <button
+                    key={s.n}
+                    type="button"
+                    role="tab"
+                    aria-selected={mpStep === s.n}
+                    className={`pill${mpStep === s.n ? ' active' : ''}`}
+                    style={{ minHeight: 36, fontSize: '0.82rem' }}
+                    onClick={() => setMpStep(s.n)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
 
-            {tab === 'live' && (
-              <div className="panel" style={{ maxWidth: 560 }}>
-                <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Find a Live Opponent</h2>
-                <div style={{ display: 'grid', gap: 12 }}>
-                  <div>
-                    <label className="muted" style={{ fontSize: '0.84rem', display: 'block', marginBottom: 6 }}>Game</label>
-                    <select className="input" value={gameSlug} onChange={(e) => setGameSlug(e.target.value)}>
-                      {MP_GAMES.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
-                    </select>
+              {mpStep === 1 && (
+                <div className="panel">
+                  <h2 style={{ fontSize: '1.2rem', marginBottom: 12 }}>Step 1 · Pick a Multiplayer Game</h2>
+                  <div className="tp-mp-games-grid">
+                    {MP_GAMES.map((g) => {
+                      const active = gameSlug === g.slug;
+                      return (
+                        <button
+                          key={g.slug}
+                          type="button"
+                          className={`tp-mp-game-card${active ? ' active' : ''}`}
+                          onClick={() => {
+                            setGameSlug(g.slug);
+                            setTotalRounds(g.slug === 'shabd-guess' ? 5 : 3);
+                            setMpStep(2);
+                          }}
+                        >
+                          <img
+                            src={getStorageAssetUrl(`artwork/games/${g.slug}.webp`)}
+                            alt={g.title}
+                            width="160"
+                            height="100"
+                            loading="lazy"
+                          />
+                          <div style={{ padding: '8px 10px', textAlign: 'left' }}>
+                            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{g.title}</div>
+                            <div className="muted" style={{ fontSize: '0.72rem' }}>2–4 Players</div>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                </div>
+              )}
+
+              {mpStep === 2 && (
+                <div className="panel">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <h2 style={{ fontSize: '1.2rem', margin: 0 }}>Step 2 · Choose Mode</h2>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMpStep(1)}>← Change Game</button>
+                  </div>
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    <button
+                      type="button"
+                      className={`tp-lobby-card is-online`}
+                      onClick={() => { setTab('live'); setMpStep(3); }}
+                    >
+                      <div>
+                        <div className="tp-lobby-card-title">Quick Match (Live Players)</div>
+                        <div className="tp-lobby-card-sub">Match automatically with a live opponent</div>
+                      </div>
+                      <span className="tp-lobby-play-tag">Select ›</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`tp-lobby-card is-friends`}
+                      onClick={() => { setTab('friends'); setMpStep(3); }}
+                    >
+                      <div>
+                        <div className="tp-lobby-card-title">Play with Friends (Private Room)</div>
+                        <div className="tp-lobby-card-sub">Create a 6-letter room code &amp; invite via WhatsApp</div>
+                      </div>
+                      <span className="tp-lobby-play-tag">Select ›</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {mpStep === 3 && (
+                <div className="panel">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+                    <h2 style={{ fontSize: '1.2rem', margin: 0 }}>
+                      Step 3 · {tab === 'live' ? 'Quick Match' : 'Friends Room'} ({MP_GAMES.find((g) => g.slug === gameSlug)?.title})
+                    </h2>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMpStep(2)}>← Back</button>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
                     <div>
-                      <label className="muted" style={{ fontSize: '0.84rem', display: 'block', marginBottom: 6 }}>Players</label>
+                      <label className="muted" style={{ fontSize: '0.82rem', display: 'block', marginBottom: 6 }}>Players</label>
                       <select className="input" value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
-                        <option value={2}>1v1 Duel</option>
+                        <option value={2}>2 Players (1v1)</option>
                         <option value={3}>3 Players</option>
                         <option value={4}>4 Players</option>
                       </select>
                     </div>
                     <div>
-                      <label className="muted" style={{ fontSize: '0.84rem', display: 'block', marginBottom: 6 }}>Rounds</label>
+                      <label className="muted" style={{ fontSize: '0.82rem', display: 'block', marginBottom: 6 }}>Rounds</label>
                       <select className="input" value={totalRounds} onChange={(e) => setTotalRounds(Number(e.target.value))}>
                         <option value={1}>1 Round</option>
                         <option value={3}>3 Rounds</option>
@@ -526,111 +608,110 @@ function MultiplayerHubInner() {
                       </select>
                     </div>
                   </div>
-                  {mmStatus === 'queued' ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      <button type="button" className="btn btn-secondary" onClick={handleCancelQueue}>
-                        Cancel Queue ({mmWaitSecs}s)
-                      </button>
-                      {mmWaitSecs >= 6 && (
-                        <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg)', border: '1px solid rgba(0, 229, 255, 0.35)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--cyan)' }}>
-                            Bot Opponent Ready: {botName}
-                          </div>
-                          <span className="muted" style={{ fontSize: '0.82rem' }}>
-                            No live player matched yet. Jump into a match vs {botName} now or keep waiting:
-                          </span>
-                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            <Link href={`/games/${gameSlug}`} className="btn btn-primary btn-sm" onClick={() => handleCancelQueue()}>
-                              Play vs {botName} →
-                            </Link>
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() => { handleCancelQueue(); setTab('friends'); }}
-                            >
-                              Create Friend Room
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <button type="button" className="btn btn-primary" onClick={handleEnterQueue} disabled={busy}>
-                      {busy ? 'Joining Queue...' : 'Find Live Match'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
 
-            {tab === 'friends' && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 18 }}>
-                <div className="panel">
-                  <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Create Private Room</h2>
-                  <div style={{ display: 'grid', gap: 12 }}>
-                    <select className="input" value={gameSlug} onChange={(e) => setGameSlug(e.target.value)}>
-                      {MP_GAMES.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
-                    </select>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                      <select className="input" value={maxPlayers} onChange={(e) => setMaxPlayers(Number(e.target.value))}>
-                        <option value={2}>Max 2</option>
-                        <option value={4}>Max 4</option>
-                        <option value={6}>Max 6</option>
-                      </select>
-                      <select className="input" value={totalRounds} onChange={(e) => setTotalRounds(Number(e.target.value))}>
-                        <option value={1}>1 Round</option>
-                        <option value={3}>3 Rounds</option>
-                        <option value={5}>5 Rounds</option>
-                      </select>
-                    </div>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.86rem', color: 'var(--muted)', cursor: 'pointer' }}>
+                  {tab === 'friends' && (
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.86rem', color: 'var(--muted)', cursor: 'pointer', marginBottom: 14 }}>
                       <input type="checkbox" checked={allowSpectators} onChange={(e) => setAllowSpectators(e.target.checked)} />
                       <span>Allow Spectators (Public Game Room)</span>
                     </label>
+                  )}
+
+                  {tab === 'live' ? (
+                    mmStatus === 'queued' ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        <button type="button" className="btn btn-secondary" onClick={handleCancelQueue}>
+                          Cancel Queue ({mmWaitSecs}s)
+                        </button>
+                        {mmWaitSecs >= 6 && (
+                          <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg)', border: '1px solid rgba(0, 229, 255, 0.35)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--cyan)' }}>
+                              Bot Opponent Ready: {botName}
+                            </div>
+                            <span className="muted" style={{ fontSize: '0.82rem' }}>
+                              No live player matched yet. Jump into a match vs {botName} now or create a Friend Room:
+                            </span>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                              <Link href={`/games/${gameSlug}`} className="btn btn-primary btn-sm" onClick={() => handleCancelQueue()}>
+                                Play vs {botName} →
+                              </Link>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => { handleCancelQueue(); setTab('friends'); }}
+                              >
+                                Create Friend Room
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <button type="button" className="btn btn-primary" onClick={handleEnterQueue} disabled={busy}>
+                        {busy ? 'Joining Queue...' : 'Find Live Match'}
+                      </button>
+                    )
+                  ) : (
                     <button type="button" className="btn btn-primary" onClick={handleCreateRoom} disabled={busy}>
                       Create Game Room &amp; Invite Link
                     </button>
-                  </div>
+                  )}
                 </div>
+              )}
+            </div>
 
-                <div className="panel">
-                  <h2 style={{ fontSize: '1.25rem', marginBottom: 14 }}>Join via Code or Invite Link</h2>
-                  <form onSubmit={handleJoinRoom} style={{ display: 'grid', gap: 12 }}>
-                    <input
-                      className="input"
-                      maxLength={6}
-                      value={joinCode}
-                      onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                      placeholder="AB12CD"
-                      style={{ letterSpacing: '0.18em', fontWeight: 700 }}
-                    />
-                    <button type="submit" className="btn btn-secondary" disabled={busy}>
-                      Join Game Room
-                    </button>
-                  </form>
+            {/* Right Sticky Sidebar */}
+            <aside className="tp-mp-side">
+              <div className="panel" style={{ padding: '16px 18px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--cyan)', marginBottom: 8 }}>
+                  Join with Code
                 </div>
-
-                {publicRooms.length > 0 && (
-                  <div className="panel" style={{ gridColumn: '1 / -1' }}>
-                    <h2 style={{ fontSize: '1.15rem', marginBottom: 10 }}>Live Game Rooms to Watch (Spectate)</h2>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
-                      {publicRooms.map((pr) => (
-                        <div key={pr.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                          <div>
-                            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{pr.games?.title || 'Arena'} · {pr.room_code}</div>
-                            <div className="muted" style={{ fontSize: '0.76rem' }}>{pr.status.toUpperCase()} · Round {pr.current_round}/{pr.total_rounds}</div>
-                          </div>
-                          <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleSpectateRoom(pr.room_code)}>
-                            Spectate
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <form onSubmit={handleJoinRoom} style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    className="input"
+                    maxLength={6}
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                    placeholder="AB12CD"
+                    aria-label="Room Code"
+                    style={{ letterSpacing: '0.16em', fontWeight: 700, flex: 1 }}
+                  />
+                  <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>Join</button>
+                </form>
               </div>
-            )}
-          </>
+
+              <div className="panel" style={{ padding: '16px 18px' }}>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--lime)', marginBottom: 8 }}>
+                  How It Works
+                </div>
+                <ol className="muted" style={{ margin: 0, paddingLeft: 18, fontSize: '0.84rem', lineHeight: 1.65 }}>
+                  <li>Pick any multiplayer game and choose Quick Match or Private Room.</li>
+                  <li>Share your 6-letter room code or WhatsApp link with friends.</li>
+                  <li>Everyone marks Ready, then battle round-by-round in real time!</li>
+                </ol>
+              </div>
+
+              {publicRooms.length > 0 && (
+                <div className="panel" style={{ padding: '16px 18px' }}>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--amber)', marginBottom: 10 }}>
+                    Open Live Rooms
+                  </div>
+                  <div style={{ display: 'grid', gap: 8 }}>
+                    {publicRooms.slice(0, 5).map((pr) => (
+                      <div key={pr.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>{pr.games?.title || 'Arena'} · {pr.room_code}</div>
+                          <div className="muted" style={{ fontSize: '0.72rem' }}>{pr.status.toUpperCase()} · R{pr.current_round}/{pr.total_rounds}</div>
+                        </div>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleSpectateRoom(pr.room_code)}>
+                          Watch
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </aside>
+          </div>
         )}
 
         {message && <p style={{ color: 'var(--lime)', marginTop: 14 }}>{message}</p>}

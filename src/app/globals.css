@@ -3557,3 +3557,73 @@ button {
   flex-direction: column;
   gap: 12px;
 }
+
+
+/* ============================================================================
+ * PHASE F TASK 4 — MULTIPLAYER 2-COLUMN STEPPER
+ * ========================================================================== */
+.tp-mp-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .tp-mp-layout {
+    grid-template-columns: minmax(0, 1.55fr) 340px;
+  }
+  .tp-mp-side {
+    position: sticky;
+    top: 86px;
+  }
+}
+
+.tp-mp-stepper {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.tp-mp-games-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 700px) {
+  .tp-mp-games-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.tp-mp-game-card {
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.tp-mp-game-card.active,
+.tp-mp-game-card:hover {
+  border-color: var(--magenta);
+  transform: translateY(-2px);
+}
+
+.tp-mp-game-card img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.tp-mp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
