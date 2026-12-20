@@ -733,8 +733,10 @@ function MultiplayerHubInner() {
                   <span className="badge">{room.games?.title}</span>
                   <span className="badge">Online: {presenceCount}</span>
                 </div>
-                <h2 style={{ fontSize: '1.6rem' }}>
-                  Room <span style={{ color: 'var(--lime)', letterSpacing: '0.14em' }}>{room.room_code}</span>
+                <h2 style={{ fontSize: '1.6rem', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <Icon name="ui-roomcode" size={22} alt="" />
+                  <span>Room</span>
+                  <span style={{ color: 'var(--lime)', letterSpacing: '0.14em' }}>{room.room_code}</span>
                 </h2>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -743,12 +745,21 @@ function MultiplayerHubInner() {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary btn-sm"
-                  style={{ borderColor: 'rgba(37, 211, 102, 0.5)', color: '#4ADE80' }}
+                  style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 8, borderColor: 'rgba(37, 211, 102, 0.5)', color: '#4ADE80' }}
                 >
-                  Share on WhatsApp
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
+                    <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2zm5.82 14.13c-.25.7-1.44 1.34-2.01 1.42-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.35-5.15-4.55-.15-.2-1.23-1.64-1.23-3.13s.78-2.22 1.06-2.52c.28-.3.61-.38.81-.38.2 0 .41.01.58.01.19 0 .44-.07.69.53.25.61.85 2.09.92 2.24.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.31.31-.13.62.18.3.79 1.3 1.7 2.11 1.17 1.04 2.15 1.36 2.46 1.52.3.15.48.13.66-.08.18-.2.75-.88.95-1.18.2-.3.4-.25.68-.15.28.1 1.77.83 2.07.98.3.15.5.23.58.35.08.13.08.73-.17 1.43z" />
+                  </svg>
+                  <span>Share on WhatsApp</span>
                 </a>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyInvite}>
-                  {copiedInvite ? 'Invite Link Copied!' : 'Copy Invite Link'}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                  onClick={handleCopyInvite}
+                >
+                  <Icon name={copiedInvite ? 'ui-copied' : 'ui-link'} size={18} alt="" />
+                  <span>{copiedInvite ? 'Invite Link Copied!' : 'Copy Invite Link'}</span>
                 </button>
                 {room.status === 'waiting' && isHost && (
                   <>

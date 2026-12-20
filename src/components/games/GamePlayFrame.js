@@ -168,8 +168,14 @@ export default function GamePlayFrame({ game }) {
           >
             <Icon name="ui-resign" size={18} alt="" /> {reported && <span style={{ fontSize: '0.72rem' }}>Sent</span>}
           </button>
-          <button type="button" className="tp-act-btn is-share" onClick={handleShare}>
-            ↗ <span>{shareMsg || 'Share'}</span>
+          <button
+            type="button"
+            className="tp-act-btn is-share"
+            onClick={handleShare}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
+          >
+            <Icon name={shareMsg ? 'ui-copied' : 'ui-share'} size={18} alt="" />
+            <span>{shareMsg || 'Share'}</span>
           </button>
         </div>
       </div>

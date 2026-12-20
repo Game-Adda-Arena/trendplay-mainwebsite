@@ -147,10 +147,7 @@ export default function SiteHeader() {
               placeholder="Search games and categories..."
               aria-label="Search games and categories"
             />
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--muted)', flexShrink: 0 }}>
-              <circle cx="11" cy="11" r="7" />
-              <line x1="20" y1="20" x2="16.2" y2="16.2" />
-            </svg>
+            <Icon name="ui-search" size={22} alt="" style={{ flexShrink: 0 }} />
           </div>
           {searchOpen && (
             <div className="nav-dropdown search-dropdown" style={{ width: '100%', minWidth: 280 }}>

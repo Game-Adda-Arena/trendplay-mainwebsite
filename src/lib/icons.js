@@ -51,6 +51,18 @@ export const ICONS = {
   'ui-restart': { path: 'ui/ui-restart', emoji: '↻', label: 'Restart' },
   'ui-fullscreen': { path: 'ui/ui-fullscreen', emoji: '⛶', label: 'Fullscreen' },
   'ui-timer': { path: 'ui/ui-timer', emoji: '⏱️', label: 'Timer' },
+  'ui-share': { path: 'ui/ui-share', emoji: '↗', label: 'Share' },
+  'ui-copy': { path: 'ui/ui-copy', emoji: '📋', label: 'Copy' },
+  'ui-link': { path: 'ui/ui-link', emoji: '🔗', label: 'Copy Link' },
+  'ui-download': { path: 'ui/ui-download', emoji: '⬇️', label: 'Download' },
+  'ui-story': { path: 'ui/ui-story', emoji: '📸', label: 'Story' },
+  'ui-invite': { path: 'ui/ui-invite', emoji: '💌', label: 'Invite' },
+  'ui-roomcode': { path: 'ui/ui-roomcode', emoji: '🔑', label: 'Room Code' },
+  'ui-copied': { path: 'ui/ui-copied', emoji: '✓', label: 'Copied' },
+  'ui-search': { path: 'ui/ui-search', emoji: '🔍', label: 'Search' },
+  'ui-settings': { path: 'ui/ui-settings', emoji: '⚙️', label: 'Settings' },
+  'ui-bell': { path: 'ui/ui-bell', emoji: '🔔', label: 'Notifications' },
+  'ui-chat': { path: 'ui/ui-chat', emoji: '💬', label: 'Chat' },
 
   // Lobby
   'lobby-bot': { path: 'lobby/lobby-bot', emoji: '🤖', label: 'vs Bot' },
