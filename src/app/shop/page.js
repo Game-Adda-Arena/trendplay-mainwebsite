@@ -97,7 +97,7 @@ export default function ShopPage() {
         <div className="tp-store-hero">
           {!heroImgFailed && (
             <img
-              src="/artwork/shop/shop-hero.webp"
+              src="/artwork/shop/shop-hero.jpg"
               alt="TRENDPLAY Shop storefront"
               width="1280"
               height="360"
@@ -125,8 +125,20 @@ export default function ShopPage() {
               <div className="tp-lantern is-right"><span /></div>
 
               {/* Side Signboards (hidden on mobile) */}
-              <div className="tp-side-sign is-left">🎁 Daily Deals</div>
-              <div className="tp-side-sign is-right">🪙 Play-money only</div>
+              <div className="tp-side-sign is-left" style={{ padding: '10px 16px', fontSize: '0.88rem' }}>🎁 Daily Deals</div>
+              <div className="tp-side-sign is-right" style={{ padding: '10px 16px', fontSize: '0.88rem' }}>🪙 Play-money only</div>
+
+              {/* Counter Display Cards ("Item of the day" + "New") */}
+              <div style={{ position: 'absolute', left: 24, right: 24, bottom: 20, display: 'flex', justifyContent: 'space-between', gap: 12, pointerEvents: 'none' }}>
+                <div style={{ background: 'rgba(13,10,24,0.85)', border: '1px solid rgba(255,46,166,0.45)', borderRadius: 12, padding: '8px 14px', backdropFilter: 'blur(8px)' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#FF2EA6', letterSpacing: '0.06em' }}>ITEM OF THE DAY</div>
+                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#FFF' }}>🟡 Royal Gold · 150 🪙</div>
+                </div>
+                <div style={{ background: 'rgba(13,10,24,0.85)', border: '1px solid rgba(0,229,255,0.45)', borderRadius: 12, padding: '8px 14px', backdropFilter: 'blur(8px)' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#00E5FF', letterSpacing: '0.06em' }}>NEW ARRIVAL</div>
+                  <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#FFF' }}>⚡ Cyber Neon Board · 200 🪙</div>
+                </div>
+              </div>
 
               {/* Wooden Counter */}
               <div className="tp-store-counter" />

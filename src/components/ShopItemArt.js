@@ -84,20 +84,22 @@ export function ShopFallbackSvg({ itemId }) {
   );
 }
 
+const AVAILABLE_SHOP_ART = new Set(['marble-neon', 'marble-gold', 'marble-fire']);
+
 export default function ShopItemArt({ item }) {
   const [imgFailed, setImgFailed] = useState(false);
 
-  if (imgFailed) {
+  if (imgFailed || !AVAILABLE_SHOP_ART.has(item.id)) {
     return <ShopFallbackSvg itemId={item.id} />;
   }
 
   return (
     <img
-      src={`/artwork/shop/${item.id}.webp`}
+      src={`/artwork/shop/${item.id}.jpg`}
       alt={item.name}
       width="72"
       height="72"
-      style={{ width: 68, height: 68, objectFit: 'contain', borderRadius: 12 }}
+      style={{ width: 68, height: 68, objectFit: 'cover', borderRadius: 99 }}
       loading="lazy"
       onError={() => setImgFailed(true)}
     />
