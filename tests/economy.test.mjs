@@ -167,11 +167,11 @@ test('Phase 6B: catalog fallback, sale/free pricing, price re-check, grant expir
     name: 'Diya',
     price: 200,
     salePrice: 120,
-    saleEndsAt: '2026-12-21T00:00:00Z',
+    saleEndsAt: new Date(Date.now() + 86400000).toISOString(),
     games: ['jackaroo']
   };
   assert.equal(getEffectivePrice(saleItem, now), 120);
-  assert.equal(getEffectivePrice(saleItem, Date.parse('2026-12-22T00:00:00Z')), 200);
+  assert.equal(getEffectivePrice(saleItem, Date.now() + 2 * 86400000), 200);
   assert.equal(isItemActiveNow({ ...saleItem, endsAt: '2026-12-20T10:00:00Z' }, now), false);
 
   assert.equal(resolveMarbleStyle({ style: { base: '#FF00AA', glow: 'javascript:alert(1)' } }).glow, '#00E5FF');

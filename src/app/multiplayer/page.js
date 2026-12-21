@@ -180,6 +180,25 @@ function MultiplayerHubInner() {
     return () => clearInterval(id);
   }, [roomState?.currentRound?.prompt_payload?.expiresAt, roomState?.room?.status]);
 
+  const timeoutSentKeyRef = useRef('');
+  useEffect(() => {
+    if (roundSecsLeft !== 0 || spectating || !roomCode || !token || roomState?.room?.status !== 'active') return;
+    const roundNum = roomState?.currentRound?.round_number;
+    const prompt = roomState?.currentRound?.prompt_payload;
+    if (!roundNum || !prompt?.expiresAt) return;
+    const key = `${roomCode}:${roundNum}:${prompt.phase || ''}:${prompt.expiresAt}`;
+    if (timeoutSentKeyRef.current === key) return;
+    timeoutSentKeyRef.current = key;
+    const action = prompt.type === 'npat' || prompt.type === 'imposter' ? 'advance_phase' : 'timeout';
+    apiFetch(`/api/multiplayer/rooms/${roomCode}/move`, {
+      token,
+      method: 'POST',
+      body: { roundNumber: roundNum, seqNumber: moveSeq + 100, move: { action } }
+    })
+      .then(() => refreshRoom(roomCode, token, false))
+      .catch(() => {});
+  }, [roundSecsLeft, spectating, roomCode, token, roomState, moveSeq, refreshRoom]);
+
   const enterRoom = useCallback(async (code, sb, uid, accessToken) => {
     setRoomCode(code);
     setMoveSeq(1);
@@ -1039,7 +1058,9 @@ function MultiplayerHubInner() {
                                   <button
                                     key={ch}
                                     type="button"
+                                    disabled={kc === 'absent'}
                                     className={`qwerty-key ${kc ? `qwerty-key-${kc}` : ''}`}
+                                    style={kc === 'absent' ? { opacity: 0.35 } : undefined}
                                     onClick={() => updateGuess((p) => (p.length < 5 ? p + ch : p))}
                                   >
                                     {ch}
