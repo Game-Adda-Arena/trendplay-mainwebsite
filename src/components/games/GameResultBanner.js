@@ -11,8 +11,9 @@ import Icon from '@/components/Icon';
 function extractGameTitle(shareText, explicitTitle) {
   if (explicitTitle) return explicitTitle;
   if (!shareText) return 'TRENDPLAY CHALLENGE';
-  const parts = String(shareText).split('·').map((s) => s.trim()).filter(Boolean);
-  if (parts.length >= 2 && /trendplay/i.test(parts[0])) return parts[1].toUpperCase();
+  const firstLine = String(shareText).split('\n')[0] || '';
+  const parts = firstLine.split('·').map((s) => s.trim()).filter(Boolean);
+  if (parts.length >= 2 && /trendplay/i.test(parts[0])) return parts[1].toUpperCase().slice(0, 28);
   return 'TRENDPLAY CHALLENGE';
 }
 
@@ -94,6 +95,22 @@ function captureTileGridSvgDataUrl() {
   } catch {
     return null;
   }
+}
+
+function buildFallbackSummarySvgDataUrl({ title, won, score, answer }) {
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const safeTitle = esc(String(title || 'TRENDPLAY').slice(0, 24));
+  const safeAnswer = esc(String(answer || (won ? 'VICTORY' : 'COMPLETE')).slice(0, 26));
+  const accent = won ? '#C5F36A' : '#FF2EA6';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220" width="260" height="220">
+    <rect width="260" height="220" rx="16" fill="#0B0914" stroke="${accent}" stroke-width="3"/>
+    <text x="130" y="42" text-anchor="middle" fill="#9D97B0" font-family="system-ui,sans-serif" font-size="13" font-weight="700">${safeTitle}</text>
+    <text x="130" y="88" text-anchor="middle" fill="${accent}" font-family="system-ui,sans-serif" font-size="24" font-weight="900">${won ? 'YOU WIN!' : 'ROUND OVER'}</text>
+    <rect x="30" y="108" width="200" height="48" rx="10" fill="#171424"/>
+    <text x="130" y="138" text-anchor="middle" fill="#00E5FF" font-family="system-ui,sans-serif" font-size="20" font-weight="800">SCORE: ${esc(score)}</text>
+    <text x="130" y="186" text-anchor="middle" fill="#F2F0E9" font-family="system-ui,sans-serif" font-size="14" font-weight="700">${safeAnswer}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 function loadImage(src, timeoutMs = 1500) {
@@ -254,13 +271,18 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
   const [snapshotUrl, setSnapshotUrl] = useState(null);
   const [modalOpen, setModalOpen] = useState(true);
 
+  const title = extractGameTitle(shareText, gameTitle);
+
   useEffect(() => {
     playSound(won ? 'win' : 'wrong');
     setModalOpen(true);
-    setSnapshotUrl(captureBoardSvgDataUrl() || captureTileGridSvgDataUrl());
-  }, [won]);
+    setSnapshotUrl(
+      captureBoardSvgDataUrl() ||
+      captureTileGridSvgDataUrl() ||
+      buildFallbackSummarySvgDataUrl({ title, won, score, answer })
+    );
+  }, [won, title, score, answer]);
 
-  const title = extractGameTitle(shareText, gameTitle);
   const sharePayloadText = `${shareText || `TRENDPLAY · ${title} · ${won ? 'Won' : 'Played'} · Score: ${score}`}\nhttps://www.trendplay.online`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(sharePayloadText)}`;
 

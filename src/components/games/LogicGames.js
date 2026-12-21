@@ -190,7 +190,7 @@ export function LockCodeGame() {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {guesses.map((row, idx) => (
           <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '10px 14px' }}>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div className="tile-row" style={{ display: 'flex', gap: 6, justifyContent: 'flex-start' }}>
               {row.code.split('').map((digit, di) => {
                 const m = row.marks?.[di];
                 return (

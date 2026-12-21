@@ -178,7 +178,7 @@ export function WordBlanksGame() {
         </p>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8, margin: '18px 0 22px' }}>
+      <div className="tile-row" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8, margin: '18px 0 22px' }}>
         {word.split('').map((ch, idx) => {
           const revealed = guessed.includes(ch) || Boolean(finished);
           const missedReveal = !guessed.includes(ch) && Boolean(finished);
