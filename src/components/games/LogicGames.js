@@ -552,40 +552,132 @@ const SUDOKU_PUZZLES = [
   }
 ];
 
+const SUDOKU_6X6_PUZZLES = [
+  {
+    given: [
+      0, 2, 0, 1, 0, 6,
+      5, 0, 6, 0, 2, 0,
+      0, 4, 0, 6, 0, 5,
+      1, 0, 5, 0, 3, 0,
+      0, 3, 0, 5, 0, 1,
+      6, 0, 1, 0, 4, 0
+    ],
+    solution: [
+      4, 2, 3, 1, 5, 6,
+      5, 1, 6, 3, 2, 4,
+      3, 4, 2, 6, 1, 5,
+      1, 6, 5, 4, 3, 2,
+      2, 3, 4, 5, 6, 1,
+      6, 5, 1, 2, 4, 3
+    ]
+  },
+  {
+    given: [
+      1, 0, 0, 4, 0, 6,
+      0, 5, 0, 0, 2, 0,
+      0, 0, 5, 0, 6, 0,
+      0, 6, 0, 5, 0, 0,
+      0, 2, 0, 0, 4, 0,
+      6, 0, 1, 0, 0, 5
+    ],
+    solution: [
+      1, 3, 2, 4, 5, 6,
+      4, 5, 6, 1, 2, 3,
+      2, 1, 5, 3, 6, 4,
+      3, 6, 4, 5, 1, 2,
+      5, 2, 3, 6, 4, 1,
+      6, 4, 1, 2, 3, 5
+    ]
+  }
+];
+
+const SUDOKU_9X9_PUZZLES = [
+  {
+    given: [
+      5, 3, 0, 0, 7, 0, 0, 0, 0,
+      6, 0, 0, 1, 9, 5, 0, 0, 0,
+      0, 9, 8, 0, 0, 0, 0, 6, 0,
+      8, 0, 0, 0, 6, 0, 0, 0, 3,
+      4, 0, 0, 8, 0, 3, 0, 0, 1,
+      7, 0, 0, 0, 2, 0, 0, 0, 6,
+      0, 6, 0, 0, 0, 0, 2, 8, 0,
+      0, 0, 0, 4, 1, 9, 0, 0, 5,
+      0, 0, 0, 0, 8, 0, 0, 7, 9
+    ],
+    solution: [
+      5, 3, 4, 6, 7, 8, 9, 1, 2,
+      6, 7, 2, 1, 9, 5, 3, 4, 8,
+      1, 9, 8, 3, 4, 2, 5, 6, 7,
+      8, 5, 9, 7, 6, 1, 4, 2, 3,
+      4, 2, 6, 8, 5, 3, 7, 9, 1,
+      7, 1, 3, 9, 2, 4, 8, 5, 6,
+      9, 6, 1, 5, 3, 7, 2, 8, 4,
+      2, 8, 7, 4, 1, 9, 6, 3, 5,
+      3, 4, 5, 2, 8, 6, 1, 7, 9
+    ]
+  },
+  {
+    given: [
+      0, 0, 9, 7, 4, 8, 0, 0, 0,
+      7, 0, 0, 0, 0, 0, 0, 0, 0,
+      0, 2, 0, 1, 0, 9, 0, 0, 0,
+      0, 0, 7, 0, 0, 0, 2, 4, 0,
+      0, 6, 4, 0, 1, 0, 5, 9, 0,
+      0, 9, 8, 0, 0, 0, 3, 0, 0,
+      0, 0, 0, 8, 0, 3, 0, 2, 0,
+      0, 0, 0, 0, 0, 0, 0, 0, 6,
+      0, 0, 0, 2, 7, 5, 9, 0, 0
+    ],
+    solution: [
+      5, 1, 9, 7, 4, 8, 6, 3, 2,
+      7, 8, 3, 6, 5, 2, 4, 1, 9,
+      4, 2, 6, 1, 3, 9, 8, 7, 5,
+      3, 5, 7, 9, 8, 6, 2, 4, 1,
+      2, 6, 4, 3, 1, 7, 5, 9, 8,
+      1, 9, 8, 5, 2, 4, 3, 6, 7,
+      9, 7, 5, 8, 6, 3, 1, 2, 4,
+      8, 3, 2, 4, 9, 1, 7, 5, 6,
+      6, 4, 1, 2, 7, 5, 9, 8, 3
+    ]
+  }
+];
+
 function formatTimer(seconds) {
   const m = String(Math.floor(seconds / 60)).padStart(2, '0');
   const s = String(seconds % 60).padStart(2, '0');
   return `${m}:${s}`;
 }
 
-function findSudokuConflicts(board) {
+function findSudokuConflicts(board, n = 4) {
   const conflicts = new Set();
-  for (let r = 0; r < 4; r++) {
+  const boxRows = n === 9 ? 3 : 2;
+  const boxCols = n === 4 ? 2 : 3;
+  for (let r = 0; r < n; r++) {
     const seen = {};
-    for (let c = 0; c < 4; c++) {
-      const idx = r * 4 + c;
+    for (let c = 0; c < n; c++) {
+      const idx = r * n + c;
       const v = board[idx];
       if (!v) continue;
       if (seen[v] !== undefined) { conflicts.add(idx); conflicts.add(seen[v]); }
       else seen[v] = idx;
     }
   }
-  for (let c = 0; c < 4; c++) {
+  for (let c = 0; c < n; c++) {
     const seen = {};
-    for (let r = 0; r < 4; r++) {
-      const idx = r * 4 + c;
+    for (let r = 0; r < n; r++) {
+      const idx = r * n + c;
       const v = board[idx];
       if (!v) continue;
       if (seen[v] !== undefined) { conflicts.add(idx); conflicts.add(seen[v]); }
       else seen[v] = idx;
     }
   }
-  for (let br = 0; br < 2; br++) {
-    for (let bc = 0; bc < 2; bc++) {
+  for (let br = 0; br < n / boxRows; br++) {
+    for (let bc = 0; bc < n / boxCols; bc++) {
       const seen = {};
-      for (let dr = 0; dr < 2; dr++) {
-        for (let dc = 0; dc < 2; dc++) {
-          const idx = (br * 2 + dr) * 4 + (bc * 2 + dc);
+      for (let dr = 0; dr < boxRows; dr++) {
+        for (let dc = 0; dc < boxCols; dc++) {
+          const idx = (br * boxRows + dr) * n + (bc * boxCols + dc);
           const v = board[idx];
           if (!v) continue;
           if (seen[v] !== undefined) { conflicts.add(idx); conflicts.add(seen[v]); }
@@ -598,8 +690,10 @@ function findSudokuConflicts(board) {
 }
 
 export function SudokuMiniGame() {
+  const [gridSize, setGridSize] = useState(null); // null | 4 | 6 | 9
   const [idx, setIdx] = useState(0);
-  const localPuzzle = SUDOKU_PUZZLES[idx % SUDOKU_PUZZLES.length];
+  const pool = gridSize === 9 ? SUDOKU_9X9_PUZZLES : gridSize === 6 ? SUDOKU_6X6_PUZZLES : SUDOKU_PUZZLES;
+  const localPuzzle = pool[idx % pool.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [loadingDaily, setLoadingDaily] = useState(true);
   const [sessionId, setSessionId] = useState(null);
@@ -607,9 +701,10 @@ export function SudokuMiniGame() {
   const [feedback, setFeedback] = useState('');
   const [elapsedSec, setElapsedSec] = useState(0);
 
-  const isLive = Boolean(liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.given));
+  const activeSize = gridSize || 4;
+  const isLive = Boolean(activeSize === 4 && liveDaily && idx === 0 && Array.isArray(liveDaily.puzzle?.public_payload?.given));
   const givenBoard = isLive ? liveDaily.puzzle.public_payload.given : localPuzzle.given;
-  const timerStorageKey = `sudoku_timer_${isLive ? liveDaily.puzzleDate : `practice_${idx}`}`;
+  const timerStorageKey = `sudoku_timer_${activeSize}_${isLive ? liveDaily.puzzleDate : `practice_${idx}`}`;
 
   const [board, setBoard] = useState([...localPuzzle.given]);
   const [selected, setSelected] = useState(null);
@@ -702,14 +797,16 @@ export function SudokuMiniGame() {
   }
 
   useEffect(() => {
-    if (finished) return undefined;
+    if (finished || !gridSize) return undefined;
     function onKeyDown(e) {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (/^[1-4]$/.test(e.key)) {
+      const num = Number(e.key);
+      const total = activeSize * activeSize;
+      if (num >= 1 && num <= activeSize) {
         e.preventDefault();
-        placeDigit(Number(e.key));
+        placeDigit(num);
       } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
         e.preventDefault();
         if (selected !== null && givenBoard[selected] === 0) {
@@ -720,16 +817,16 @@ export function SudokuMiniGame() {
         }
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        setSelected((s) => (s === null ? 0 : (s + 1) % 16));
+        setSelected((s) => (s === null ? 0 : (s + 1) % total));
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        setSelected((s) => (s === null ? 0 : (s + 15) % 16));
+        setSelected((s) => (s === null ? 0 : (s + total - 1) % total));
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setSelected((s) => (s === null ? 0 : (s + 4) % 16));
+        setSelected((s) => (s === null ? 0 : (s + activeSize) % total));
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setSelected((s) => (s === null ? 0 : (s + 12) % 16));
+        setSelected((s) => (s === null ? 0 : (s + total - activeSize) % total));
       } else if (e.key === 'Enter' && isLive && !submitting) {
         e.preventDefault();
         submitLiveBoard();
@@ -739,18 +836,39 @@ export function SudokuMiniGame() {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
+  function startSize(sz) {
+    const targetPool = sz === 9 ? SUDOKU_9X9_PUZZLES : sz === 6 ? SUDOKU_6X6_PUZZLES : SUDOKU_PUZZLES;
+    setGridSize(sz);
+    setIdx(0);
+    setSelected(null);
+    setFeedback('');
+    setElapsedSec(0);
+    setFinished(null);
+    if (sz === 4 && liveDaily?.puzzle?.public_payload?.given) {
+      if (liveDaily.session) {
+        const last = liveDaily.session.attempts?.[liveDaily.session.attempts.length - 1];
+        setBoard(Array.isArray(last?.submission_payload?.guess) ? last.submission_payload.guess.map(Number) : [...liveDaily.puzzle.public_payload.given]);
+        if (liveDaily.session.completed) setFinished({ won: liveDaily.session.won, score: liveDaily.session.score || 0, restored: true });
+      } else {
+        setBoard([...liveDaily.puzzle.public_payload.given]);
+      }
+    } else {
+      setBoard([...targetPool[0].given]);
+    }
+  }
+
   function reset() {
     try { window.sessionStorage.removeItem(timerStorageKey); } catch { /* ignore */ }
-    const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % SUDOKU_PUZZLES.length;
+    const nextIdx = activeSize === 4 && idx === 0 && liveDaily ? 1 : (idx + 1) % pool.length;
     setIdx(nextIdx);
-    setBoard([...SUDOKU_PUZZLES[nextIdx].given]);
+    setBoard([...pool[nextIdx].given]);
     setSelected(null);
     setFeedback('');
     setElapsedSec(0);
     setFinished(null);
   }
 
-  const conflicts = findSudokuConflicts(board);
+  const conflicts = findSudokuConflicts(board, activeSize);
 
   if (loadingDaily) {
     return (
@@ -760,12 +878,66 @@ export function SudokuMiniGame() {
     );
   }
 
+  if (!gridSize) {
+    return (
+      <div className="tp-lobby-wrap" style={{ gridTemplateColumns: '1fr' }}>
+        <div className="tp-lobby-main">
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ fontSize: '1.25rem', margin: '0 0 4px' }}>Choose Sudoku Grid</h3>
+            <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+              Pick 4×4 Mini (Daily &amp; Quick), 6×6 Medium, or 9×9 Classic Sudoku.
+            </p>
+          </div>
+          <div className="tp-lobby-cards">
+            <button type="button" className="tp-lobby-card is-bot" onClick={() => startSize(4)}>
+              <div>
+                <div className="tp-lobby-card-title">4×4 Mini (1–4)</div>
+                <div className="tp-lobby-card-sub">2×2 boxes · Daily Challenge &amp; quick practice</div>
+              </div>
+              <div className="tp-lobby-card-right">
+                <Icon name="nav-daily" size={28} alt="" />
+                <span className="tp-lobby-play-tag">Play ›</span>
+              </div>
+            </button>
+            <button type="button" className="tp-lobby-card is-pass" onClick={() => startSize(6)}>
+              <div>
+                <div className="tp-lobby-card-title">6×6 Medium (1–6)</div>
+                <div className="tp-lobby-card-sub">2×3 boxes · Balanced medium grid</div>
+              </div>
+              <div className="tp-lobby-card-right">
+                <Icon name="cat-logic" size={28} alt="" />
+                <span className="tp-lobby-play-tag">Play ›</span>
+              </div>
+            </button>
+            <button type="button" className="tp-lobby-card is-online" onClick={() => startSize(9)}>
+              <div>
+                <div className="tp-lobby-card-title">9×9 Classic (1–9)</div>
+                <div className="tp-lobby-card-sub">3×3 boxes · Full classic Sudoku puzzle</div>
+              </div>
+              <div className="tp-lobby-card-right">
+                <Icon name="stat-best" size={28} alt="" />
+                <span className="tp-lobby-play-tag">Play ›</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const cellPx = activeSize === 9 ? 36 : activeSize === 6 ? 46 : 62;
+  const boxRows = activeSize === 9 ? 3 : 2;
+  const boxCols = activeSize === 4 ? 2 : 3;
+
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, fontSize: '0.82rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, fontSize: '0.82rem', flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={() => setGridSize(null)}>
+            ← Sizes
+          </button>
           <span className="badge badge-lime">
-            {isLive ? 'Daily Challenge' : 'Practice Mode'}
+            {isLive ? 'Daily 4×4' : `${activeSize}×${activeSize} Practice`}
           </span>
           <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={reset}>
             {isLive ? 'Practice Fresh' : 'New Board'}
@@ -775,11 +947,25 @@ export function SudokuMiniGame() {
           {formatTimer(elapsedSec)}
         </span>
       </div>
-      <div data-snapshot-board="sudoku" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 62px)', gap: 8, justifyContent: 'center', marginBottom: 18 }}>
+      <div
+        data-snapshot-board="sudoku"
+        data-snapshot-size={activeSize}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${activeSize}, minmax(0, ${cellPx}px))`,
+          gap: activeSize === 9 ? 3 : 6,
+          justifyContent: 'center',
+          marginBottom: 18
+        }}
+      >
         {board.map((val, i) => {
+          const r = Math.floor(i / activeSize);
+          const c = i % activeSize;
           const isGiven = givenBoard[i] !== 0;
           const isSel = selected === i;
           const isConflict = !isGiven && conflicts.has(i);
+          const boxTop = r > 0 && r % boxRows === 0;
+          const boxLeft = c > 0 && c % boxCols === 0;
           return (
             <button
               key={i}
@@ -787,14 +973,18 @@ export function SudokuMiniGame() {
               data-cell-val={val || ''}
               onClick={() => !isGiven && setSelected(i)}
               style={{
-                width: 62,
-                height: 62,
-                borderRadius: 10,
+                width: '100%',
+                aspectRatio: '1 / 1',
+                maxWidth: cellPx,
+                borderRadius: activeSize === 9 ? 6 : 10,
                 border: isConflict ? '2px solid var(--danger)' : isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
+                borderTopColor: !isConflict && !isSel && boxTop ? 'rgba(0, 229, 255, 0.55)' : undefined,
+                borderLeftColor: !isConflict && !isSel && boxLeft ? 'rgba(0, 229, 255, 0.55)' : undefined,
                 background: isGiven ? '#1c1f1f' : isConflict ? 'rgba(248, 113, 113, 0.16)' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
                 color: isGiven ? 'var(--text)' : isConflict ? 'var(--danger)' : 'var(--lime)',
-                fontSize: '1.35rem',
-                fontWeight: 700
+                fontSize: activeSize === 9 ? '1rem' : activeSize === 6 ? '1.15rem' : '1.35rem',
+                fontWeight: 700,
+                padding: 0
               }}
             >
               {val || ''}
@@ -804,9 +994,9 @@ export function SudokuMiniGame() {
       </div>
 
       {!finished && (
-        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-          {[1, 2, 3, 4].map((d) => (
-            <button key={d} type="button" className="btn btn-secondary" onClick={() => placeDigit(d)} style={{ minWidth: 56 }}>
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+          {Array.from({ length: activeSize }, (_, idxNum) => idxNum + 1).map((d) => (
+            <button key={d} type="button" className="btn btn-secondary" onClick={() => placeDigit(d)} style={{ minWidth: activeSize === 9 ? 42 : 52, padding: activeSize === 9 ? '0 10px' : undefined }}>
               {d}
             </button>
           ))}

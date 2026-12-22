@@ -83,9 +83,9 @@ function captureHtmlBoardSvgDataUrl() {
     }
 
     if (kind === 'sudoku') {
-      const n = 4;
-      const cell = 52;
-      const gap = 6;
+      const n = Number(boardEl.getAttribute('data-snapshot-size')) || Math.round(Math.sqrt(cells.length)) || 4;
+      const cell = n === 9 ? 28 : n === 6 ? 38 : 52;
+      const gap = n === 9 ? 3 : 6;
       const pad = 14;
       const w = pad * 2 + n * cell + (n - 1) * gap;
       let items = '';
@@ -95,9 +95,9 @@ function captureHtmlBoardSvgDataUrl() {
         const col = idx % n;
         const x = pad + col * (cell + gap);
         const y = pad + r * (cell + gap);
-        items += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="8" fill="#141122" stroke="rgba(197,243,106,0.45)" stroke-width="1.5"/>`;
+        items += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="${n === 9 ? 4 : 8}" fill="#141122" stroke="rgba(197,243,106,0.45)" stroke-width="1.5"/>`;
         if (val) {
-          items += `<text x="${x + cell / 2}" y="${y + cell / 2 + 8}" text-anchor="middle" font-size="24" font-weight="800" font-family="system-ui, sans-serif" fill="#C5F36A">${val}</text>`;
+          items += `<text x="${x + cell / 2}" y="${y + cell / 2 + (n === 9 ? 6 : 8)}" text-anchor="middle" font-size="${n === 9 ? 16 : 22}" font-weight="800" font-family="system-ui, sans-serif" fill="#C5F36A">${val}</text>`;
         }
       });
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${w}" width="${w}" height="${w}"><rect width="${w}" height="${w}" rx="16" fill="#0D0A18"/>${items}</svg>`;
