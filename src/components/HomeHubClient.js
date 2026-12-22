@@ -330,10 +330,10 @@ export default function HomeHubClient() {
         <div style={{ marginBottom: 14 }}>
           <DailyMissionsStrip />
         </div>
-        <CardSlider itemMinWidth={220} gap={14} ariaLabel="Daily and Hot Today">
+        <CardSlider itemMinWidth={240} gap={14} ariaLabel="Daily and Hot Today">
           {dailyHotGames.map((g) => (
             <div key={g.slug} className="tp-carousel-item">
-              <GameCard game={g} variant="slanted" showNewBadge={NEW_SLUGS.has(g.slug)} />
+              <GameCard game={g} variant="tile" showNewBadge={NEW_SLUGS.has(g.slug)} />
             </div>
           ))}
         </CardSlider>

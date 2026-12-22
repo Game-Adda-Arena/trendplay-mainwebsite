@@ -1312,6 +1312,22 @@ button {
     padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
   }
 
+  .game-stage .panel {
+    padding: 14px;
+  }
+
+  .game-stage .tile {
+    width: 42px;
+    height: 46px;
+    font-size: 1.15rem;
+  }
+
+  .game-stage .key-btn {
+    min-width: 28px;
+    height: 40px;
+    font-size: 0.78rem;
+  }
+
   .site-footer {
     padding: 24px 0 12px;
     margin-top: 24px;
@@ -3021,6 +3037,7 @@ button {
 .tp-home-mosaic {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
   gap: 10px;
 }
 

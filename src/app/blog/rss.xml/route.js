@@ -1,8 +1,11 @@
-import { BLOG_POSTS } from '@/content/blog';
+import { getLiveBlogPosts } from '@/content/blog';
 
-export function GET() {
+export const revalidate = 300;
+
+export async function GET() {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
-  const items = BLOG_POSTS.map(
+  const posts = await getLiveBlogPosts();
+  const items = posts.map(
     (p) => `
     <item>
       <title><![CDATA[${p.title}]]></title>

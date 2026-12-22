@@ -1,4 +1,6 @@
 import { awardWinCoins, recordDailyTaskProgress } from './economy.js';
+import { getBrowserSupabase } from './supabase.js';
+import { apiFetch } from './api.js';
 
 const STORAGE_KEY = 'trendplay_local_v1';
 const LEGACY_STORAGE_KEY = 'gameadda_arena_local_v1';
@@ -86,7 +88,36 @@ export function recordLocalGameResult({ slug, won, score, meta = {} }) {
     }
   }
   recordDailyTaskProgress({ slug, won });
+  syncResultToLeaderboard({ slug, won, score, meta });
   return updated;
+}
+
+async function syncResultToLeaderboard({ slug, won, score, meta }) {
+  if (typeof window === 'undefined') return;
+  if (!slug || meta?.mode === 'daily' || meta?.coins === false) return;
+  try {
+    const sb = getBrowserSupabase();
+    if (!sb) return;
+    let { data: { session } } = await sb.auth.getSession();
+    if (!session?.access_token) {
+      const { data } = await sb.auth.signInAnonymously();
+      session = data?.session || null;
+    }
+    if (!session?.access_token) return;
+    await apiFetch('/api/results', {
+      token: session.access_token,
+      method: 'POST',
+      body: {
+        gameSlug: slug,
+        mode: meta?.mode === 'pass_and_play' ? 'pass_and_play' : 'solo',
+        won: Boolean(won),
+        score: Math.max(0, Math.round(score || 0)),
+        metadata: meta || {}
+      }
+    });
+  } catch {
+    // Non-blocking leaderboard sync
+  }
 }
 
 export function updateLocalDisplayName(name) {

@@ -78,6 +78,8 @@ function MultiplayerHubInner() {
   const [liveTyping, setLiveTyping] = useState(null);
   const [moveSeq, setMoveSeq] = useState(1);
   const [roundFeedback, setRoundFeedback] = useState('');
+  const [roundSummaryModal, setRoundSummaryModal] = useState(null);
+  const roundSummaryTimerRef = useRef(null);
   const [reactionPhase, setReactionPhase] = useState('idle');
   const reactionStartRef = useRef(0);
   const reactionTimerRef = useRef(null);
@@ -104,8 +106,18 @@ function MultiplayerHubInner() {
       cleanupChannel();
       if (mmTimerRef.current) clearInterval(mmTimerRef.current);
       if (reactionTimerRef.current) clearTimeout(reactionTimerRef.current);
+      if (roundSummaryTimerRef.current) clearTimeout(roundSummaryTimerRef.current);
     };
   }, [cleanupChannel]);
+
+  const showRoundSummary = useCallback((summary) => {
+    if (!summary) return;
+    setRoundSummaryModal(summary);
+    if (roundSummaryTimerRef.current) clearTimeout(roundSummaryTimerRef.current);
+    roundSummaryTimerRef.current = setTimeout(() => {
+      setRoundSummaryModal(null);
+    }, 4500);
+  }, []);
 
   const ensureSession = useCallback(async () => {
     const sb = getBrowserSupabase();
@@ -171,6 +183,9 @@ function MultiplayerHubInner() {
           setFloatingReactions((prev) => prev.filter((item) => item.id !== rid));
         }, 2500);
       })
+      .on('broadcast', { event: 'round_summary' }, ({ payload }) => {
+        if (payload) showRoundSummary(payload);
+      })
       .subscribe(async (status) => {
         if (status === 'SUBSCRIBED') await channel.track({ joinedAt: Date.now() });
       });
@@ -206,7 +221,13 @@ function MultiplayerHubInner() {
       method: 'POST',
       body: { roundNumber: roundNum, seqNumber: moveSeq + 100, move: { action } }
     })
-      .then(() => refreshRoom(roomCode, token, false))
+      .then((res) => {
+        if (res?.roundSummary && !res?.matchFinished) {
+          showRoundSummary(res.roundSummary);
+          channelRef.current?.send({ type: 'broadcast', event: 'round_summary', payload: res.roundSummary });
+        }
+        return refreshRoom(roomCode, token, false);
+      })
       .catch(() => {});
   }, [roundSecsLeft, spectating, roomCode, token, roomState, moveSeq, refreshRoom]);
 
@@ -501,7 +522,13 @@ function MultiplayerHubInner() {
         setRoundFeedback(`${ev.exact}/4 right spot (+${res.scoreDelta} pts)`);
       } else if (ev?.reactionMs) setRoundFeedback(`Recorded ${ev.reactionMs} ms (+${res.scoreDelta} pts)`);
       else setRoundFeedback(res.roundWon ? `Round Won! (+${res.scoreDelta} pts)` : 'Not a match — keep trying!');
-      if (res.roundAdvanced) setMpGuesses([]);
+      if (res.roundAdvanced) {
+        setMpGuesses([]);
+        if (res.roundSummary && !res.matchFinished) {
+          showRoundSummary(res.roundSummary);
+          channelRef.current?.send({ type: 'broadcast', event: 'round_summary', payload: res.roundSummary });
+        }
+      }
       await refreshRoom(roomCode, token, spectating);
     } catch (err) {
       setRoundFeedback(err.message);
@@ -962,6 +989,39 @@ function MultiplayerHubInner() {
                 </tbody>
               </table>
             </div>
+
+            {/* ROUND SUMMARY OVERLAY */}
+            {roundSummaryModal && room.status === 'active' && (() => {
+              const didWinRound = roundSummaryModal.wonBy && roundSummaryModal.wonBy === userId;
+              const winnerPlayer = players.find((p) => p.user_id === roundSummaryModal.wonBy);
+              return (
+                <div className="tp-glass" style={{ padding: 20, marginBottom: 14, textAlign: 'center', border: `2px solid ${didWinRound ? 'var(--lime)' : '#FF5C7A'}`, background: 'rgba(13, 10, 24, 0.94)' }}>
+                  <div style={{ fontSize: '1.3rem', fontWeight: 800, color: didWinRound ? 'var(--lime)' : '#FF5C7A' }}>
+                    {didWinRound ? `You Win Round ${roundSummaryModal.roundNumber}!` : roundSummaryModal.wonBy ? `You Lost Round ${roundSummaryModal.roundNumber}` : `Round ${roundSummaryModal.roundNumber} Complete`}
+                  </div>
+                  {winnerPlayer && !didWinRound && (
+                    <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.9rem' }}>
+                      Winner: <strong>{winnerPlayer.display_name}</strong>
+                    </p>
+                  )}
+                  {roundSummaryModal.secretAnswer && (
+                    <div style={{ margin: '10px auto', padding: '8px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.06)', display: 'inline-block', fontSize: '0.95rem' }}>
+                      The answer was: <strong style={{ color: 'var(--cyan)', letterSpacing: '0.08em' }}>{String(roundSummaryModal.secretAnswer).toUpperCase()}</strong>
+                    </div>
+                  )}
+                  {typeof roundSummaryModal.pointsDelta === 'number' && roundSummaryModal.pointsDelta > 0 && (
+                    <div style={{ fontSize: '0.92rem', color: 'var(--gold)', fontWeight: 700, marginTop: 4 }}>
+                      +{roundSummaryModal.pointsDelta} pts awarded
+                    </div>
+                  )}
+                  <div style={{ marginTop: 12 }}>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => setRoundSummaryModal(null)}>
+                      Next Round →
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* LIVE GAMEPLAY STAGE */}
             {room.status === 'active' && roundPrompt && (

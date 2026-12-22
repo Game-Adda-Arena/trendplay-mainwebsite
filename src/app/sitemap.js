@@ -1,5 +1,5 @@
 import { CATEGORIES, GAMES } from '@/lib/games';
-import { BLOG_POSTS } from '@/content/blog';
+import { getLiveBlogPosts } from '@/content/blog';
 import { getGameStatuses, resolveGameStatus } from '@/lib/gameStatus';
 
 export default async function sitemap() {
@@ -45,7 +45,8 @@ export default async function sitemap() {
     priority: 0.9
   }));
 
-  const blogRoutes = BLOG_POSTS.map((post) => ({
+  const livePosts = await getLiveBlogPosts();
+  const blogRoutes = livePosts.map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,
     lastModified: now,
     changeFrequency: 'monthly',

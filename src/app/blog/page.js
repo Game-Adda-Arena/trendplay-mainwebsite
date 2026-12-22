@@ -1,5 +1,7 @@
-import { BLOG_POSTS } from '@/content/blog';
+import { getLiveBlogPosts } from '@/content/blog';
 import BlogIndexClient from '@/components/BlogIndexClient';
+
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Blog — Game Strategies, Rules & Guides',
@@ -7,7 +9,8 @@ export const metadata = {
   alternates: { canonical: '/blog' }
 };
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const posts = await getLiveBlogPosts();
   return (
     <section className="section">
       <div className="container">
@@ -19,7 +22,7 @@ export default function BlogPage() {
           Tips, rules, and step-by-step walkthroughs written for TRENDPLAY daily puzzles and multiplayer board games.
         </p>
 
-        <BlogIndexClient posts={BLOG_POSTS} />
+        <BlogIndexClient posts={posts} />
       </div>
     </section>
   );
