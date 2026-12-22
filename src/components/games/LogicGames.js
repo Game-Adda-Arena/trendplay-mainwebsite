@@ -767,18 +767,11 @@ export function SudokuMiniGame() {
     setCheckedCells(null);
     setFeedback('');
 
-    if (!isLive && next.every((v) => v >= 1 && v <= activeSize)) {
-      if (next.every((v, i) => v === localPuzzle.solution[i])) {
-        const speedBonus = Math.max(0, 400 - elapsedSec * 4);
-        const score = 600 + speedBonus;
-        recordLocalGameResult({ slug: 'sudoku-mini', won: true, score, meta: { durationSec: elapsedSec } });
-        setFinished({ won: true, score });
-      } else {
-        const status = next.map((v, i) => (givenBoard[i] !== 0 ? 'given' : v === localPuzzle.solution[i] ? 'correct' : 'wrong'));
-        const wrongCnt = status.filter((s) => s === 'wrong').length;
-        setCheckedCells(status);
-        setFeedback(`${wrongCnt} wrong cell${wrongCnt === 1 ? '' : 's'} highlighted in red — fix to solve!`);
-      }
+    if (!isLive && next.every((v) => v >= 1 && v <= activeSize) && next.every((v, i) => v === localPuzzle.solution[i])) {
+      const speedBonus = Math.max(0, 400 - elapsedSec * 4);
+      const score = 600 + speedBonus;
+      recordLocalGameResult({ slug: 'sudoku-mini', won: true, score, meta: { durationSec: elapsedSec } });
+      setFinished({ won: true, score });
     }
   }
 
@@ -817,6 +810,8 @@ export function SudokuMiniGame() {
         recordLocalGameResult({ slug: 'sudoku-mini', won: res.won, score: res.score || 0 });
         setFinished({ won: res.won, score: res.score || 0 });
       } else {
+        const cSet = findSudokuConflicts(board, 4);
+        setCheckedCells(board.map((_, idx) => (givenBoard[idx] !== 0 ? 'given' : cSet.has(idx) ? 'wrong' : 'neutral')));
         setFeedback(`${res.evaluation?.mismatches ?? '?'} cell(s) incorrect — adjust and retry.`);
       }
     } catch (err) {
@@ -1012,7 +1007,6 @@ export function SudokuMiniGame() {
           const c = i % activeSize;
           const isGiven = givenBoard[i] !== 0;
           const isSel = selected === i;
-          const isConflict = !isGiven && conflicts.has(i);
           const checkState = checkedCells?.[i];
           const isWrongCheck = !isGiven && checkState === 'wrong';
           const isCorrectCheck = !isGiven && checkState === 'correct';
@@ -1029,11 +1023,11 @@ export function SudokuMiniGame() {
                 aspectRatio: '1 / 1',
                 maxWidth: cellPx,
                 borderRadius: activeSize === 9 ? 6 : 10,
-                border: isConflict || isWrongCheck ? '2px solid var(--danger)' : isCorrectCheck ? '2px solid var(--lime)' : isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
-                borderTopColor: !isConflict && !isWrongCheck && !isCorrectCheck && !isSel && boxTop ? 'rgba(0, 229, 255, 0.55)' : undefined,
-                borderLeftColor: !isConflict && !isWrongCheck && !isCorrectCheck && !isSel && boxLeft ? 'rgba(0, 229, 255, 0.55)' : undefined,
-                background: isGiven ? '#1c1f1f' : isConflict || isWrongCheck ? 'rgba(248, 113, 113, 0.18)' : isCorrectCheck ? 'rgba(197, 243, 106, 0.16)' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
-                color: isGiven ? 'var(--text)' : isConflict || isWrongCheck ? 'var(--danger)' : 'var(--lime)',
+                border: isWrongCheck ? '2px solid var(--danger)' : isCorrectCheck ? '2px solid var(--lime)' : isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
+                borderTopColor: !isWrongCheck && !isCorrectCheck && !isSel && boxTop ? 'rgba(0, 229, 255, 0.55)' : undefined,
+                borderLeftColor: !isWrongCheck && !isCorrectCheck && !isSel && boxLeft ? 'rgba(0, 229, 255, 0.55)' : undefined,
+                background: isGiven ? '#1c1f1f' : isWrongCheck ? 'rgba(248, 113, 113, 0.18)' : isCorrectCheck ? 'rgba(197, 243, 106, 0.16)' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
+                color: isGiven ? 'var(--text)' : isWrongCheck ? 'var(--danger)' : 'var(--lime)',
                 fontSize: activeSize === 9 ? '1rem' : activeSize === 6 ? '1.15rem' : '1.35rem',
                 fontWeight: 700,
                 padding: 0
