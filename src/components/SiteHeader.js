@@ -38,12 +38,12 @@ export default function SiteHeader() {
     let authSub = null;
     if (sb) {
       sb.auth.getUser().then(({ data }) => {
-        const uid = data?.user?.id || null;
+        const uid = data?.user && !data.user.is_anonymous ? data.user.id : null;
         setActiveEconomyAccount(uid);
         if (uid) syncCosmeticsWithSupabase(sb, uid);
       }).catch(() => {});
       const { data } = sb.auth.onAuthStateChange((_evt, session) => {
-        const uid = session?.user?.id || null;
+        const uid = session?.user && !session.user.is_anonymous ? session.user.id : null;
         setActiveEconomyAccount(uid);
         if (uid) syncCosmeticsWithSupabase(sb, uid);
       });

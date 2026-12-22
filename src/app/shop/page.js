@@ -9,6 +9,7 @@ import {
   claimDailyCoins,
   getAdStatus,
   getServerNowMs,
+  isDailyCoinsClaimedToday,
   readEconomy,
   recordRewardedAdCoin
 } from '@/lib/economy';
@@ -123,9 +124,8 @@ export default function ShopPage() {
 
   const today = getIstDateString();
   const coins = eco?.coins ?? 100;
-  const canUpgradeDaily = eco && isLoggedIn && eco.lastDailyClaimIst === today && (eco.lastDailyClaimAmount || 50) < 100;
   const canWelcome = eco && isLoggedIn && (userId ? eco.welcomeBonusClaimedFor !== userId : !eco.welcomeBonusClaimed);
-  const canClaimDaily = eco ? eco.lastDailyClaimIst !== today || canUpgradeDaily || canWelcome : false;
+  const canClaimDaily = eco ? !isDailyCoinsClaimedToday(isLoggedIn, userId) || canWelcome : false;
 
   function handleEnterDoor() {
     if (doorOpening) return;

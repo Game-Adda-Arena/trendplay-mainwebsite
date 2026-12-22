@@ -334,14 +334,60 @@ function saveEconomy(next) {
   return next;
 }
 
+const DAILY_CLAIM_LOCK_KEY = 'trendplay_daily_claim_lock_v1';
+
+function readDailyClaimLock(today) {
+  if (typeof window === 'undefined') return { dateIst: today, guestClaimed: false, guestAmount: 0, users: {} };
+  try {
+    const raw = window.localStorage.getItem(DAILY_CLAIM_LOCK_KEY);
+    if (!raw) return { dateIst: today, guestClaimed: false, guestAmount: 0, users: {} };
+    const parsed = JSON.parse(raw);
+    if (parsed?.dateIst !== today) return { dateIst: today, guestClaimed: false, guestAmount: 0, users: {} };
+    return {
+      dateIst: today,
+      guestClaimed: Boolean(parsed.guestClaimed),
+      guestAmount: Number(parsed.guestAmount || 0),
+      users: parsed.users && typeof parsed.users === 'object' ? parsed.users : {}
+    };
+  } catch {
+    return { dateIst: today, guestClaimed: false, guestAmount: 0, users: {} };
+  }
+}
+
+function writeDailyClaimLock(lock) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(DAILY_CLAIM_LOCK_KEY, JSON.stringify(lock));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function isDailyCoinsClaimedToday(isLoggedIn = false, userId = '') {
+  const today = getIstDateString();
+  const cur = readEconomy();
+  const lock = readDailyClaimLock(today);
+  if (!isLoggedIn) {
+    return cur.lastDailyClaimIst === today || lock.guestClaimed;
+  }
+  const userAmt = userId ? (lock.users[userId] || 0) : (lock.guestAmount || 0);
+  const effectiveAmt = Math.max(cur.lastDailyClaimIst === today ? (cur.lastDailyClaimAmount || 0) : 0, userAmt);
+  return effectiveAmt >= 100;
+}
+
 export function claimDailyCoins(isLoggedIn = false, userId = '') {
   const today = getIstDateString();
   const cur = readEconomy();
+  const lock = readDailyClaimLock(today);
   let added = 0;
   let welcomeAdded = 0;
-  let nextDailyAmt = cur.lastDailyClaimIst === today ? (cur.lastDailyClaimAmount || 0) : 0;
+  const curAmt = cur.lastDailyClaimIst === today ? (cur.lastDailyClaimAmount || 0) : 0;
+  const lockAmt = isLoggedIn
+    ? Math.max(userId ? (lock.users[userId] || 0) : 0, lock.guestAmount || 0)
+    : (lock.guestClaimed ? Math.max(50, lock.guestAmount || 50) : 0);
+  let nextDailyAmt = Math.max(curAmt, lockAmt);
 
-  if (cur.lastDailyClaimIst !== today) {
+  if (nextDailyAmt === 0) {
     added = isLoggedIn ? 100 : 50;
     nextDailyAmt = added;
   } else if (isLoggedIn && nextDailyAmt < 100) {
@@ -360,6 +406,13 @@ export function claimDailyCoins(isLoggedIn = false, userId = '') {
   if (added === 0 && welcomeAdded === 0) {
     return { claimed: false, added: 0, welcomeAdded: 0, economy: cur };
   }
+
+  writeDailyClaimLock({
+    dateIst: today,
+    guestClaimed: lock.guestClaimed || !isLoggedIn || nextDailyAmt > 0,
+    guestAmount: Math.max(lock.guestAmount || 0, nextDailyAmt),
+    users: userId ? { ...lock.users, [userId]: Math.max(lock.users[userId] || 0, nextDailyAmt) } : lock.users
+  });
 
   const next = saveEconomy({
     ...cur,
