@@ -349,11 +349,11 @@ async function renderShareCardBlob({ won, score, gameTitle, streak, emojiLines, 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-export default function GameResultBanner({ won, score, answer, gameTitle, slug, shareText, onRestart, restartLabel = 'Play Again' }) {
+export default function GameResultBanner({ won, score, answer, gameTitle, slug, shareText, onRestart, restartLabel = 'Play Again', initialModalOpen = true }) {
   const [copied, setCopied] = useState(false);
   const [cardState, setCardState] = useState('idle'); // idle | busy | saved
   const [snapshotUrl, setSnapshotUrl] = useState(null);
-  const [modalOpen, setModalOpen] = useState(true);
+  const [modalOpen, setModalOpen] = useState(initialModalOpen);
   const [logoFallback, setLogoFallback] = useState(false);
 
   const title = extractGameTitle(shareText, gameTitle);
@@ -367,7 +367,7 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
 
   useEffect(() => {
     playSound(won ? 'win' : 'wrong');
-    setModalOpen(true);
+    setModalOpen(initialModalOpen);
     setSnapshotUrl(
       captureBoardSvgDataUrl() ||
       captureHtmlBoardSvgDataUrl() ||

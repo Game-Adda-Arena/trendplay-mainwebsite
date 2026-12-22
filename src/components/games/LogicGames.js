@@ -135,11 +135,11 @@ export function LockCodeGame() {
         }));
         setGuesses(restored);
         if (res.session.completed) {
-          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
         }
       } else if (res.guestSaved) {
         setGuesses(res.guestSaved.guesses || []);
-        if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
+        if (res.guestSaved.finished) setFinished({ ...res.guestSaved.finished, restored: true });
       }
     }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
@@ -531,6 +531,7 @@ export function LockCodeGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer || secret}
+          initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Lock Code ${finished.won ? `${guesses.length}/8` : 'X/8'}\n${guesses.map((g) => (g.marks || []).map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
           restartLabel="New code"
           onRestart={() => { setPracticeOffset((r) => r + 1); setGuesses([]); setInput(''); setFinished(null); }}
@@ -653,7 +654,7 @@ export function SudokuMiniGame() {
           setBoard([...res.puzzle.public_payload.given]);
         }
         if (res.session.completed) {
-          setFinished({ won: res.session.won, score: res.session.score || 0 });
+          setFinished({ won: res.session.won, score: res.session.score || 0, restored: true });
         }
       } else {
         setBoard([...res.puzzle.public_payload.given]);
@@ -834,6 +835,7 @@ export function SudokuMiniGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
+          initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Sudoku Mini Solved · Score ${finished.score}`}
           onRestart={reset}
         />
@@ -900,11 +902,11 @@ export function NumberWordleGame() {
         }));
         setGuesses(restored);
         if (res.session.completed) {
-          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
         }
       } else if (res.guestSaved) {
         setGuesses(res.guestSaved.guesses || []);
-        if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
+        if (res.guestSaved.finished) setFinished({ ...res.guestSaved.finished, restored: true });
       }
     }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
@@ -1062,6 +1064,7 @@ export function NumberWordleGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer || target}
+          initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Number Wordle · ${finished.won ? `${guesses.length}/6` : 'X/6'} · Score ${finished.score}`}
           onRestart={() => { setIdx((i) => i + 1); setGuesses([]); setInput(''); setFinished(null); }}
         />

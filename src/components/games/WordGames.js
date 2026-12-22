@@ -84,11 +84,11 @@ export function ShabdGuessGame() {
         }));
         setGuesses(restored);
         if (res.session.completed) {
-          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+          setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
         }
       } else if (res.guestSaved) {
         setGuesses(res.guestSaved.guesses || []);
-        if (res.guestSaved.finished) setFinished(res.guestSaved.finished);
+        if (res.guestSaved.finished) setFinished({ ...res.guestSaved.finished, restored: true });
       }
     }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
@@ -340,6 +340,7 @@ export function ShabdGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer || target}
+          initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Shabd Guess ${finished.won ? `${guesses.length}/${SHABD_MAX_ATTEMPTS}` : `X/${SHABD_MAX_ATTEMPTS}`}\n${guesses.map((g) => g.marks.map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
           restartLabel="New word"
           onRestart={reset}
@@ -469,7 +470,7 @@ export function ConnectionsGame() {
         setSolved(solvedFromSession);
         setMistakes(misses);
         if (res.session.completed) {
-          setFinished({ won: res.session.won, score: res.session.score || 0 });
+          setFinished({ won: res.session.won, score: res.session.score || 0, restored: true });
         }
       }
     }).finally(() => { if (mounted) setDailyReady(true); });
@@ -617,6 +618,7 @@ export function ConnectionsGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
+          initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Connections · ${solved.length}/4 Groups · Score ${finished.score}`}
           onRestart={reset}
         />
@@ -681,7 +683,7 @@ export function WordLadderGame() {
         const restored = [liveStart, ...(res.session.attempts || []).map((a) => String(a.evaluation_payload?.word || a.submission_payload?.guess || '').toUpperCase()).filter(Boolean)];
         setSteps(restored);
         if (res.session.completed) {
-          setFinished({ won: res.session.won, score: res.session.score || 0, moves: Math.max(0, restored.length - 1) });
+          setFinished({ won: res.session.won, score: res.session.score || 0, moves: Math.max(0, restored.length - 1), restored: true });
         }
       } else {
         setSteps([liveStart]);
@@ -793,6 +795,7 @@ export function WordLadderGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
+          initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Word Ladder ${startWord}→${targetWord} in ${finished.moves} steps`}
           onRestart={reset}
         />
