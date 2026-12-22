@@ -408,7 +408,7 @@ export function LockCodeGame() {
             {liveDaily && practiceOffset === 0 ? 'Daily Challenge' : 'Practice Mode'}
           </span>
           <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={() => { setLockMode('3digit'); start3Digit(reelIdx); }}>
-            Try 3-Digit Reel (60s)
+            Try 3-Digit Reel (2 min)
           </button>
         </div>
         {liveDaily?.puzzle?.public_payload?.hint && practiceOffset === 0 && (
@@ -417,6 +417,7 @@ export function LockCodeGame() {
       </div>
       <HintTokenButton
         slug="lock-code"
+        resetKey={practiceOffset}
         disabled={Boolean(finished)}
         getClue={async (step = 1) => {
           if (liveDaily && practiceOffset === 0) {

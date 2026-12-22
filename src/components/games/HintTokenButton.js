@@ -5,10 +5,14 @@ import Link from 'next/link';
 import { readEconomy, consumeHint } from '@/lib/economy';
 import Icon from '@/components/Icon';
 
-export default function HintTokenButton({ slug, getClue, disabled = false, maxSteps = 3 }) {
+export default function HintTokenButton({ slug, resetKey, getClue, disabled = false, maxSteps = 3 }) {
   const [count, setCount] = useState(0);
   const [clues, setClues] = useState([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setClues([]);
+  }, [slug, resetKey]);
 
   useEffect(() => {
     const sync = () => {

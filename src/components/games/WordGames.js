@@ -211,6 +211,7 @@ export function ShabdGuessGame() {
       </div>
       <HintTokenButton
         slug="shabd-guess"
+        resetKey={`${roundOffset}:${randomWord || ''}`}
         disabled={Boolean(finished)}
         getClue={async (step = 1) => {
           const isPractice = !liveDaily || Boolean(randomWord) || roundOffset > 0;

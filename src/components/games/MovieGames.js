@@ -181,6 +181,7 @@ export function EmojiFilmGame() {
       <div style={{ fontSize: '3.2rem', letterSpacing: '0.18em', padding: '18px 0' }}>{emojis}</div>
       <HintTokenButton
         slug="emoji-film"
+        resetKey={`${roundNum}:${roundStep}`}
         disabled={Boolean(finished)}
         getClue={async (step = 1) => {
           if (isLive) {
