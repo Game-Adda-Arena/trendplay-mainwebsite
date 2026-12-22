@@ -25,7 +25,7 @@ test('ModeRunner gates mode tabs strictly by PASS_AND_PLAY_SLUGS, VS_COMPUTER_SL
   const modeSrc = fs.readFileSync(path.join(ROOT, 'src/components/games/ModeRunner.js'), 'utf8');
   assert.ok(modeSrc.includes("PASS_AND_PLAY_SLUGS = new Set(['shabd-guess', 'lock-code', 'word-blanks'])"));
   assert.ok(modeSrc.includes("'emoji-film'"));
-  assert.ok(modeSrc.includes('if (modes.length <= 1) return children'));
+  assert.ok(modeSrc.includes('Choose How to Play'));
 });
 
 test('ad slots are strictly gated by NEXT_PUBLIC_ADS_ENABLED === true', () => {

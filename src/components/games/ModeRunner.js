@@ -57,9 +57,6 @@ export default function ModeRunner({ slug, children }) {
   const modes = getSupportedModes(slug);
   const [active, setActive] = useState(null);
 
-  // Games with only single-player / daily mode render directly with zero extra tab chrome
-  if (modes.length <= 1) return children;
-
   if (!active) {
     return (
       <div className="panel game-stage" style={{ maxWidth: 640, margin: '0 auto', padding: '24px 20px' }}>
