@@ -55,32 +55,74 @@ export function getSupportedModes(slug) {
 
 export default function ModeRunner({ slug, children }) {
   const modes = getSupportedModes(slug);
-  const [active, setActive] = useState('play');
+  const [active, setActive] = useState(null);
 
   // Games with only single-player / daily mode render directly with zero extra tab chrome
   if (modes.length <= 1) return children;
 
+  if (!active) {
+    return (
+      <div className="panel game-stage" style={{ maxWidth: 640, margin: '0 auto', padding: '24px 20px' }}>
+        <h2 style={{ margin: '0 0 6px', fontSize: '1.2rem', textAlign: 'center' }}>Choose How to Play</h2>
+        <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem', textAlign: 'center' }}>
+          Pick a game mode to begin.
+        </p>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {modes.map((m) =>
+            m.href ? (
+              <Link
+                key={m.id}
+                href={m.href}
+                className="tp-glass"
+                style={{
+                  padding: '14px 16px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  textDecoration: 'none',
+                  color: '#fff',
+                  fontWeight: 700
+                }}
+              >
+                <span>{m.label}</span>
+                <span style={{ color: 'var(--cyan)' }}>Play →</span>
+              </Link>
+            ) : (
+              <button
+                key={m.id}
+                type="button"
+                className="tp-glass"
+                onClick={() => setActive(m.id)}
+                style={{
+                  padding: '14px 16px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  color: '#fff',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  textAlign: 'left'
+                }}
+              >
+                <span>{m.label}</span>
+                <span style={{ color: 'var(--magenta)' }}>Play →</span>
+              </button>
+            )
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div className="pills" style={{ justifyContent: 'center', marginBottom: 20 }} role="tablist" aria-label="Game modes">
-        {modes.map((m) =>
-          m.href ? (
-            <Link key={m.id} href={m.href} className="pill" style={{ display: 'inline-flex', alignItems: 'center' }}>
-              {m.label}
-            </Link>
-          ) : (
-            <button
-              key={m.id}
-              type="button"
-              role="tab"
-              aria-selected={active === m.id}
-              className={`pill${active === m.id ? ' active' : ''}`}
-              onClick={() => setActive(m.id)}
-            >
-              {m.label}
-            </button>
-          )
-        )}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActive(null)}>
+          ← Change Mode
+        </button>
+        <span className="pill active" style={{ minHeight: 32, fontSize: '0.78rem' }}>
+          {modes.find((m) => m.id === active)?.label || 'Playing'}
+        </span>
       </div>
 
       {active === 'computer' ? (

@@ -292,7 +292,7 @@ export function EmojiFilmGame() {
 
 const FILM_LINK_BANK = {
   bollywood: [
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 70941, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
     { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 }
   ],
   regional: [
@@ -348,6 +348,7 @@ export function FilmLinkGame() {
   const [targetInfo, setTargetInfo] = useState(null);
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState('');
+  const [linkQuery, setLinkQuery] = useState('');
   const [timeLeft, setTimeLeft] = useState(180);
   const [finished, setFinished] = useState(null);
 
@@ -358,6 +359,7 @@ export function FilmLinkGame() {
     setPath([{ type: 'movie', ...pair.start }]);
     setPhase('pick_actor');
     setCredits([]);
+    setLinkQuery('');
     setTimeLeft(180);
     setFinished(null);
     setStartInfo(null);
@@ -365,8 +367,21 @@ export function FilmLinkGame() {
     setCurrentMovieInfo(null);
     loadMovieCast(pair.start.id, true);
     apiFetch(`/api/tmdb/search?type=credits&id=${pair.target.id}`)
-      .then((d) => { if (d?.movie) setTargetInfo(d.movie); })
-      .catch(() => {});
+      .then((d) => {
+        if (d?.movie?.posterUrl) {
+          setTargetInfo(d.movie);
+        } else {
+          return apiFetch(`/api/tmdb/search?type=movie&q=${encodeURIComponent(pair.target.title)}`).then((s) => {
+            const m = s?.results?.[0];
+            if (m) setTargetInfo(m);
+          });
+        }
+      })
+      .catch(() => {
+        apiFetch(`/api/tmdb/search?type=movie&q=${encodeURIComponent(pair.target.title)}`)
+          .then((s) => { const m = s?.results?.[0]; if (m) setTargetInfo(m); })
+          .catch(() => {});
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairIdx, industry]);
 
@@ -394,6 +409,7 @@ export function FilmLinkGame() {
     if (finished || loading) return;
     setPath((prev) => [...prev, { type: 'person', id: actor.id, title: actor.name }]);
     setPhase('pick_movie');
+    setLinkQuery('');
     setLoading(true);
     setNote('');
     try {
@@ -411,6 +427,7 @@ export function FilmLinkGame() {
     if (finished || loading) return;
     const nextPath = [...path, { type: 'movie', id: movie.id, title: movie.title }];
     setPath(nextPath);
+    setLinkQuery('');
     const nextHops = Math.floor((nextPath.length - 1) / 2);
     const reachedTarget =
       movie.id === pair.target.id ||
@@ -502,24 +519,66 @@ export function FilmLinkGame() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', marginBottom: 16, padding: 10, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: '0.82rem' }}>
-        {path.map((node, i) => (
-          <span key={`${node.type}-${node.id}-${i}`} style={{ color: i === path.length - 1 ? 'var(--cyan)' : 'var(--text)' }}>
-            {i > 0 ? ' → ' : ''}{node.title}
-          </span>
-        ))}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, padding: 10, borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)', fontSize: '0.82rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+          {path.map((node, i) => (
+            <span key={`${node.type}-${node.id}-${i}`} style={{ color: i === path.length - 1 ? 'var(--cyan)' : 'var(--text)' }}>
+              {i > 0 ? ' → ' : ''}{node.title}
+            </span>
+          ))}
+        </div>
+        {path.length > 1 && !finished && !loading && (
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }}
+            onClick={() => {
+              const prevPath = path.slice(0, -1);
+              const prevNode = prevPath[prevPath.length - 1];
+              setPath(prevPath);
+              setLinkQuery('');
+              if (prevNode.type === 'movie') {
+                setPhase('pick_actor');
+                loadMovieCast(prevNode.id);
+              } else {
+                setPhase('pick_movie');
+                setLoading(true);
+                apiFetch(`/api/tmdb/search?type=person_credits&id=${prevNode.id}`)
+                  .then((d) => setCredits(d.credits || []))
+                  .catch(() => setCredits(FALLBACK_CREDITS[prevNode.id] || []))
+                  .finally(() => setLoading(false));
+              }
+            }}
+          >
+            ← Step Back
+          </button>
+        )}
       </div>
 
       {!finished && (
         <>
-          <div className="muted" style={{ fontSize: '0.86rem', marginBottom: 10 }}>
-            {phase === 'pick_actor'
-              ? `Step ${hops + 1}: Pick an actor from "${currentNode.title}"`
-              : `Pick a film starring ${currentNode.title} (goal: ${pair.target.title})`}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+            <div className="muted" style={{ fontSize: '0.86rem' }}>
+              {phase === 'pick_actor'
+                ? `Step ${hops + 1}: Pick an actor from "${currentNode.title}"`
+                : `Pick a film starring ${currentNode.title} (goal: ${pair.target.title})`}
+            </div>
+            <input
+              className="input"
+              style={{ width: 220, minHeight: 36, fontSize: '0.84rem' }}
+              value={linkQuery}
+              onChange={(e) => setLinkQuery(e.target.value)}
+              placeholder={phase === 'pick_actor' ? `Search in ${currentNode.title} cast...` : `Search ${currentNode.title}'s films...`}
+            />
           </div>
           {loading ? (
             <p className="muted">Fetching records from server...</p>
-          ) : phase === 'pick_actor' ? (
+          ) : phase === 'pick_actor' ? (() => {
+            const q = linkQuery.trim().toLowerCase();
+            const visitedIds = new Set(path.filter((n) => n.type === 'person').map((n) => n.id));
+            const filteredDirs = q ? directors.filter((d) => d.name.toLowerCase().includes(q)) : directors;
+            const filteredCast = q ? cast.filter((a) => a.name.toLowerCase().includes(q)) : cast;
+            return (
             <div>
               {currentMovieInfo && (
                 <div className="panel" style={{ background: 'var(--bg)', padding: 12, marginBottom: 12, display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -532,11 +591,11 @@ export function FilmLinkGame() {
                   </div>
                 </div>
               )}
-              {directors.length > 0 && (
+              {filteredDirs.length > 0 && (
                 <div style={{ marginBottom: 10 }}>
                   <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Director(s)</div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {directors.map((d) => (
+                    {filteredDirs.map((d) => (
                       <button key={d.id || d.name} type="button" className="btn btn-secondary btn-sm" style={{ borderColor: 'var(--cyan)' }} onClick={() => pickActor({ id: d.id, name: d.name })}>
                         🎬 {d.name}
                       </button>
@@ -546,24 +605,38 @@ export function FilmLinkGame() {
               )}
               <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Cast</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-                {cast.map((actor) => (
-                  <button key={actor.id} type="button" className="btn btn-secondary btn-sm" onClick={() => pickActor(actor)}>
-                    {actor.name}
-                  </button>
-                ))}
+                {filteredCast.map((actor) => {
+                  const seen = visitedIds.has(actor.id);
+                  return (
+                    <button key={actor.id} type="button" disabled={seen} className="btn btn-secondary btn-sm" style={seen ? { opacity: 0.45 } : undefined} onClick={() => pickActor(actor)}>
+                      {actor.name}{seen ? ' ✓' : ''}
+                    </button>
+                  );
+                })}
+                {filteredCast.length === 0 && <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>No matching actor in this movie.</p>}
               </div>
             </div>
-          ) : (
+            );
+          })() : (() => {
+            const q = linkQuery.trim().toLowerCase();
+            const visitedMovieIds = new Set(path.filter((n) => n.type === 'movie').map((n) => n.id));
+            const filteredCredits = q ? credits.filter((m) => String(m.title || '').toLowerCase().includes(q)) : credits;
+            return (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
-              {credits.map((m) => (
-                <button key={m.id} type="button" className="panel" onClick={() => pickMovie(m)} style={{ padding: 8, textAlign: 'left', color: 'var(--text)', cursor: 'pointer', borderColor: m.id === pair.target.id ? 'var(--lime)' : undefined }}>
-                  {m.posterUrl && <img src={m.posterUrl} alt={m.title} style={{ width: '100%', borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', marginBottom: 6 }} loading="lazy" />}
-                  <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{m.title}</div>
-                  <div className="muted" style={{ fontSize: '0.74rem' }}>{m.year || '—'}{m.role ? ` · ${m.role}` : ''}</div>
-                </button>
-              ))}
+              {filteredCredits.map((m) => {
+                const seen = visitedMovieIds.has(m.id);
+                return (
+                  <button key={m.id} type="button" disabled={seen} className="panel" onClick={() => pickMovie(m)} style={{ padding: 8, textAlign: 'left', color: 'var(--text)', cursor: seen ? 'default' : 'pointer', opacity: seen ? 0.45 : 1, borderColor: m.id === pair.target.id ? 'var(--lime)' : undefined }}>
+                    {m.posterUrl && <img src={m.posterUrl} alt={m.title} style={{ width: '100%', borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', marginBottom: 6 }} loading="lazy" />}
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{m.title}{seen ? ' (Visited)' : ''}</div>
+                    <div className="muted" style={{ fontSize: '0.74rem' }}>{m.year || '—'}{m.role ? ` · ${m.role}` : ''}</div>
+                  </button>
+                );
+              })}
+              {filteredCredits.length === 0 && <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>No matching film in {currentNode.title}&apos;s filmography.</p>}
             </div>
-          )}
+            );
+          })()}
         </>
       )}
 
@@ -572,14 +645,12 @@ export function FilmLinkGame() {
         <GameResultBanner
           won={finished.won}
           score={finished.score}
+          answer={`Linked in ${finished.hops} ${finished.hops === 1 ? 'move' : 'moves'} (Par ${pair.par})`}
           gameTitle="FILM LINK"
           shareText={`TRENDPLAY · Film Link\n🔗 Linked in ${finished.hops} ${finished.hops === 1 ? 'hop' : 'hops'} · Score: ${finished.score}`}
           onRestart={() => setPairIdx((i) => i + 1)}
         />
       )}
-      <p className="muted" style={{ fontSize: '0.74rem', marginTop: 12, marginBottom: 0 }}>
-        Film metadata &amp; posters powered by TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.
-      </p>
     </div>
   );
 }
