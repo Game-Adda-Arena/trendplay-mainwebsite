@@ -68,7 +68,7 @@ export function EmojiFilmGame() {
       if (res.session) {
         setSessionId(res.session.sessionId);
         setTries(res.session.attemptsUsed || 0);
-        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
       }
     }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
@@ -278,6 +278,7 @@ export function EmojiFilmGame() {
             score={finished.score}
             answer={isLive ? undefined : finished.answer}
             gameTitle="EMOJI FILM"
+            initialModalOpen={!finished.restored}
             shareText={`TRENDPLAY · Emoji Film\n🎬 ${finished.won ? 'Solved' : 'Played'} · Score: ${finished.score}`}
             onRestart={startNextRound}
           />
@@ -742,7 +743,7 @@ export function DialogueGuessGame() {
       if (res.session) {
         setSessionId(res.session.sessionId);
         setTries(res.session.attemptsUsed || 0);
-        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
       }
     }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
@@ -828,6 +829,7 @@ export function DialogueGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
+          initialModalOpen={!finished.restored}
           onRestart={() => { setIdx((i) => i + 1); setTries(0); setClueShown(false); setFeedback(''); setFinished(null); }}
         />
       )}
@@ -865,7 +867,7 @@ export function SongGuessGame() {
       if (res.session) {
         setSessionId(res.session.sessionId);
         setTries(res.session.attemptsUsed || 0);
-        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
       }
     }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
@@ -949,6 +951,7 @@ export function SongGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
+          initialModalOpen={!finished.restored}
           onRestart={() => { setIdx((i) => i + 1); setTries(0); setExtra(false); setFeedback(''); setFinished(null); }}
         />
       )}

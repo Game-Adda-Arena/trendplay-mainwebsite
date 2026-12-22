@@ -179,7 +179,7 @@ export function FlagGuessGame() {
       if (res.session) {
         setSessionId(res.session.sessionId);
         setTries(res.session.attemptsUsed || 0);
-        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
       }
     });
     return () => { mounted = false; };
@@ -245,6 +245,7 @@ export function FlagGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
+          initialModalOpen={!finished.restored}
           onRestart={() => { setIdx((i) => i + 1); setStreak(0); setTries(0); setFeedback(''); setFinished(null); }}
         />
       )}
@@ -300,7 +301,7 @@ export function CountryGuessGame() {
       if (res.session) {
         setSessionId(res.session.sessionId);
         setRevealed(Math.min(res.puzzle.public_payload.clues.length, (res.session.attemptsUsed || 0) + 1));
-        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer });
+        if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
       }
     });
     return () => { mounted = false; };
@@ -382,6 +383,7 @@ export function CountryGuessGame() {
           won={finished.won}
           score={finished.score}
           answer={finished.answer}
+          initialModalOpen={!finished.restored}
           onRestart={() => { setIdx((i) => i + 1); setRevealed(1); setInput(''); setFeedback(''); setFinished(null); }}
         />
       )}
