@@ -1,4 +1,7 @@
 export const ICONS = {
+  // Achievements
+  'ach-room-champion': { path: 'achievements/ach-room-champion', emoji: '👑', label: 'Room Champion' },
+
   // Nav
   'nav-home': { path: 'nav/nav-home', emoji: '🏠', label: 'Home' },
   'nav-games': { path: 'nav/nav-games', emoji: '🎮', label: 'All Games' },

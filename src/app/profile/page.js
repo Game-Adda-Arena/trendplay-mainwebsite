@@ -13,6 +13,12 @@ import { apiFetch } from '@/lib/api';
 import { getGameBySlug } from '@/lib/games';
 import AuthSplitScreen from '@/components/AuthSplitScreen';
 import Avatar from '@/components/Avatar';
+import Icon from '@/components/Icon';
+import {
+  ACHIEVEMENT_CATALOG,
+  equipAchievementTitle,
+  readAchievementsState
+} from '@/lib/achievements';
 
 export default function ProfilePage() {
   const [progress, setProgress] = useState(null);
@@ -28,6 +34,14 @@ export default function ProfilePage() {
   const [showGuestModal, setShowGuestModal] = useState(false);
   const [pendingGuestUsername, setPendingGuestUsername] = useState('');
   const [notice, setNotice] = useState('');
+  const [achState, setAchState] = useState({ unlocked: [], equippedCode: '' });
+
+  useEffect(() => {
+    setAchState(readAchievementsState());
+    const syncAch = () => setAchState(readAchievementsState());
+    window.addEventListener('trendplay:achievements-updated', syncAch);
+    return () => window.removeEventListener('trendplay:achievements-updated', syncAch);
+  }, []);
 
   const syncCloudProfile = useCallback(async (session) => {
     if (!session?.access_token) {
@@ -281,9 +295,20 @@ export default function ProfilePage() {
               {avatarInput}
             </div>
             <div>
-              <h1 className="hero-title" style={{ fontSize: 'clamp(1.7rem, 3.4vw, 2.5rem)', margin: 0 }}>
-                {nameInput || 'Player Dashboard'}
-              </h1>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h1 className="hero-title" style={{ fontSize: 'clamp(1.7rem, 3.4vw, 2.5rem)', margin: 0 }}>
+                  {nameInput || 'Player Dashboard'}
+                </h1>
+                {achState.equippedCode && (() => {
+                  const eq = ACHIEVEMENT_CATALOG.find((a) => a.code === achState.equippedCode);
+                  return eq ? (
+                    <span className="badge badge-lime" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <Icon name={eq.icon} size={14} alt="" />
+                      <span>{eq.title}</span>
+                    </span>
+                  ) : null;
+                })()}
+              </div>
               <div className="muted" style={{ fontSize: '0.88rem' }}>
                 {usernameInput ? `@${usernameInput}` : 'Choose Google or Guest below'}
                 {authUser ? (authUser.is_anonymous ? ' · Guest Cloud Session' : ' · Google / Linked Account') : ''}
@@ -314,6 +339,63 @@ export default function ProfilePage() {
           <div className="stat-box"><div className="stat-value">{progress?.totalWins ?? 0}</div><div className="stat-label">Wins</div></div>
           <div className="stat-box"><div className="stat-value">{winRate}%</div><div className="stat-label">Win Rate</div></div>
           <div className="stat-box"><div className="stat-value">{progress?.totalScore ?? 0}</div><div className="stat-label">Total Score</div></div>
+        </div>
+
+        <div className="panel" style={{ marginBottom: 20 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            <div>
+              <h2 style={{ fontSize: '1.15rem', margin: 0 }}>Achievements &amp; Player Labels</h2>
+              <p className="muted" style={{ margin: '2px 0 0', fontSize: '0.82rem' }}>
+                Unlock badges automatically by playing and equip one as your Arena Title.
+              </p>
+            </div>
+            <span className="badge">{achState.unlocked.length} / {ACHIEVEMENT_CATALOG.length} Unlocked</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+            {ACHIEVEMENT_CATALOG.map((ach) => {
+              const unlocked = achState.unlocked.includes(ach.code);
+              const equipped = achState.equippedCode === ach.code;
+              return (
+                <div
+                  key={ach.code}
+                  style={{
+                    padding: '12px',
+                    borderRadius: 12,
+                    border: equipped ? '1.5px solid var(--lime)' : '1px solid var(--border)',
+                    background: unlocked ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.015)',
+                    opacity: unlocked ? 1 : 0.55,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    gap: 10
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <Icon name={ach.icon} size={36} alt="" />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{ach.title}</div>
+                      <div className="muted" style={{ fontSize: '0.76rem' }}>{ach.description}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--amber)' }}>+{ach.points} pts</span>
+                    {unlocked ? (
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${equipped ? 'btn-primary' : 'btn-secondary'}`}
+                        style={{ minHeight: 28, padding: '0 10px', fontSize: '0.74rem' }}
+                        onClick={() => setAchState(equipAchievementTitle(ach.code))}
+                      >
+                        {equipped ? 'Equipped Label ✓' : 'Equip Label'}
+                      </button>
+                    ) : (
+                      <span className="muted" style={{ fontSize: '0.74rem' }}>Locked</span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>

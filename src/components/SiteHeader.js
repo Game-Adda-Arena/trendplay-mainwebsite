@@ -24,6 +24,7 @@ export default function SiteHeader() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [coins, setCoins] = useState(100);
+  const [achToast, setAchToast] = useState(null);
   const wrapRef = useRef(null);
 
   useEffect(() => {
@@ -50,8 +51,17 @@ export default function SiteHeader() {
       authSub = data?.subscription || null;
     }
     window.addEventListener('trendplay:economy-updated', syncEco);
+    const onAch = (e) => {
+      const list = Array.isArray(e?.detail) ? e.detail : [];
+      if (list[0]) {
+        setAchToast(list[0]);
+        setTimeout(() => setAchToast(null), 4000);
+      }
+    };
+    window.addEventListener('trendplay:achievement-unlocked', onAch);
     return () => {
       window.removeEventListener('trendplay:economy-updated', syncEco);
+      window.removeEventListener('trendplay:achievement-unlocked', onAch);
       authSub?.unsubscribe?.();
     };
   }, []);
@@ -231,6 +241,37 @@ export default function SiteHeader() {
           )}
         </div>
       </div>
+      {achToast && (
+        <Link
+          href="/profile"
+          style={{
+            position: 'fixed',
+            bottom: 76,
+            right: 16,
+            zIndex: 95,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '10px 14px',
+            borderRadius: 14,
+            background: 'rgba(13, 10, 24, 0.96)',
+            border: '1.5px solid var(--lime)',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.65)',
+            color: '#fff',
+            textDecoration: 'none'
+          }}
+        >
+          <Icon name={achToast.icon || 'ui-trophy'} size={28} alt="" />
+          <div>
+            <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--lime)', letterSpacing: '0.06em' }}>
+              ACHIEVEMENT UNLOCKED
+            </div>
+            <div style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+              {achToast.title} <span style={{ color: 'var(--amber)' }}>+{achToast.points} pts</span>
+            </div>
+          </div>
+        </Link>
+      )}
     </header>
   );
 }

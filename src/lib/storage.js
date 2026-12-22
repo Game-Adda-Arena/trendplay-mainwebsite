@@ -1,4 +1,5 @@
 import { awardWinCoins, recordDailyTaskProgress } from './economy.js';
+import { evaluateAndUnlockAchievements } from './achievements.js';
 import { getBrowserSupabase } from './supabase.js';
 import { apiFetch } from './api.js';
 
@@ -88,6 +89,7 @@ export function recordLocalGameResult({ slug, won, score, meta = {} }) {
     }
   }
   recordDailyTaskProgress({ slug, won });
+  evaluateAndUnlockAchievements({ progress: updated, slug, won, meta });
   syncResultToLeaderboard({ slug, won, score, meta });
   return updated;
 }
