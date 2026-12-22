@@ -148,6 +148,24 @@ export default function ShopPage() {
     }, 580);
   }
 
+  async function handleGoogleLogin() {
+    const sb = getBrowserSupabase();
+    if (!sb) {
+      showToast('Sign-in service unavailable right now.', 'err');
+      return;
+    }
+    try {
+      await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: typeof window !== 'undefined' ? window.location.href : 'https://www.trendplay.online/shop'
+        }
+      });
+    } catch {
+      showToast('Unable to start Google sign-in.', 'err');
+    }
+  }
+
   function handleDailyClaim() {
     const res = claimDailyCoins(isLoggedIn, userId);
     if (!res.claimed) {
@@ -323,7 +341,9 @@ export default function ShopPage() {
             <div>
               <strong style={{ color: 'var(--cyan)' }}>Sign in with Google for a +500 welcome bonus and 100 daily coins.</strong>
             </div>
-            <Link href="/profile" className="btn btn-secondary btn-sm">Continue with Google →</Link>
+            <button type="button" onClick={handleGoogleLogin} className="btn btn-primary btn-sm">
+              Continue with Google →
+            </button>
           </div>
         )}
 
