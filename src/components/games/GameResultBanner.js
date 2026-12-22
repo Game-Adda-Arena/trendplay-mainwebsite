@@ -265,13 +265,21 @@ async function renderShareCardBlob({ won, score, gameTitle, streak, emojiLines, 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }
 
-export default function GameResultBanner({ won, score, answer, gameTitle, shareText, onRestart, restartLabel = 'Play Again' }) {
+export default function GameResultBanner({ won, score, answer, gameTitle, slug, shareText, onRestart, restartLabel = 'Play Again' }) {
   const [copied, setCopied] = useState(false);
   const [cardState, setCardState] = useState('idle'); // idle | busy | saved
   const [snapshotUrl, setSnapshotUrl] = useState(null);
   const [modalOpen, setModalOpen] = useState(true);
+  const [logoFallback, setLogoFallback] = useState(false);
 
   const title = extractGameTitle(shareText, gameTitle);
+  const detectedSlug =
+    slug ||
+    (typeof window !== 'undefined' ? (window.location.pathname.match(/^\/games\/([^/]+)/)?.[1] || '') : '');
+  const logoSrc =
+    !logoFallback && detectedSlug
+      ? getStorageAssetUrl(`artwork/games/${detectedSlug}.webp`)
+      : getStorageAssetUrl('brand/trendplay-logo.png');
 
   useEffect(() => {
     playSound(won ? 'win' : 'wrong');
@@ -380,7 +388,15 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12, paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <img src={getStorageAssetUrl('brand/trendplay-logo.png')} alt="TRENDPLAY" width="32" height="32" style={{ borderRadius: 7, objectFit: 'contain' }} />
+          <img
+            src={logoSrc}
+            alt={title}
+            width="54"
+            height="36"
+            className="tp-result-logo-pop"
+            style={{ width: logoFallback || !detectedSlug ? 36 : 54, height: 36 }}
+            onError={() => { if (!logoFallback) setLogoFallback(true); }}
+          />
           <div>
             <div style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.22rem', fontWeight: 900, color: won ? 'var(--lime)' : isDraw ? 'var(--cyan)' : '#FB7185', display: 'flex', alignItems: 'center', gap: 8 }}>
               <Icon name={outcomeIcon} size={24} alt="" />

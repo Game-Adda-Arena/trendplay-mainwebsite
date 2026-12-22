@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { getGameBySlug } from '@/lib/games';
+import { getStorageAssetUrl } from '@/lib/assets';
 
 const VsComputerArena = dynamic(() => import('./VsComputerArena'), {
   loading: () => <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: 48 }}>Loading Computer AI...</div>
@@ -55,11 +56,27 @@ export function getSupportedModes(slug) {
 
 export default function ModeRunner({ slug, children }) {
   const modes = getSupportedModes(slug);
+  const game = getGameBySlug(slug);
   const [active, setActive] = useState(null);
 
   if (!active) {
     return (
       <div className="panel game-stage" style={{ maxWidth: 640, margin: '0 auto', padding: '24px 20px' }}>
+        {game && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 14 }}>
+            <img
+              src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
+              alt=""
+              width="54"
+              height="36"
+              style={{ width: 54, height: 36, borderRadius: 10, objectFit: 'cover', border: '1px solid rgba(255,255,255,0.18)' }}
+            />
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.98rem', lineHeight: 1.2 }}>{game.title}</div>
+              <div className="muted" style={{ fontSize: '0.76rem' }}>{game.categoryLabel}</div>
+            </div>
+          </div>
+        )}
         <h2 style={{ margin: '0 0 6px', fontSize: '1.2rem', textAlign: 'center' }}>Choose How to Play</h2>
         <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem', textAlign: 'center' }}>
           Pick a game mode to begin.

@@ -21,8 +21,22 @@ export default function GamePlayFrame({ game }) {
   const [shareMsg, setShareMsg] = useState('');
   const [bannerFailed, setBannerFailed] = useState(false);
   const [challengeTarget, setChallengeTarget] = useState(null);
+  const [showSplash, setShowSplash] = useState(true);
+  const [splashUseCover, setSplashUseCover] = useState(false);
   const liveStatus = useGameStatus(game.slug);
   const adsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
+
+  useEffect(() => {
+    setShowSplash(true);
+    setSplashUseCover(false);
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setShowSplash(false);
+      return undefined;
+    }
+    const id = setTimeout(() => setShowSplash(false), 1000);
+    return () => clearTimeout(id);
+  }, [game.slug, runKey]);
 
   useEffect(() => {
     setSoundOn(isSoundEnabled());
@@ -133,16 +147,60 @@ export default function GamePlayFrame({ game }) {
 
       {/* Player Frame */}
       <div className="tp-player-frame" ref={frameRef}>
+        {showSplash && (
+          <div
+            className="tp-game-splash"
+            role="button"
+            tabIndex={0}
+            aria-label={`Starting ${game.title}. Tap to skip intro.`}
+            onClick={() => setShowSplash(false)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setShowSplash(false); }}
+          >
+            <img
+              src={getStorageAssetUrl(splashUseCover ? `artwork/games/${game.slug}.webp` : `artwork/banners/${game.slug}.webp`)}
+              alt={game.title}
+              className="tp-game-splash-art"
+              onError={() => {
+                if (!splashUseCover) setSplashUseCover(true);
+              }}
+            />
+            <div className="tp-game-splash-scrim" />
+            <div className="tp-game-splash-content">
+              <span className="tp-chip" style={{ marginBottom: 8 }}>{game.categoryLabel}</span>
+              <div className="tp-game-splash-title">{game.title}</div>
+              <p className="muted" style={{ margin: '6px 0 0', fontSize: '0.88rem', maxWidth: 420 }}>{game.tagline}</p>
+            </div>
+          </div>
+        )}
+
         <div className="tp-player-controls">
-          <button type="button" className={`tp-frame-btn${!soundOn ? ' is-muted' : ''}`} onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
-            <Icon name="ui-sound" size={18} alt="" />
-          </button>
-          <button type="button" className="tp-frame-btn" onClick={() => setRunKey((k) => k + 1)} title="Restart Game" aria-label="Restart Game">
-            <Icon name="ui-restart" size={18} alt="" />
-          </button>
-          <button type="button" className="tp-frame-btn" onClick={handleFullscreen} title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
-            <Icon name="ui-fullscreen" size={18} alt="" />
-          </button>
+          <div className="tp-player-brand">
+            {!bannerFailed ? (
+              <img
+                src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
+                alt=""
+                width="36"
+                height="24"
+                className="tp-player-brand-thumb"
+                onError={() => setBannerFailed(true)}
+              />
+            ) : (
+              <span className="tp-player-brand-fallback" aria-hidden="true">{game.title.slice(0, 1)}</span>
+            )}
+            <span className="tp-player-brand-title">{game.title}</span>
+            <span className="tp-chip tp-player-brand-cat">{game.categoryLabel}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <button type="button" className={`tp-frame-btn${!soundOn ? ' is-muted' : ''}`} onClick={handleToggleSound} title={soundOn ? 'Mute Sound' : 'Unmute Sound'} aria-label="Toggle Sound">
+              <Icon name="ui-sound" size={18} alt="" />
+            </button>
+            <button type="button" className="tp-frame-btn" onClick={() => setRunKey((k) => k + 1)} title="Restart Game" aria-label="Restart Game">
+              <Icon name="ui-restart" size={18} alt="" />
+            </button>
+            <button type="button" className="tp-frame-btn" onClick={handleFullscreen} title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+              <Icon name="ui-fullscreen" size={18} alt="" />
+            </button>
+          </div>
         </div>
 
         <GameRunner key={runKey} slug={game.slug} />

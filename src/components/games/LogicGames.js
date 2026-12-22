@@ -241,7 +241,7 @@ export function LockCodeGame() {
   function start3Digit(nextIdx = reelIdx) {
     setReelIdx(nextIdx);
     setReelPuzzle(nextIdx === 0 ? THREE_DIGIT_REEL_PUZZLES[0] : generateThreeDigitPuzzle());
-    setReelSecs(60);
+    setReelSecs(120);
     setReelTries(0);
     setReelInput('');
     setReelError('');
@@ -281,7 +281,7 @@ export function LockCodeGame() {
       <div className="panel game-stage" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center', padding: '24px 18px' }}>
         <h3 style={{ margin: '0 0 6px' }}>Choose Lock Type</h3>
         <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem' }}>
-          Pick 3-Digit 60s Reel Puzzle or 4-Digit Classic Vault.
+          Pick 3-Digit 2 min Reel Puzzle or 4-Digit Classic Vault.
         </p>
         <div style={{ display: 'grid', gap: 10 }}>
           <button
@@ -291,8 +291,8 @@ export function LockCodeGame() {
             style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', fontWeight: 800, cursor: 'pointer', textAlign: 'left' }}
           >
             <div>
-              <div>3-Digit Reel Puzzle (60s)</div>
-              <div className="muted" style={{ fontSize: '0.78rem', fontWeight: 500 }}>5 pre-given clues · Crack in 1 minute</div>
+              <div>3-Digit Reel Puzzle (2 min)</div>
+              <div className="muted" style={{ fontSize: '0.78rem', fontWeight: 500 }}>5 pre-given clues · Crack in 2 minutes</div>
             </div>
             <span style={{ color: 'var(--magenta)' }}>Play →</span>
           </button>
@@ -322,12 +322,12 @@ export function LockCodeGame() {
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLockMode('4digit')}>
               4-Digit Classic
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => start3Digit(reelIdx)}>
-              3-Digit Reel (60s)
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => start3Digit(reelIdx + 1)}>
+              🔄 New Puzzle
             </button>
           </div>
           <span className="badge" style={{ borderColor: reelSecs <= 15 ? '#FF5C7A' : 'var(--cyan)', color: reelSecs <= 15 ? '#FF5C7A' : 'var(--cyan)' }}>
-            ⏱ 00:{String(reelSecs).padStart(2, '0')} · {3 - reelTries} tries left
+            ⏱ {String(Math.floor(reelSecs / 60)).padStart(2, '0')}:{String(reelSecs % 60).padStart(2, '0')} · {3 - reelTries} tries left
           </span>
         </div>
 
@@ -391,7 +391,7 @@ export function LockCodeGame() {
             score={reelFinished.score}
             answer={reelFinished.answer}
             gameTitle="LOCK CODE · 3-DIGIT REEL"
-            shareText={`TRENDPLAY · Lock Code 3-Digit Reel\n🔐 ${reelFinished.won ? `Cracked in ${60 - reelSecs}s` : 'Time/Tries up'} · Score: ${reelFinished.score}`}
+            shareText={`TRENDPLAY · Lock Code 3-Digit Reel\n🔐 ${reelFinished.won ? `Cracked in ${120 - reelSecs}s` : 'Time/Tries up'} · Score: ${reelFinished.score}`}
             restartLabel="Next 3-Digit Puzzle"
             onRestart={() => start3Digit(reelIdx + 1)}
           />
