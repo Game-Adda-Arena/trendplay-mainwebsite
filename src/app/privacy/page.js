@@ -25,12 +25,25 @@ export default function PrivacyPage() {
             on global leaderboards.
           </p>
           <p style={{ margin: 0 }}>
-            <strong>3. Cookies &amp; Advertising (Google AdSense):</strong> We may use Google AdSense and third-party
-            advertising partners that use cookies to serve relevant ads and measure performance. You can manage or disable
-            cookies anytime in your browser settings or via Google Ads Settings.
+            <strong>3. Third-Party Services &amp; SDKs:</strong> TRENDPLAY uses{' '}
+            <strong>Supabase</strong> (optional authentication &amp; cloud sync), <strong>Google OAuth</strong> (optional
+            sign-in), <strong>Google Analytics / Tag Manager</strong> (aggregate traffic metrics),{' '}
+            <strong>Google AdSense</strong> (advertising), and the <strong>TMDB API</strong> (movie metadata &amp;
+            posters in Film Link). Each provider processes data under its own privacy policy.
           </p>
           <p style={{ margin: 0 }}>
-            <strong>4. Questions or Data Removal:</strong> Want your account or cloud data deleted? Email us anytime at{' '}
+            <strong>4. Cookies &amp; Consent:</strong> You can accept all cookies or choose &ldquo;Essential Only&rdquo;
+            using our cookie banner or the <strong>Cookie Settings</strong> link in the footer. Read more in our{' '}
+            <a href="/cookies" style={{ color: 'var(--cyan)' }}>Cookie Policy</a>.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>5. Ages 13+ &amp; Data Minimization:</strong> TRENDPLAY is intended for players aged 13 and older
+            and does not knowingly collect personal data from children under 13. We do not require age, gender, or phone
+            numbers to play.
+          </p>
+          <p style={{ margin: 0 }}>
+            <strong>6. Data Deletion &amp; Questions:</strong> You can delete your account and cloud data directly from
+            your <a href="/profile" style={{ color: 'var(--cyan)' }}>Profile</a> page anytime, or email us at{' '}
             <a href="mailto:gamepuzzleadda@gmail.com" style={{ color: 'var(--cyan)' }}>gamepuzzleadda@gmail.com</a>.
           </p>
         </div>

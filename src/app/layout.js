@@ -6,6 +6,7 @@ import SidebarNav from '@/components/SidebarNav';
 import SiteFooter from '@/components/SiteFooter';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import CookieConsentBanner from '@/components/CookieConsentBanner';
 import { GameStatusProvider } from '@/components/GameStatusProvider';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { GAME_COUNT } from '@/lib/games';
@@ -136,6 +137,7 @@ export default function RootLayout({ children }) {
           </GameStatusProvider>
         </div>
         <MobileBottomNav />
+        <CookieConsentBanner />
       </body>
     </html>
   );

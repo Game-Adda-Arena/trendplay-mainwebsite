@@ -37,6 +37,8 @@ export default function ProfilePage() {
   const [achState, setAchState] = useState({ unlocked: [], equippedCode: '' });
   const [activityPage, setActivityPage] = useState(1);
   const [activityFilter, setActivityFilter] = useState('all');
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
     setAchState(readAchievementsState());
@@ -233,6 +235,34 @@ export default function ProfilePage() {
     setNotice('Signed out cleanly.');
   }
 
+  async function handleDeleteAccount() {
+    setDeletingAccount(true);
+    try {
+      const sb = getBrowserSupabase();
+      if (sb) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session?.access_token) {
+          await apiFetch('/api/profile', { token: session.access_token, method: 'DELETE' });
+        }
+        await sb.auth.signOut();
+      }
+      const fresh = clearLocalProgress();
+      setAuthUser(null);
+      setCloudProfile(null);
+      setCloudStats([]);
+      setProgress(fresh);
+      setNameInput('Guest Player');
+      setUsernameInput('');
+      setAvatarInput('🎮');
+      setShowDeleteModal(false);
+      setNotice('Your account and saved data have been deleted.');
+    } catch (err) {
+      setNotice(err.message || 'Could not complete deletion. Email gamepuzzleadda@gmail.com.');
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
+
   const winRate = progress?.totalGames
     ? Math.round((progress.totalWins / progress.totalGames) * 100)
     : 0;
@@ -404,7 +434,7 @@ export default function ProfilePage() {
           <div className="panel">
             <h2 style={{ fontSize: '1.2rem', marginBottom: 10 }}>Customize Player Profile</h2>
             <p className="muted" style={{ fontSize: '0.86rem', marginBottom: 14 }}>
-              Set your name, username, age, gender, and avatar. You can update your username or avatar anytime.
+              Set your display name, username, and avatar. TRENDPLAY is for ages 13+ and never requires personal details to play.
             </p>
             <form onSubmit={saveProfile} style={{ display: 'grid', gap: 12 }}>
               <div>
@@ -446,23 +476,6 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div>
-                  <label className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Age</label>
-                  <input className="input" inputMode="numeric" maxLength={3} value={ageInput} onChange={(e) => setAgeInput(e.target.value.replace(/\D/g, ''))} placeholder="Age" />
-                </div>
-                <div>
-                  <label className="muted" style={{ fontSize: '0.78rem', display: 'block', marginBottom: 4 }}>Gender</label>
-                  <select className="input" value={genderInput} onChange={(e) => setGenderInput(e.target.value)}>
-                    <option value="">Select gender</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Non-binary">Non-binary</option>
-                    <option value="Prefer not to say">Prefer not to say</option>
-                  </select>
-                </div>
-              </div>
-
               <button type="submit" className="btn btn-primary">Save Profile</button>
             </form>
           </div>
@@ -495,6 +508,17 @@ export default function ProfilePage() {
                 </form>
               </>
             )}
+            <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <span className="muted" style={{ fontSize: '0.8rem' }}>Want to remove your data?</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ color: '#FB7185', borderColor: 'rgba(251,113,133,0.45)' }}
+                onClick={() => setShowDeleteModal(true)}
+              >
+                Delete Account &amp; Data
+              </button>
+            </div>
           </div>
         </div>
 
@@ -602,6 +626,45 @@ export default function ProfilePage() {
           })()}
         </div>
       </div>
+
+      {showDeleteModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 125,
+            background: 'rgba(7, 6, 11, 0.84)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20
+          }}
+        >
+          <div className="panel" style={{ maxWidth: 440, width: '100%', borderColor: '#FB7185' }}>
+            <h2 style={{ fontSize: '1.25rem', margin: '0 0 8px', color: '#FB7185' }}>Delete Account &amp; Saved Data?</h2>
+            <p className="muted" style={{ fontSize: '0.88rem', lineHeight: 1.6, marginBottom: 16 }}>
+              This permanently removes your TRENDPLAY cloud profile, leaderboard entries, streaks, and local browser progress. This action cannot be undone.
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowDeleteModal(false)} disabled={deletingAccount}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                style={{ background: '#E11D48', borderColor: '#E11D48' }}
+                onClick={handleDeleteAccount}
+                disabled={deletingAccount}
+              >
+                {deletingAccount ? 'Deleting...' : 'Yes, Delete Permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Guest Progress Loss Warning Popup */}
       {showGuestModal && (

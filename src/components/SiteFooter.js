@@ -38,6 +38,7 @@ const FOOTER_COLUMNS = [
       { href: '/faq', label: 'FAQ' },
       { href: '/contact', label: 'Contact' },
       { href: '/privacy', label: 'Privacy Policy' },
+      { href: '/cookies', label: 'Cookie Policy' },
       { href: '/terms', label: 'Terms of Use' }
     ]
   },
@@ -78,13 +79,22 @@ export default function SiteFooter() {
                   <Link key={`${col.title}-${l.href}`} href={l.href}>{l.label}</Link>
                 ))}
                 {col.title === 'Help & Support' && (
-                  <button
-                    type="button"
-                    onClick={() => setReportOpen(true)}
-                    style={{ background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
-                  >
-                    Report a Problem
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new Event('trendplay:open-cookie-settings'))}
+                      style={{ background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+                    >
+                      Cookie Settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReportOpen(true)}
+                      style={{ background: 'none', border: 0, padding: 0, color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+                    >
+                      Report a Problem
+                    </button>
+                  </>
                 )}
               </div>
             </div>
