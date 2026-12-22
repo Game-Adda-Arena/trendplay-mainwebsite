@@ -555,9 +555,14 @@ export function ConnectionsGame() {
   return (
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">
-          {liveDaily && setIdx === 0 ? 'Daily Challenge' : 'Local Practice Mode'}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="badge badge-lime">
+            {liveDaily && setIdx === 0 ? 'Daily Challenge' : 'Local Practice Mode'}
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={reset}>
+            {liveDaily && setIdx === 0 ? 'Practice Fresh' : 'New Set'}
+          </button>
+        </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
         {solved.map((g) => (
@@ -752,9 +757,14 @@ export function WordLadderGame() {
   return (
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">
-          {isLive ? 'Daily Challenge' : 'Local Practice Mode'}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="badge badge-lime">
+            {isLive ? 'Daily Challenge' : 'Local Practice Mode'}
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={reset}>
+            {isLive ? 'Practice Fresh' : 'New Ladder'}
+          </button>
+        </div>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div><span className="muted">START</span> <strong style={{ fontSize: '1.3rem', marginLeft: 8 }}>{startWord}</strong></div>

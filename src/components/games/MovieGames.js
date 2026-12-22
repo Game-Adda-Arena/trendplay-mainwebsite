@@ -786,7 +786,12 @@ export function DialogueGuessGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
+          <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={() => { setIdx((i) => i + 1); setTries(0); setClueShown(false); setFeedback(''); setFinished(null); }}>
+            {isLive ? 'Practice Fresh' : 'Next Dialogue'}
+          </button>
+        </div>
       </div>
       <blockquote style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.5rem', margin: '12px 0 18px', color: 'var(--lime)' }}>
         {quote}
@@ -904,7 +909,12 @@ export function SongGuessGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
+          <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={() => { setIdx((i) => i + 1); setTries(0); setExtra(false); setFeedback(''); setFinished(null); }}>
+            {isLive ? 'Practice Fresh' : 'Next Song'}
+          </button>
+        </div>
       </div>
       <p style={{ fontSize: '1.25rem', fontStyle: 'italic', marginBottom: 10 }}>{lines[0]}</p>
       {extra && lines[1] ? (

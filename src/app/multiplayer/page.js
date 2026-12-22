@@ -61,6 +61,7 @@ function MultiplayerHubInner() {
   // Live Gameplay state
   const [guessInput, setGuessInput] = useState('');
   const [mpSecretInput, setMpSecretInput] = useState('');
+  const [mpLockVariant, setMpLockVariant] = useState('4digit');
   const [npatInputs, setNpatInputs] = useState({ name: '', place: '', animal: '', thing: '' });
   const [imposterHintInput, setImposterHintInput] = useState('');
   const [flIndustry, setFlIndustry] = useState('bollywood');
@@ -979,8 +980,8 @@ function MultiplayerHubInner() {
                 {(roundPrompt.type === 'word' || roundPrompt.type === 'lock-code') && (() => {
                   const isSetter = roundPrompt.setterId === userId;
                   const isWatcher = spectating || isSetter;
-                  const len = roundPrompt.type === 'lock-code' ? 4 : 5;
-                  const maxRows = roundPrompt.type === 'lock-code' ? Math.max(5, mpGuesses.length + 1) : 5;
+                  const len = roundPrompt.type === 'lock-code' ? (roundPrompt.length === 3 || roundPrompt.variant === '3digit' ? 3 : 4) : 5;
+                  const maxRows = roundPrompt.type === 'lock-code' ? (len === 3 ? Math.max(3, mpGuesses.length + 1) : Math.max(5, mpGuesses.length + 1)) : 5;
                   const activeStr = isWatcher ? String(liveTyping?.text || '') : guessInput;
                   const rank = { absent: 1, present: 2, correct: 3 };
                   const keyColors = {};
@@ -1006,6 +1007,21 @@ function MultiplayerHubInner() {
                       <p style={{ margin: '0 0 10px', textAlign: 'center', color: 'var(--lime)', fontWeight: 700, fontSize: '0.9rem' }}>
                         {roundFeedback}
                       </p>
+                    )}
+
+                    {roundPrompt.type === 'lock-code' && roundPrompt.secretReady && Array.isArray(roundPrompt.clues) && roundPrompt.clues.length > 0 && (
+                      <div style={{ display: 'grid', gap: 6, maxWidth: 440, margin: '0 auto 12px' }}>
+                        {roundPrompt.clues.map((c, idx) => (
+                          <div key={idx} className="tp-glass" style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', gap: 4 }}>
+                              {String(c.code || '').split('').map((d, di) => (
+                                <span key={di} className="tile" style={{ width: 28, height: 30, fontSize: '0.85rem' }}>{d}</span>
+                              ))}
+                            </div>
+                            <span className="muted" style={{ fontSize: '0.78rem', flex: 1 }}>{c.text}</span>
+                          </div>
+                        ))}
+                      </div>
                     )}
 
                     {(!roundPrompt.setterId || roundPrompt.secretReady) && (
@@ -1038,7 +1054,7 @@ function MultiplayerHubInner() {
                                 })}
                               </div>
                               {submitted && typeof submitted.exact === 'number' && (
-                                <span className="muted" style={{ fontSize: '0.78rem' }}>{submitted.exact}/4 right</span>
+                                <span className="muted" style={{ fontSize: '0.78rem' }}>{submitted.exact}/{len} right</span>
                               )}
                             </div>
                           );
@@ -1049,18 +1065,37 @@ function MultiplayerHubInner() {
                     {roundPrompt.setterId && !roundPrompt.secretReady ? (
                       !spectating && isSetter ? (
                         <form
-                          onSubmit={(e) => { e.preventDefault(); handleSubmitMove({ action: 'set_secret', secret: mpSecretInput }); }}
-                          style={{ display: 'flex', gap: 10, flexWrap: 'wrap', maxWidth: 420, margin: '0 auto' }}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleSubmitMove(
+                              roundPrompt.type === 'lock-code'
+                                ? { action: 'set_secret', secret: mpSecretInput, variant: mpLockVariant }
+                                : { action: 'set_secret', secret: mpSecretInput }
+                            );
+                          }}
+                          style={{ display: 'grid', gap: 10, maxWidth: 420, margin: '0 auto' }}
                         >
-                          <input
-                            className="input"
-                            maxLength={roundPrompt.length}
-                            value={mpSecretInput}
-                            onChange={(e) => setMpSecretInput(roundPrompt.type === 'lock-code' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
-                            placeholder={roundPrompt.type === 'lock-code' ? 'Set 4-digit PIN for opponent' : 'Set 5-letter word for opponent'}
+                          {roundPrompt.type === 'lock-code' && (
+                            <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+                              <button type="button" className={`btn btn-sm ${mpLockVariant === '4digit' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setMpLockVariant('4digit'); setMpSecretInput(''); }}>
+                                4-Digit Classic
+                              </button>
+                              <button type="button" className={`btn btn-sm ${mpLockVariant === '3digit' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setMpLockVariant('3digit'); setMpSecretInput(''); }}>
+                                3-Digit (Auto Clues, 60s)
+                              </button>
+                            </div>
+                          )}
+                          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                            <input
+                              className="input"
+                              maxLength={roundPrompt.type === 'lock-code' ? (mpLockVariant === '3digit' ? 3 : 4) : roundPrompt.length}
+                              value={mpSecretInput}
+                              onChange={(e) => setMpSecretInput(roundPrompt.type === 'lock-code' ? e.target.value.replace(/\D/g, '') : e.target.value.replace(/[^a-zA-Z]/g, '').toUpperCase())}
+                              placeholder={roundPrompt.type === 'lock-code' ? (mpLockVariant === '3digit' ? 'Set 3-digit PIN (e.g. 042)' : 'Set 4-digit PIN for opponent') : 'Set 5-letter word for opponent'}
                             style={{ flex: 1, minWidth: 200, textAlign: 'center', letterSpacing: '0.18em', fontWeight: 700 }}
                           />
                           <button type="submit" className="btn btn-primary" disabled={busy}>Lock Secret</button>
+                          </div>
                         </form>
                       ) : (
                         <p className="muted" style={{ margin: 0, textAlign: 'center' }}>Waiting for Player 1 to set the challenge...</p>
@@ -1118,11 +1153,11 @@ function MultiplayerHubInner() {
                                   type="button"
                                   className={`qwerty-key ${key === 'ENTER' ? 'btn-primary' : ''}`}
                                   style={{ maxWidth: 'none', minHeight: 46, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
-                                  disabled={key === 'ENTER' && (busy || guessInput.length !== 4)}
+                                  disabled={key === 'ENTER' && (busy || guessInput.length !== len)}
                                   onClick={() => {
                                     if (key === '⌫') updateGuess((p) => p.slice(0, -1));
                                     else if (key === 'ENTER') handleSubmitMove({ guess: guessInput });
-                                    else updateGuess((p) => (p.length < 4 ? p + key : p));
+                                    else updateGuess((p) => (p.length < len ? p + key : p));
                                   }}
                                 >
                                   {key}

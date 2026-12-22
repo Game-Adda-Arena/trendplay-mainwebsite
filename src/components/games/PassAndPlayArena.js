@@ -5,6 +5,7 @@ import { SHABD_MAX_ATTEMPTS, isValidFiveLetterWord } from '@/lib/fiveLetterDicti
 import { checkWordWithBackendFallback } from '@/lib/wordFallbackClient';
 import { apiFetch } from '@/lib/api';
 import { FilmLinkGame } from './MovieGames';
+import { generateThreeDigitPuzzle } from '@/lib/lockCodeThreeDigit';
 
 const FILM_LINK_PRESETS = [
   { label: 'Bollywood: 3 Idiots → ZNMD', start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
@@ -52,6 +53,8 @@ export default function PassAndPlayArena({ slug }) {
   const [filmStart, setFilmStart] = useState(FILM_LINK_PRESETS[0].start);
   const [filmTarget, setFilmTarget] = useState(FILM_LINK_PRESETS[0].target);
   const [filmPickSlot, setFilmPickSlot] = useState('start');
+  const [lockVariant, setLockVariant] = useState('4digit'); // '4digit' | '3digit'
+  const [lock3Clues, setLock3Clues] = useState([]);
 
   const setterLabel = round === 1 ? 'Player 1' : 'Player 2';
   const guesserLabel = round === 1 ? 'Player 2' : 'Player 1';
@@ -69,6 +72,26 @@ export default function PassAndPlayArena({ slug }) {
         return;
       }
     } else if (slug === 'lock-code') {
+      if (lockVariant === '3digit') {
+        if (!/^\d{3}$/.test(clean)) {
+          setError('Enter an exact 3-digit PIN (0–9).');
+          return;
+        }
+        const p3 = generateThreeDigitPuzzle(clean);
+        setLock3Clues(p3.clues);
+        setError('');
+        setSecret(p3.answer);
+        setSecretHint(hintInput.trim());
+        setSecretInput('');
+        setHintInput('');
+        setShowSecret(false);
+        setGuesses([]);
+        setGuessInput('');
+        setBlanksGuessed([]);
+        setRoundOutcome(null);
+        setPhase('handoff');
+        return;
+      }
       if (!/^\d{4}$/.test(clean)) {
         setError('Enter an exact 4-digit PIN (0–9).');
         return;
@@ -126,8 +149,9 @@ export default function PassAndPlayArena({ slug }) {
 
     if (slug === 'lock-code') {
       const g = guessInput.trim();
-      if (!/^\d{4}$/.test(g)) {
-        setError('Enter exactly 4 digits (0–9).');
+      const pinLen = secret.length === 3 ? 3 : 4;
+      if (!new RegExp(`^\\d{${pinLen}}$`).test(g)) {
+        setError(`Enter exactly ${pinLen} digits (0–9).`);
         return;
       }
       setError('');
@@ -136,8 +160,9 @@ export default function PassAndPlayArena({ slug }) {
       setGuesses(next);
       setGuessInput('');
       const won = g === secret;
-      if (won || next.length >= 8) {
-        const pts = won ? (9 - next.length) * 180 : 0;
+      const maxTries = pinLen === 3 ? 3 : 8;
+      if (won || next.length >= maxTries) {
+        const pts = won ? (maxTries + 1 - next.length) * (pinLen === 3 ? 250 : 180) : 0;
         finishRound(won, pts);
       }
     }
@@ -272,15 +297,25 @@ export default function PassAndPlayArena({ slug }) {
               ? 'Type any 4-digit PIN (0–9).'
               : 'Type a 3–10 letter secret word.'}
           </p>
+          {slug === 'lock-code' && (
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+              <button type="button" className={`btn btn-sm ${lockVariant === '4digit' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setLockVariant('4digit'); setSecretInput(''); }}>
+                4-Digit Classic
+              </button>
+              <button type="button" className={`btn btn-sm ${lockVariant === '3digit' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setLockVariant('3digit'); setSecretInput(''); }}>
+                3-Digit (Auto Clues)
+              </button>
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8 }}>
             <input
               type={showSecret ? 'text' : 'password'}
               inputMode={slug === 'lock-code' ? 'numeric' : 'text'}
-              maxLength={slug === 'shabd-guess' ? 5 : slug === 'lock-code' ? 4 : 10}
+              maxLength={slug === 'shabd-guess' ? 5 : slug === 'lock-code' ? (lockVariant === '3digit' ? 3 : 4) : 10}
               className="input"
               value={secretInput}
               onChange={(e) => setSecretInput(e.target.value)}
-              placeholder={slug === 'lock-code' ? 'e.g. 9658' : slug === 'shabd-guess' ? 'e.g. SHABD' : 'e.g. CAKE'}
+              placeholder={slug === 'lock-code' ? (lockVariant === '3digit' ? 'e.g. 042' : 'e.g. 9658') : slug === 'shabd-guess' ? 'e.g. SHABD' : 'e.g. CAKE'}
               autoComplete="off"
               style={{ textAlign: 'center', letterSpacing: '0.2em', fontWeight: 700 }}
             />
@@ -382,11 +417,28 @@ export default function PassAndPlayArena({ slug }) {
         </div>
       )}
 
-      {phase === 'guess' && slug === 'lock-code' && (
+      {phase === 'guess' && slug === 'lock-code' && (() => {
+        const pinLen = lockVariant === '3digit' ? 3 : 4;
+        return (
         <div>
           <p className="muted" style={{ fontSize: '0.85rem', marginBottom: 12 }}>
-            {guesserLabel}: Crack {setterLabel}&apos;s 4-digit PIN. Green = right digit in right spot · Grey = wrong.
+            {guesserLabel}: Crack {setterLabel}&apos;s {pinLen}-digit PIN.
+            {lockVariant === '3digit' ? ' Use the 5 auto-generated clues below!' : ' Green = right digit in right spot · Grey = wrong.'}
           </p>
+          {lockVariant === '3digit' && lock3Clues.length > 0 && (
+            <div style={{ display: 'grid', gap: 6, maxWidth: 440, margin: '0 auto 14px' }}>
+              {lock3Clues.map((c, idx) => (
+                <div key={idx} className="tp-glass" style={{ padding: '8px 10px', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {c.code.split('').map((d, di) => (
+                      <span key={di} className="tile" style={{ width: 28, height: 30, fontSize: '0.85rem' }}>{d}</span>
+                    ))}
+                  </div>
+                  <span className="muted" style={{ fontSize: '0.78rem', flex: 1, textAlign: 'left' }}>{c.text}</span>
+                </div>
+              ))}
+            </div>
+          )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12, maxWidth: 340, margin: '0 auto 12px' }}>
             {guesses.map((row, idx) => (
               <div key={idx} style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
@@ -398,7 +450,7 @@ export default function PassAndPlayArena({ slug }) {
               </div>
             ))}
             <div style={{ display: 'flex', justifyContent: 'center', gap: 8, paddingTop: 4 }}>
-              {[0, 1, 2, 3].map((i) => (
+              {Array.from({ length: pinLen }).map((_, i) => (
                 <div key={i} className="tile" style={{ width: 44, height: 48, borderColor: guessInput[i] ? 'var(--cyan)' : undefined }}>
                   {guessInput[i] || ''}
                 </div>
@@ -415,11 +467,11 @@ export default function PassAndPlayArena({ slug }) {
                     type="button"
                     className={`qwerty-key ${key === 'ENTER' ? 'btn-primary' : ''}`}
                     style={{ maxWidth: 'none', minHeight: 44, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
-                    disabled={key === 'ENTER' && guessInput.length !== 4}
+                    disabled={key === 'ENTER' && guessInput.length !== pinLen}
                     onClick={() => {
                       if (key === '⌫') setGuessInput((p) => p.slice(0, -1));
                       else if (key === 'ENTER') submitGuess();
-                      else setGuessInput((p) => (p.length < 4 ? p + key : p));
+                      else setGuessInput((p) => (p.length < pinLen ? p + key : p));
                     }}
                   >
                     {key}
@@ -429,7 +481,8 @@ export default function PassAndPlayArena({ slug }) {
             ))}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {phase === 'guess' && slug === 'word-blanks' && (
         <div>

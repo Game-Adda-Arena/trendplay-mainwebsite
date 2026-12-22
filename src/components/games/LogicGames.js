@@ -7,6 +7,7 @@ import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } fro
 import { fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
+import { generateThreeDigitPuzzle } from '@/lib/lockCodeThreeDigit';
 
 function makePin(seed) {
   let x = (seed + 13) * 9301 + 49297;
@@ -80,8 +81,9 @@ const THREE_DIGIT_REEL_PUZZLES = [
 ];
 
 export function LockCodeGame() {
-  const [lockMode, setLockMode] = useState('4digit'); // '4digit' | '3digit'
+  const [lockMode, setLockMode] = useState(null); // null | '4digit' | '3digit'
   const [reelIdx, setReelIdx] = useState(0);
+  const [reelPuzzle, setReelPuzzle] = useState(() => THREE_DIGIT_REEL_PUZZLES[0]);
   const [reelSecs, setReelSecs] = useState(60);
   const [reelTries, setReelTries] = useState(0);
   const [reelInput, setReelInput] = useState('');
@@ -226,7 +228,7 @@ export function LockCodeGame() {
       setReelSecs((s) => {
         if (s <= 1) {
           clearInterval(id);
-          const ans = THREE_DIGIT_REEL_PUZZLES[reelIdx % THREE_DIGIT_REEL_PUZZLES.length].answer;
+          const ans = reelPuzzle.answer;
           setReelFinished({ won: false, score: 0, answer: ans });
           return 0;
         }
@@ -234,10 +236,11 @@ export function LockCodeGame() {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [lockMode, reelFinished, reelIdx]);
+  }, [lockMode, reelFinished, reelPuzzle.answer]);
 
   function start3Digit(nextIdx = reelIdx) {
     setReelIdx(nextIdx);
+    setReelPuzzle(nextIdx === 0 ? THREE_DIGIT_REEL_PUZZLES[0] : generateThreeDigitPuzzle());
     setReelSecs(60);
     setReelTries(0);
     setReelInput('');
@@ -247,7 +250,7 @@ export function LockCodeGame() {
 
   function submit3Digit() {
     if (reelFinished || reelInput.length !== 3) return;
-    const cur = THREE_DIGIT_REEL_PUZZLES[reelIdx % THREE_DIGIT_REEL_PUZZLES.length];
+    const cur = reelPuzzle;
     const nextTries = reelTries + 1;
     setReelTries(nextTries);
     if (reelInput === cur.answer) {
@@ -273,8 +276,45 @@ export function LockCodeGame() {
     );
   }
 
+  if (!lockMode) {
+    return (
+      <div className="panel game-stage" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center', padding: '24px 18px' }}>
+        <h3 style={{ margin: '0 0 6px' }}>Choose Lock Type</h3>
+        <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem' }}>
+          Pick 3-Digit 60s Reel Puzzle or 4-Digit Classic Vault.
+        </p>
+        <div style={{ display: 'grid', gap: 10 }}>
+          <button
+            type="button"
+            className="tp-glass"
+            onClick={() => { setLockMode('3digit'); start3Digit(0); }}
+            style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', fontWeight: 800, cursor: 'pointer', textAlign: 'left' }}
+          >
+            <div>
+              <div>3-Digit Reel Puzzle (60s)</div>
+              <div className="muted" style={{ fontSize: '0.78rem', fontWeight: 500 }}>5 pre-given clues · Crack in 1 minute</div>
+            </div>
+            <span style={{ color: 'var(--magenta)' }}>Play →</span>
+          </button>
+          <button
+            type="button"
+            className="tp-glass"
+            onClick={() => setLockMode('4digit')}
+            style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', fontWeight: 800, cursor: 'pointer', textAlign: 'left' }}
+          >
+            <div>
+              <div>4-Digit Classic Vault</div>
+              <div className="muted" style={{ fontSize: '0.78rem', fontWeight: 500 }}>Daily Challenge &amp; 8-attempt Mastermind</div>
+            </div>
+            <span style={{ color: 'var(--cyan)' }}>Play →</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (lockMode === '3digit') {
-    const cur = THREE_DIGIT_REEL_PUZZLES[reelIdx % THREE_DIGIT_REEL_PUZZLES.length];
+    const cur = reelPuzzle;
     return (
       <div className="panel game-stage">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
@@ -712,9 +752,14 @@ export function SudokuMiniGame() {
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, fontSize: '0.82rem' }}>
-        <span className="badge badge-lime">
-          {isLive ? 'Daily Challenge' : 'Practice Mode'}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span className="badge badge-lime">
+            {isLive ? 'Daily Challenge' : 'Practice Mode'}
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={reset}>
+            {isLive ? 'Practice Fresh' : 'New Board'}
+          </button>
+        </div>
         <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--lime)', fontWeight: 700 }} aria-label="Elapsed time">
           {formatTimer(elapsedSec)}
         </span>
