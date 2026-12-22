@@ -347,10 +347,12 @@ function readDailyClaimLock(today) {
       dateIst: today,
       guestClaimed: Boolean(parsed.guestClaimed),
       guestAmount: Number(parsed.guestAmount || 0),
-      users: parsed.users && typeof parsed.users === 'object' ? parsed.users : {}
+      users: parsed.users && typeof parsed.users === 'object' ? parsed.users : {},
+      claimedTasks: Array.isArray(parsed.claimedTasks) ? parsed.claimedTasks : [],
+      claimedChests: Array.isArray(parsed.claimedChests) ? parsed.claimedChests : []
     };
   } catch {
-    return { dateIst: today, guestClaimed: false, guestAmount: 0, users: {} };
+    return { dateIst: today, guestClaimed: false, guestAmount: 0, users: {}, claimedTasks: [], claimedChests: [] };
   }
 }
 
@@ -408,6 +410,7 @@ export function claimDailyCoins(isLoggedIn = false, userId = '') {
   }
 
   writeDailyClaimLock({
+    ...lock,
     dateIst: today,
     guestClaimed: lock.guestClaimed || !isLoggedIn || nextDailyAmt > 0,
     guestAmount: Math.max(lock.guestAmount || 0, nextDailyAmt),
@@ -608,12 +611,19 @@ export function equipItem(itemId, catalogItems = null) {
 
 function normalizeDailyTasks(cur) {
   const today = getIstDateString();
+  const lock = readDailyClaimLock(today);
   const dt = cur.dailyTasks || DEFAULT_ECONOMY.dailyTasks;
-  if (dt.dateIst === today) return dt;
+  if (dt.dateIst === today) {
+    return {
+      ...dt,
+      claimedTasks: Array.from(new Set([...(dt.claimedTasks || []), ...(lock.claimedTasks || [])])),
+      claimedChests: Array.from(new Set([...(dt.claimedChests || []), ...(lock.claimedChests || [])]))
+    };
+  }
   return {
     dateIst: today,
-    claimedTasks: [],
-    claimedChests: [],
+    claimedTasks: [...(lock.claimedTasks || [])],
+    claimedChests: [...(lock.claimedChests || [])],
     gamesPlayedToday: 0,
     winsToday: 0,
     uniqueSlugsToday: []
@@ -664,12 +674,15 @@ export function claimDailyTask(taskId) {
   if ((state.progressMap[taskId] || 0) < task.target) {
     return { ok: false, error: 'Complete the task first.' };
   }
+  const nextTasks = Array.from(new Set([...dt.claimedTasks, taskId]));
+  const lock = readDailyClaimLock(dt.dateIst);
+  writeDailyClaimLock({ ...lock, claimedTasks: Array.from(new Set([...(lock.claimedTasks || []), taskId])) });
   const next = saveEconomy({
     ...cur,
     coins: cur.coins + task.coins,
     dailyTasks: {
       ...dt,
-      claimedTasks: [...dt.claimedTasks, taskId]
+      claimedTasks: nextTasks
     }
   });
   return { ok: true, added: task.coins, economy: next };
@@ -683,12 +696,15 @@ export function claimMilestoneChest(pointsThreshold) {
   if (dt.claimedChests.includes(pointsThreshold)) return { ok: false, error: 'Chest already claimed.' };
   const state = getDailyTasksState();
   if (state.points < pointsThreshold) return { ok: false, error: `Need ${pointsThreshold} task points.` };
+  const nextChests = Array.from(new Set([...dt.claimedChests, pointsThreshold]));
+  const lock = readDailyClaimLock(dt.dateIst);
+  writeDailyClaimLock({ ...lock, claimedChests: Array.from(new Set([...(lock.claimedChests || []), pointsThreshold])) });
   const next = saveEconomy({
     ...cur,
     coins: cur.coins + chest.coins,
     dailyTasks: {
       ...dt,
-      claimedChests: [...dt.claimedChests, pointsThreshold]
+      claimedChests: nextChests
     }
   });
   return { ok: true, added: chest.coins, economy: next };
