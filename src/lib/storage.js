@@ -74,7 +74,7 @@ export function recordLocalGameResult({ slug, won, score, meta = {} }) {
     history: [
       { slug, won, score: Math.round(score || 0), at: new Date().toISOString(), ...meta },
       ...current.history
-    ].slice(0, 30)
+    ].slice(0, 100)
   };
 
   try {

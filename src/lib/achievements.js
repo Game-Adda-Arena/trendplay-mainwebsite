@@ -7,21 +7,21 @@ export const ACHIEVEMENT_CATALOG = [
     code: 'first_victory',
     title: 'First Blood',
     description: 'Win your first verified game in the Arena.',
-    icon: 'ui-trophy',
+    icon: 'ach-first-blood',
     points: 50
   },
   {
     code: 'streak_3',
     title: 'On Fire',
     description: 'Maintain a 3-day daily streak.',
-    icon: 'ui-streak',
+    icon: 'ach-on-fire',
     points: 100
   },
   {
     code: 'reflex_elite',
     title: 'Trigger Discipline',
     description: 'Record an average reaction under 240 ms.',
-    icon: 'cat-trending',
+    icon: 'ach-trigger-discipline',
     points: 150
   },
   {
@@ -35,14 +35,14 @@ export const ACHIEVEMENT_CATALOG = [
     code: 'streak_7',
     title: 'Unstoppable',
     description: 'Maintain a 7-day daily streak.',
-    icon: 'task-win',
+    icon: 'ach-unstoppable',
     points: 250
   },
   {
     code: 'arena_specialist',
     title: 'Arena Specialist',
     description: 'Play games across all 5 categories.',
-    icon: 'cat-all',
+    icon: 'ach-arena-specialist',
     points: 300
   }
 ];

@@ -1,6 +1,11 @@
 export const ICONS = {
   // Achievements
-  'ach-room-champion': { path: 'achievements/ach-room-champion', emoji: '👑', label: 'Room Champion' },
+  'ach-first-blood': { path: 'achievements/ach-first-blood', emoji: '⚔️', label: 'First Blood' },
+  'ach-on-fire': { path: 'achievements/ach-on-fire', emoji: '🔥', label: 'On Fire' },
+  'ach-trigger-discipline': { path: 'achievements/ach-trigger-discipline', emoji: '⚡', label: 'Trigger Discipline' },
+  'ach-room-champion': { path: 'achievements/ach-room-champion', emoji: '🏆', label: 'Room Champion' },
+  'ach-unstoppable': { path: 'achievements/ach-unstoppable', emoji: '🦅', label: 'Unstoppable' },
+  'ach-arena-specialist': { path: 'achievements/ach-arena-specialist', emoji: '💎', label: 'Arena Specialist' },
 
   // Nav
   'nav-home': { path: 'nav/nav-home', emoji: '🏠', label: 'Home' },

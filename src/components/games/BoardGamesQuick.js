@@ -106,7 +106,8 @@ export function TicTacToeGame({ lobbyConfig }) {
       if (check) {
         const won = check.winner === 'X';
         const score = won ? (size === 5 ? 600 : 400) : check.winner === 'DRAW' ? 150 : 0;
-        recordLocalGameResult({ slug: 'tic-tac-toe', won, score });
+        const outcome = check.winner === 'DRAW' ? 'draw' : won ? 'won' : 'lost';
+        recordLocalGameResult({ slug: 'tic-tac-toe', won, score, meta: { outcome } });
         setResult({ ...check, won, score });
       } else {
         setTurn('X');
@@ -128,7 +129,8 @@ export function TicTacToeGame({ lobbyConfig }) {
     if (check) {
       const won = check.winner !== 'DRAW' && (!vsBot || check.winner === 'X');
       const score = check.winner === 'DRAW' ? 150 : won ? (size === 5 ? 600 : 400) : 0;
-      recordLocalGameResult({ slug: 'tic-tac-toe', won, score });
+      const outcome = check.winner === 'DRAW' ? 'draw' : !vsBot ? 'completed' : won ? 'won' : 'lost';
+      recordLocalGameResult({ slug: 'tic-tac-toe', won, score, meta: { outcome, ...(vsBot ? {} : { mode: 'pass_and_play' }) } });
       setResult({ ...check, won, score });
     } else {
       setTurn(turn === 'X' ? 'O' : 'X');
@@ -311,7 +313,8 @@ export function DotsAndBoxesGame({ lobbyConfig }) {
         const { p1: s1, p2: s2 } = getDotsScore(res.state);
         const won = vsBot ? s1 > s2 : false;
         const score = s1 * 120;
-        recordLocalGameResult({ slug: 'dots-and-boxes', won, score });
+        const outcome = !vsBot ? 'completed' : won ? 'won' : s1 === s2 ? 'draw' : 'lost';
+        recordLocalGameResult({ slug: 'dots-and-boxes', won, score, meta: { outcome, ...(vsBot ? {} : { mode: 'pass_and_play' }) } });
         setFinished({ won, score, answer: `P1: ${s1} vs ${vsBot ? 'Bot' : 'P2'}: ${s2}` });
       }
     },

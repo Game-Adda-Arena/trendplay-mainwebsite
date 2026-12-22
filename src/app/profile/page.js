@@ -35,6 +35,8 @@ export default function ProfilePage() {
   const [pendingGuestUsername, setPendingGuestUsername] = useState('');
   const [notice, setNotice] = useState('');
   const [achState, setAchState] = useState({ unlocked: [], equippedCode: '' });
+  const [activityPage, setActivityPage] = useState(1);
+  const [activityFilter, setActivityFilter] = useState('all');
 
   useEffect(() => {
     setAchState(readAchievementsState());
@@ -291,8 +293,8 @@ export default function ProfilePage() {
         <span className="eyebrow">Player Identity</span>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div style={{ width: 58, height: 58, borderRadius: 16, background: '#191626', border: '2px solid var(--cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2rem' }}>
-              {avatarInput}
+            <div style={{ width: 58, height: 58, borderRadius: 16, background: '#191626', border: '2px solid var(--cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <Avatar value={avatarInput} size={46} />
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -499,26 +501,105 @@ export default function ProfilePage() {
         {notice && <p style={{ color: 'var(--lime)', marginTop: 14 }}>{notice}</p>}
 
         <div className="panel table-wrap" style={{ marginTop: 22 }}>
-          <h2 style={{ fontSize: '1.2rem', marginBottom: 12 }}>Recent Activity</h2>
-          {progress?.history?.length ? (
-            <table className="data-table">
-              <thead>
-                <tr><th>Game</th><th>Outcome</th><th>Score</th><th>Played</th></tr>
-              </thead>
-              <tbody>
-                {progress.history.slice(0, 10).map((item, i) => (
-                  <tr key={i}>
-                    <td>{getGameBySlug(item.slug)?.title || item.slug}</td>
-                    <td style={{ color: item.won ? 'var(--lime)' : 'var(--muted)' }}>{item.won ? 'Won' : 'Completed'}</td>
-                    <td>{item.score}</td>
-                    <td className="muted">{new Date(item.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p className="muted" style={{ margin: 0 }}>Play any game to start tracking stats here.</p>
-          )}
+          {(() => {
+            const getOutcome = (item) => {
+              if (item.won) return { label: 'Won', color: 'var(--lime)', kind: 'won' };
+              if (item.outcome === 'draw' || (item.slug === 'tic-tac-toe' && Number(item.score) === 150)) {
+                return { label: 'Draw', color: 'var(--amber)', kind: 'draw' };
+              }
+              if (item.outcome === 'completed' || item.mode === 'pass_and_play' || Number(item.score) > 0) {
+                return { label: 'Completed', color: 'var(--cyan)', kind: 'completed' };
+              }
+              return { label: 'Lost', color: '#FB7185', kind: 'lost' };
+            };
+            const allHistory = progress?.history || [];
+            const filteredHistory = activityFilter === 'all'
+              ? allHistory
+              : allHistory.filter((item) => getOutcome(item).kind === activityFilter);
+            const PAGE_SIZE = 10;
+            const totalCount = filteredHistory.length;
+            const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+            const safePage = Math.min(Math.max(1, activityPage), totalPages);
+            const startIdx = (safePage - 1) * PAGE_SIZE;
+            const pageItems = filteredHistory.slice(startIdx, startIdx + PAGE_SIZE);
+
+            return (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                  <h2 style={{ fontSize: '1.2rem', margin: 0 }}>Recent Activity ({totalCount})</h2>
+                  {allHistory.length > 0 && (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {[['all', 'All'], ['won', 'Won'], ['draw', 'Draw'], ['completed', 'Completed'], ['lost', 'Lost']].map(([val, label]) => (
+                        <button
+                          key={val}
+                          type="button"
+                          className={`btn btn-sm ${activityFilter === val ? 'btn-primary' : 'btn-secondary'}`}
+                          style={{ minHeight: 28, padding: '0 10px', fontSize: '0.75rem' }}
+                          onClick={() => { setActivityFilter(val); setActivityPage(1); }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                {pageItems.length ? (
+                  <>
+                    <table className="data-table">
+                      <thead>
+                        <tr><th>Game</th><th>Outcome</th><th>Score</th><th>Played</th></tr>
+                      </thead>
+                      <tbody>
+                        {pageItems.map((item, i) => {
+                          const out = getOutcome(item);
+                          return (
+                            <tr key={`${item.slug}-${item.at || i}`}>
+                              <td>{getGameBySlug(item.slug)?.title || item.slug}</td>
+                              <td style={{ color: out.color, fontWeight: 700 }}>{out.label}</td>
+                              <td>{item.score}</td>
+                              <td className="muted">{new Date(item.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                    {totalCount > PAGE_SIZE && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
+                        <span className="muted" style={{ fontSize: '0.8rem' }}>
+                          Showing {startIdx + 1}–{Math.min(startIdx + PAGE_SIZE, totalCount)} of {totalCount}
+                        </span>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={safePage <= 1}
+                            onClick={() => setActivityPage(safePage - 1)}
+                          >
+                            Prev
+                          </button>
+                          <span className="muted" style={{ fontSize: '0.8rem', padding: '0 6px' }}>
+                            Page {safePage} / {totalPages}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={safePage >= totalPages}
+                            onClick={() => setActivityPage(safePage + 1)}
+                          >
+                            Next
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="muted" style={{ margin: 0 }}>
+                    {allHistory.length ? 'No matches in this outcome filter.' : 'Play any game to start tracking stats here.'}
+                  </p>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
 
