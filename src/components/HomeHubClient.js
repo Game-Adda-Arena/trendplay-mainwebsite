@@ -309,10 +309,10 @@ export default function HomeHubClient() {
           <h2>Featured &amp; Recommended</h2>
           <span className="tp-line" aria-hidden="true" />
         </div>
-        <CardSlider itemMinWidth={220} gap={14} autoPlayMs={4000} showDots ariaLabel="Featured and Recommended">
+        <CardSlider itemMinWidth={240} gap={14} autoPlayMs={4000} showDots ariaLabel="Featured and Recommended">
           {featuredRow.map((g) => (
             <div key={g.slug} className="tp-carousel-item">
-              <GameCard game={g} variant="slanted" showNewBadge={NEW_SLUGS.has(g.slug)} />
+              <GameCard game={g} variant="tile" showNewBadge={NEW_SLUGS.has(g.slug)} />
             </div>
           ))}
         </CardSlider>
