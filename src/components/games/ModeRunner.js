@@ -13,7 +13,7 @@ const PassAndPlayArena = dynamic(() => import('./PassAndPlayArena'), {
   loading: () => <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: 48 }}>Loading Pass &amp; Play...</div>
 });
 
-const PASS_AND_PLAY_SLUGS = new Set(['shabd-guess', 'lock-code', 'word-blanks']);
+const PASS_AND_PLAY_SLUGS = new Set(['shabd-guess', 'lock-code', 'word-blanks', 'film-link']);
 
 const VS_COMPUTER_SLUGS = new Set([
   'emoji-film',

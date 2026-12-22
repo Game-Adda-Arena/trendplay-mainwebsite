@@ -63,6 +63,16 @@ function MultiplayerHubInner() {
   const [mpSecretInput, setMpSecretInput] = useState('');
   const [npatInputs, setNpatInputs] = useState({ name: '', place: '', animal: '', thing: '' });
   const [imposterHintInput, setImposterHintInput] = useState('');
+  const [flIndustry, setFlIndustry] = useState('bollywood');
+  const [flStart, setFlStart] = useState({ id: 20453, title: '3 Idiots', year: '2009', posterUrl: null });
+  const [flTarget, setFlTarget] = useState({ id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011', posterUrl: null });
+  const [flSlot, setFlSlot] = useState('start');
+  const [flQuery, setFlQuery] = useState('');
+  const [flResults, setFlResults] = useState([]);
+  const [flCast, setFlCast] = useState([]);
+  const [flCredits, setFlCredits] = useState([]);
+  const [flFilter, setFlFilter] = useState('');
+  const [flLoading, setFlLoading] = useState(false);
   const [mpGuesses, setMpGuesses] = useState([]);
   const [liveTyping, setLiveTyping] = useState(null);
   const [moveSeq, setMoveSeq] = useState(1);
@@ -198,6 +208,27 @@ function MultiplayerHubInner() {
       .then(() => refreshRoom(roomCode, token, false))
       .catch(() => {});
   }, [roundSecsLeft, spectating, roomCode, token, roomState, moveSeq, refreshRoom]);
+
+  const flPrompt = roomState?.currentRound?.prompt_payload;
+  const flLastNode = flPrompt?.type === 'film-link' && flPrompt?.secretReady ? flPrompt.path?.[flPrompt.path.length - 1] : null;
+  useEffect(() => {
+    if (!flLastNode) return;
+    let active = true;
+    setFlLoading(true);
+    setFlFilter('');
+    if (flLastNode.type === 'movie') {
+      apiFetch(`/api/tmdb/search?type=credits&id=${flLastNode.id}`)
+        .then((d) => { if (active) setFlCast(d?.cast || []); })
+        .catch(() => { if (active) setFlCast([]); })
+        .finally(() => { if (active) setFlLoading(false); });
+    } else {
+      apiFetch(`/api/tmdb/search?type=person_credits&id=${flLastNode.id}`)
+        .then((d) => { if (active) setFlCredits(d?.credits || []); })
+        .catch(() => { if (active) setFlCredits([]); })
+        .finally(() => { if (active) setFlLoading(false); });
+    }
+    return () => { active = false; };
+  }, [flLastNode?.type, flLastNode?.id]);
 
   const enterRoom = useCallback(async (code, sb, uid, accessToken) => {
     setRoomCode(code);
@@ -1103,6 +1134,176 @@ function MultiplayerHubInner() {
                       </div>
                     )}
                   </div>
+                  );
+                })()}
+
+                {roundPrompt.type === 'film-link' && (() => {
+                  const isSetter = roundPrompt.setterId === userId;
+                  const path = roundPrompt.path || [];
+                  const lastNode = path[path.length - 1];
+                  const hops = Math.floor((Math.max(0, path.length - 1)) / 2);
+                  const fq = flFilter.trim().toLowerCase();
+
+                  return (
+                    <div style={{ display: 'grid', gap: 14 }}>
+                      {roundFeedback && (
+                        <p style={{ margin: 0, textAlign: 'center', color: 'var(--lime)', fontWeight: 700, fontSize: '0.9rem' }}>
+                          {roundFeedback}
+                        </p>
+                      )}
+
+                      {!roundPrompt.secretReady ? (
+                        !spectating && isSetter ? (
+                          <div style={{ display: 'grid', gap: 10 }}>
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+                              {['bollywood', 'regional', 'hollywood', 'mix'].map((ind) => (
+                                <button
+                                  key={ind}
+                                  type="button"
+                                  className={`pill${flIndustry === ind ? ' active' : ''}`}
+                                  style={{ minHeight: 32, padding: '0 12px', fontSize: '0.78rem', textTransform: 'capitalize' }}
+                                  onClick={() => setFlIndustry(ind)}
+                                >
+                                  {ind}
+                                </button>
+                              ))}
+                            </div>
+                            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                              <button type="button" className={`btn btn-sm ${flSlot === 'start' ? 'btn-primary' : 'btn-secondary'}`} style={{ flex: 1 }} onClick={() => setFlSlot('start')}>
+                                Start: {flStart.title}
+                              </button>
+                              <button type="button" className={`btn btn-sm ${flSlot === 'target' ? 'btn-primary' : 'btn-secondary'}`} style={{ flex: 1 }} onClick={() => setFlSlot('target')}>
+                                Target: {flTarget.title}
+                              </button>
+                            </div>
+                            <div style={{ display: 'flex', gap: 8 }}>
+                              <input
+                                className="input"
+                                placeholder={`Search ${flSlot} movie (${flIndustry})...`}
+                                value={flQuery}
+                                onChange={(e) => setFlQuery(e.target.value)}
+                              />
+                              <button
+                                type="button"
+                                className="btn btn-secondary"
+                                onClick={async () => {
+                                  if (flQuery.trim().length < 2) return;
+                                  try {
+                                    const res = await apiFetch(`/api/tmdb/search?type=movie&q=${encodeURIComponent(flQuery.trim())}`);
+                                    setFlResults(res?.results || []);
+                                  } catch {
+                                    setFlResults([]);
+                                  }
+                                }}
+                              >
+                                Search
+                              </button>
+                            </div>
+                            {flResults.length > 0 && (
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                                {flResults.slice(0, 6).map((m) => (
+                                  <button
+                                    key={m.id}
+                                    type="button"
+                                    className="pill"
+                                    style={{ minHeight: 32, fontSize: '0.76rem' }}
+                                    onClick={() => {
+                                      if (flSlot === 'start') setFlStart(m);
+                                      else setFlTarget(m);
+                                      setFlResults([]);
+                                      setFlQuery('');
+                                    }}
+                                  >
+                                    {m.title} ({m.year || '—'})
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              disabled={busy || !flStart?.id || !flTarget?.id || flStart.id === flTarget.id}
+                              onClick={() => handleSubmitMove({ action: 'set_secret', industry: flIndustry, startMovie: flStart, targetMovie: flTarget })}
+                            >
+                              Lock 2 Movies for Opponent
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
+                            Waiting for Player 1 to select Start &amp; Target movies...
+                          </p>
+                        )
+                      ) : (
+                        <>
+                          <div className="grid-2" style={{ gap: 10 }}>
+                            <div className="tp-glass" style={{ padding: 10, textAlign: 'center' }}>
+                              <div className="muted" style={{ fontSize: '0.72rem', fontWeight: 700 }}>START</div>
+                              {roundPrompt.startMovie?.posterUrl && (
+                                <img src={roundPrompt.startMovie.posterUrl} alt={roundPrompt.startMovie.title} style={{ width: 84, borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', margin: '6px auto' }} />
+                              )}
+                              <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{roundPrompt.startMovie?.title}</div>
+                            </div>
+                            <div className="tp-glass" style={{ padding: 10, textAlign: 'center', borderColor: 'var(--lime)' }}>
+                              <div style={{ color: 'var(--lime)', fontSize: '0.72rem', fontWeight: 700 }}>TARGET</div>
+                              {roundPrompt.targetMovie?.posterUrl && (
+                                <img src={roundPrompt.targetMovie.posterUrl} alt={roundPrompt.targetMovie.title} style={{ width: 84, borderRadius: 8, aspectRatio: '2/3', objectFit: 'cover', margin: '6px auto' }} />
+                              )}
+                              <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>{roundPrompt.targetMovie?.title}</div>
+                            </div>
+                          </div>
+
+                          <div className="tp-glass" style={{ padding: 10, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.82rem' }}>
+                            <div>
+                              <strong>Hops: {hops}</strong> · {path.map((n, i) => (
+                                <span key={`${n.type}-${n.id}-${i}`} style={{ color: i === path.length - 1 ? 'var(--cyan)' : undefined }}>
+                                  {i > 0 ? ' → ' : ''}{n.title}
+                                </span>
+                              ))}
+                            </div>
+                            {!isSetter && !spectating && path.length > 1 && (
+                              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'step_back' })}>
+                                ← Step Back
+                              </button>
+                            )}
+                          </div>
+
+                          {isSetter || spectating ? (
+                            <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
+                              Watching opponent link movies live above...
+                            </p>
+                          ) : (
+                            <div style={{ display: 'grid', gap: 10 }}>
+                              <input
+                                className="input"
+                                placeholder={lastNode?.type === 'movie' ? `Search in ${lastNode.title} cast...` : `Search ${lastNode?.title}'s films...`}
+                                value={flFilter}
+                                onChange={(e) => setFlFilter(e.target.value)}
+                              />
+                              {flLoading ? (
+                                <p className="muted" style={{ margin: 0 }}>Loading...</p>
+                              ) : lastNode?.type === 'movie' ? (
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+                                  {(fq ? flCast.filter((a) => a.name.toLowerCase().includes(fq)) : flCast).map((a) => (
+                                    <button key={a.id} type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'hop', node: { type: 'person', id: a.id, title: a.name } })}>
+                                      {a.name}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8 }}>
+                                  {(fq ? flCredits.filter((m) => String(m.title || '').toLowerCase().includes(fq)) : flCredits).map((m) => (
+                                    <button key={m.id} type="button" className="panel" disabled={busy} onClick={() => handleSubmitMove({ action: 'hop', node: { type: 'movie', id: m.id, title: m.title } })} style={{ padding: 8, textAlign: 'left', color: '#fff', cursor: 'pointer' }}>
+                                      {m.posterUrl && <img src={m.posterUrl} alt={m.title} style={{ width: '100%', borderRadius: 6, aspectRatio: '2/3', objectFit: 'cover', marginBottom: 4 }} />}
+                                      <div style={{ fontSize: '0.8rem', fontWeight: 700 }}>{m.title}</div>
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
                   );
                 })()}
 

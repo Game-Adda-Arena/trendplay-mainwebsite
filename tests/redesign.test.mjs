@@ -23,7 +23,7 @@ test('AuthSplitScreen renders only Google and Guest buttons without Apple, Micro
 
 test('ModeRunner gates mode tabs strictly by PASS_AND_PLAY_SLUGS, VS_COMPUTER_SLUGS, and game.multiplayer', () => {
   const modeSrc = fs.readFileSync(path.join(ROOT, 'src/components/games/ModeRunner.js'), 'utf8');
-  assert.ok(modeSrc.includes("PASS_AND_PLAY_SLUGS = new Set(['shabd-guess', 'lock-code', 'word-blanks'])"));
+  assert.ok(modeSrc.includes("PASS_AND_PLAY_SLUGS = new Set(['shabd-guess', 'lock-code', 'word-blanks', 'film-link'])"));
   assert.ok(modeSrc.includes("'emoji-film'"));
   assert.ok(modeSrc.includes('Choose How to Play'));
 });

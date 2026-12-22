@@ -3,6 +3,15 @@
 import { useState } from 'react';
 import { SHABD_MAX_ATTEMPTS, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
 import { checkWordWithBackendFallback } from '@/lib/wordFallbackClient';
+import { apiFetch } from '@/lib/api';
+import { FilmLinkGame } from './MovieGames';
+
+const FILM_LINK_PRESETS = [
+  { label: 'Bollywood: 3 Idiots → ZNMD', start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
+  { label: 'Bollywood: Dangal → PK', start: { id: 360814, title: 'Dangal', year: '2016' }, target: { id: 297222, title: 'PK', year: '2014' }, par: 2 },
+  { label: 'Regional: Baahubali → RRR', start: { id: 256040, title: 'Baahubali: The Beginning', year: '2015' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
+  { label: 'Hollywood: Inception → Interstellar', start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 2 }
+];
 
 function scoreWord(guess, target) {
   const marks = Array(target.length).fill('absent');
@@ -38,6 +47,11 @@ export default function PassAndPlayArena({ slug }) {
   const [blanksGuessed, setBlanksGuessed] = useState([]); // Word Blanks
   const [roundOutcome, setRoundOutcome] = useState(null);
   const [scores, setScores] = useState({ p1: 0, p2: 0 });
+  const [filmQuery, setFilmQuery] = useState('');
+  const [filmResults, setFilmResults] = useState([]);
+  const [filmStart, setFilmStart] = useState(FILM_LINK_PRESETS[0].start);
+  const [filmTarget, setFilmTarget] = useState(FILM_LINK_PRESETS[0].target);
+  const [filmPickSlot, setFilmPickSlot] = useState('start');
 
   const setterLabel = round === 1 ? 'Player 1' : 'Player 2';
   const guesserLabel = round === 1 ? 'Player 2' : 'Player 1';
@@ -175,7 +189,79 @@ export default function PassAndPlayArena({ slug }) {
         </div>
       </div>
 
-      {phase === 'setup' && (
+      {phase === 'setup' && slug === 'film-link' && (
+        <div style={{ maxWidth: 520, margin: '0 auto', display: 'grid', gap: 12, textAlign: 'left' }}>
+          <h3 style={{ margin: 0, textAlign: 'center' }}>{setterLabel}: Pick 2 Movies to Link</h3>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+            {FILM_LINK_PRESETS.map((p) => (
+              <button key={p.label} type="button" className="btn btn-secondary btn-sm" style={{ fontSize: '0.75rem' }} onClick={() => { setFilmStart(p.start); setFilmTarget(p.target); }}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className={`btn btn-sm ${filmPickSlot === 'start' ? 'btn-primary' : 'btn-secondary'}`} style={{ flex: 1 }} onClick={() => setFilmPickSlot('start')}>
+              Start: {filmStart.title}
+            </button>
+            <button type="button" className={`btn btn-sm ${filmPickSlot === 'target' ? 'btn-primary' : 'btn-secondary'}`} style={{ flex: 1 }} onClick={() => setFilmPickSlot('target')}>
+              Target: {filmTarget.title}
+            </button>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input
+              className="input"
+              placeholder={`Search TMDB for ${filmPickSlot} movie...`}
+              value={filmQuery}
+              onChange={(e) => setFilmQuery(e.target.value)}
+            />
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={async () => {
+                if (filmQuery.trim().length < 2) return;
+                try {
+                  const res = await apiFetch(`/api/tmdb/search?type=movie&q=${encodeURIComponent(filmQuery.trim())}`);
+                  setFilmResults(res?.results || []);
+                } catch {
+                  setFilmResults([]);
+                }
+              }}
+            >
+              Search
+            </button>
+          </div>
+          {filmResults.length > 0 && (
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {filmResults.slice(0, 6).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className="pill"
+                  style={{ minHeight: 34, fontSize: '0.78rem' }}
+                  onClick={() => {
+                    if (filmPickSlot === 'start') setFilmStart(m);
+                    else setFilmTarget(m);
+                    setFilmResults([]);
+                    setFilmQuery('');
+                  }}
+                >
+                  {m.title} ({m.year || '—'})
+                </button>
+              ))}
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!filmStart?.id || !filmTarget?.id || filmStart.id === filmTarget.id}
+            onClick={() => { setError(''); setPhase('handoff'); }}
+          >
+            Lock 2 Movies &amp; Pass Phone →
+          </button>
+        </div>
+      )}
+
+      {phase === 'setup' && slug !== 'film-link' && (
         <form onSubmit={lockSecret} style={{ maxWidth: 420, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <h3 style={{ margin: 0 }}>{setterLabel}: Enter Your Secret</h3>
           <p className="muted" style={{ margin: 0, fontSize: '0.88rem' }}>
@@ -388,6 +474,21 @@ export default function PassAndPlayArena({ slug }) {
             ))}
           </div>
         </div>
+      )}
+
+      {phase === 'guess' && slug === 'film-link' && (
+        <FilmLinkGame
+          customPair={{ start: filmStart, target: filmTarget, par: 3 }}
+          onComplete={({ won, score, hops }) => {
+            const pts = won ? score : 0;
+            setScores((prev) => ({
+              ...prev,
+              [round === 1 ? 'p2' : 'p1']: prev[round === 1 ? 'p2' : 'p1'] + pts
+            }));
+            setRoundOutcome({ won, pts, answer: `${filmStart.title} → ${filmTarget.title} (${hops} hops)` });
+            setPhase('roundEnd');
+          }}
+        />
       )}
 
       {phase === 'roundEnd' && roundOutcome && (

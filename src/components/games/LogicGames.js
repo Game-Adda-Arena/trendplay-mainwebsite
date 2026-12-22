@@ -26,7 +26,67 @@ function scoreDigits(guess, secret) {
   return marks;
 }
 
+const THREE_DIGIT_REEL_PUZZLES = [
+  {
+    answer: '042',
+    clues: [
+      { code: '682', text: 'One number is correct and well placed' },
+      { code: '614', text: 'One number is correct but wrongly placed' },
+      { code: '206', text: 'Two numbers are correct but wrongly placed' },
+      { code: '738', text: 'Nothing is correct' },
+      { code: '780', text: 'One number is correct but wrongly placed' }
+    ]
+  },
+  {
+    answer: '394',
+    clues: [
+      { code: '312', text: 'One number is correct and well placed' },
+      { code: '925', text: 'One number is correct but wrongly placed' },
+      { code: '436', text: 'Two numbers are correct but wrongly placed' },
+      { code: '518', text: 'Nothing is correct' },
+      { code: '849', text: 'Two numbers are correct but wrongly placed' }
+    ]
+  },
+  {
+    answer: '527',
+    clues: [
+      { code: '581', text: 'One number is correct and well placed' },
+      { code: '294', text: 'One number is correct but wrongly placed' },
+      { code: '752', text: 'All three numbers are correct but wrongly placed' },
+      { code: '149', text: 'Nothing is correct' },
+      { code: '673', text: 'One number is correct but wrongly placed' }
+    ]
+  },
+  {
+    answer: '816',
+    clues: [
+      { code: '845', text: 'One number is correct and well placed' },
+      { code: '692', text: 'One number is correct but wrongly placed' },
+      { code: '168', text: 'All three numbers are correct but wrongly placed' },
+      { code: '249', text: 'Nothing is correct' },
+      { code: '317', text: 'One number is correct and well placed' }
+    ]
+  },
+  {
+    answer: '705',
+    clues: [
+      { code: '731', text: 'One number is correct and well placed' },
+      { code: '549', text: 'One number is correct but wrongly placed' },
+      { code: '057', text: 'All three numbers are correct but wrongly placed' },
+      { code: '134', text: 'Nothing is correct' },
+      { code: '802', text: 'One number is correct and well placed' }
+    ]
+  }
+];
+
 export function LockCodeGame() {
+  const [lockMode, setLockMode] = useState('4digit'); // '4digit' | '3digit'
+  const [reelIdx, setReelIdx] = useState(0);
+  const [reelSecs, setReelSecs] = useState(60);
+  const [reelTries, setReelTries] = useState(0);
+  const [reelInput, setReelInput] = useState('');
+  const [reelError, setReelError] = useState('');
+  const [reelFinished, setReelFinished] = useState(null);
   const [round, setRound] = useState(() => {
     const [y, m, d] = getIstDateString().split('-').map(Number);
     return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
@@ -160,6 +220,51 @@ export function LockCodeGame() {
     }
   }
 
+  useEffect(() => {
+    if (lockMode !== '3digit' || reelFinished) return undefined;
+    const id = setInterval(() => {
+      setReelSecs((s) => {
+        if (s <= 1) {
+          clearInterval(id);
+          const ans = THREE_DIGIT_REEL_PUZZLES[reelIdx % THREE_DIGIT_REEL_PUZZLES.length].answer;
+          setReelFinished({ won: false, score: 0, answer: ans });
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [lockMode, reelFinished, reelIdx]);
+
+  function start3Digit(nextIdx = reelIdx) {
+    setReelIdx(nextIdx);
+    setReelSecs(60);
+    setReelTries(0);
+    setReelInput('');
+    setReelError('');
+    setReelFinished(null);
+  }
+
+  function submit3Digit() {
+    if (reelFinished || reelInput.length !== 3) return;
+    const cur = THREE_DIGIT_REEL_PUZZLES[reelIdx % THREE_DIGIT_REEL_PUZZLES.length];
+    const nextTries = reelTries + 1;
+    setReelTries(nextTries);
+    if (reelInput === cur.answer) {
+      const score = Math.max(200, 700 - (nextTries - 1) * 150 + reelSecs * 5);
+      recordLocalGameResult({ slug: 'lock-code', won: true, score });
+      setReelFinished({ won: true, score, answer: cur.answer });
+      return;
+    }
+    if (nextTries >= 3) {
+      recordLocalGameResult({ slug: 'lock-code', won: false, score: 0 });
+      setReelFinished({ won: false, score: 0, answer: cur.answer });
+      return;
+    }
+    setReelError(`Not ${reelInput} — ${3 - nextTries} ${3 - nextTries === 1 ? 'try' : 'tries'} left!`);
+    setReelInput('');
+  }
+
   if (!dailyReady) {
     return (
       <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
@@ -168,12 +273,104 @@ export function LockCodeGame() {
     );
   }
 
+  if (lockMode === '3digit') {
+    const cur = THREE_DIGIT_REEL_PUZZLES[reelIdx % THREE_DIGIT_REEL_PUZZLES.length];
+    return (
+      <div className="panel game-stage">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLockMode('4digit')}>
+              4-Digit Classic
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => start3Digit(reelIdx)}>
+              3-Digit Reel (60s)
+            </button>
+          </div>
+          <span className="badge" style={{ borderColor: reelSecs <= 15 ? '#FF5C7A' : 'var(--cyan)', color: reelSecs <= 15 ? '#FF5C7A' : 'var(--cyan)' }}>
+            ⏱ 00:{String(reelSecs).padStart(2, '0')} · {3 - reelTries} tries left
+          </span>
+        </div>
+
+        <h3 style={{ margin: '0 0 12px', textAlign: 'center', fontSize: '1.05rem' }}>
+          Crack The 3-Digit Password
+        </h3>
+
+        <div className="tile-row" style={{ display: 'flex', justifyContent: 'center', gap: 10, marginBottom: 16 }}>
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className={`tile ${reelFinished ? (reelFinished.won ? 'tile-correct' : 'tile-absent') : ''}`}
+              style={{ width: 52, height: 56, fontSize: '1.4rem', borderColor: reelInput[i] ? 'var(--cyan)' : undefined }}
+            >
+              {reelFinished ? cur.answer[i] : reelInput[i] || ''}
+            </div>
+          ))}
+        </div>
+
+        <div style={{ display: 'grid', gap: 8, maxWidth: 460, margin: '0 auto 16px' }}>
+          {cur.clues.map((c, idx) => (
+            <div key={idx} className="tp-glass" style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {c.code.split('').map((d, di) => (
+                  <span key={di} className="tile" style={{ width: 32, height: 34, fontSize: '0.95rem' }}>{d}</span>
+                ))}
+              </div>
+              <span className="muted" style={{ fontSize: '0.82rem', flex: 1 }}>{c.text}</span>
+            </div>
+          ))}
+        </div>
+
+        {!reelFinished && (
+          <div className="qwerty-board" style={{ maxWidth: 320 }}>
+            {[['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['⌫', '0', 'ENTER']].map((row, ri) => (
+              <div key={ri} className="qwerty-row" style={{ gap: 8 }}>
+                {row.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`qwerty-key ${key === 'ENTER' ? 'btn-primary' : ''}`}
+                    style={{ maxWidth: 'none', minHeight: 46, fontSize: key === 'ENTER' ? '0.8rem' : '1.05rem' }}
+                    disabled={key === 'ENTER' && reelInput.length !== 3}
+                    onClick={() => {
+                      if (key === '⌫') setReelInput((p) => p.slice(0, -1));
+                      else if (key === 'ENTER') submit3Digit();
+                      else setReelInput((p) => (p.length < 3 ? p + key : p));
+                    }}
+                  >
+                    {key}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+        {reelError && <p style={{ color: 'var(--amber)', marginTop: 10, textAlign: 'center', fontWeight: 700 }}>{reelError}</p>}
+        {reelFinished && (
+          <GameResultBanner
+            won={reelFinished.won}
+            score={reelFinished.score}
+            answer={reelFinished.answer}
+            gameTitle="LOCK CODE · 3-DIGIT REEL"
+            shareText={`TRENDPLAY · Lock Code 3-Digit Reel\n🔐 ${reelFinished.won ? `Cracked in ${60 - reelSecs}s` : 'Time/Tries up'} · Score: ${reelFinished.score}`}
+            restartLabel="Next 3-Digit Puzzle"
+            onRestart={() => start3Digit(reelIdx + 1)}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="panel game-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
-        <span className="badge badge-lime">
-          {liveDaily && practiceOffset === 0 ? 'Daily Challenge' : 'Practice Mode'}
-        </span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12, fontSize: '0.8rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span className="badge badge-lime">
+            {liveDaily && practiceOffset === 0 ? 'Daily Challenge' : 'Practice Mode'}
+          </span>
+          <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '2px 10px', fontSize: '0.75rem' }} onClick={() => { setLockMode('3digit'); start3Digit(reelIdx); }}>
+            Try 3-Digit Reel (60s)
+          </button>
+        </div>
         {liveDaily?.puzzle?.public_payload?.hint && practiceOffset === 0 && (
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
         )}

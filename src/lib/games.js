@@ -106,7 +106,7 @@ export const GAMES = [
     categoryLabel: 'Logic & Numbers',
     accent: '#34D399',
     hasDaily: true,
-    multiplayer: false,
+    multiplayer: true,
     maxAttempts: 6,
     description: 'Solve a valid 8-character equation using digits and +, -, *, =.',
     instructions: [
@@ -141,7 +141,7 @@ export const GAMES = [
     trending: true,
     accent: '#FB7185',
     hasDaily: true,
-    multiplayer: false,
+    multiplayer: true,
     maxAttempts: 6,
     description: 'Bridge two movies or stars via shared cast members.',
     instructions: [
@@ -208,7 +208,7 @@ export const GAMES = [
     categoryLabel: 'World & Knowledge',
     accent: '#2DD4BF',
     hasDaily: true,
-    multiplayer: false,
+    multiplayer: true,
     maxAttempts: 6,
     description: 'Identify the target country using continent, capital clue, and hints.',
     instructions: [

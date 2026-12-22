@@ -293,20 +293,26 @@ export function EmojiFilmGame() {
 const FILM_LINK_BANK = {
   bollywood: [
     { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
-    { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 }
+    { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
+    { start: { id: 4488, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 14160, title: 'Chennai Express', year: '2013' }, par: 2 },
+    { start: { id: 360814, title: 'Dangal', year: '2016' }, target: { id: 297222, title: 'PK', year: '2014' }, par: 2 },
+    { start: { id: 11854, title: 'Sholay', year: '1975' }, target: { id: 4251, title: 'Don', year: '2006' }, par: 3 }
   ],
   regional: [
     { start: { id: 256040, title: 'Baahubali: The Beginning', year: '2015' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
-    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 3 }
+    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 3 },
+    { start: { id: 350312, title: 'Baahubali 2: The Conclusion', year: '2017' }, target: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, par: 3 }
   ],
   hollywood: [
     { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 2 },
     { start: { id: 155, title: 'The Dark Knight', year: '2008' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 2 },
-    { start: { id: 24428, title: 'The Avengers', year: '2012' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 }
+    { start: { id: 24428, title: 'The Avengers', year: '2012' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 },
+    { start: { id: 299534, title: 'Avengers: Endgame', year: '2019' }, target: { id: 634649, title: 'Spider-Man: No Way Home', year: '2021' }, par: 2 }
   ],
   mix: [
     { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 24428, title: 'The Avengers', year: '2012' }, par: 3 },
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 3 }
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 3 },
+    { start: { id: 297222, title: 'PK', year: '2014' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 3 }
   ]
 };
 
@@ -333,11 +339,12 @@ const FALLBACK_CREDITS = {
   52763: [{ id: 19666, title: 'Lagaan', year: '2001', role: 'Actor' }, { id: 20453, title: '3 Idiots', year: '2009', role: 'Actor' }]
 };
 
-export function FilmLinkGame() {
+export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   const [industry, setIndustry] = useState('bollywood');
+  const [industryPicked, setIndustryPicked] = useState(Boolean(customPair));
   const [pairIdx, setPairIdx] = useState(0);
   const pool = FILM_LINK_BANK[industry] || FILM_LINK_BANK.bollywood;
-  const pair = pool[pairIdx % pool.length];
+  const pair = customPair || pool[pairIdx % pool.length];
   const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
   const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
   const [cast, setCast] = useState([]);
@@ -356,6 +363,7 @@ export function FilmLinkGame() {
   const hops = Math.floor((path.length - 1) / 2);
 
   useEffect(() => {
+    if (!industryPicked) return undefined;
     setPath([{ type: 'movie', ...pair.start }]);
     setPhase('pick_actor');
     setCredits([]);
@@ -383,7 +391,7 @@ export function FilmLinkGame() {
           .catch(() => {});
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pairIdx, industry]);
+  }, [pairIdx, industry, industryPicked, customPair?.start?.id, customPair?.target?.id]);
 
   async function loadMovieCast(movieId, isStart = false) {
     setLoading(true);
@@ -447,8 +455,9 @@ export function FilmLinkGame() {
       } catch {
         // Keep offline score if TMDB unavailable
       }
-      recordLocalGameResult({ slug: 'film-link', won: true, score });
+      if (!customPair) recordLocalGameResult({ slug: 'film-link', won: true, score });
       setFinished({ won: true, score, hops: nextHops });
+      if (typeof onComplete === 'function') onComplete({ won: true, score, hops: nextHops });
       return;
     }
 
@@ -457,34 +466,69 @@ export function FilmLinkGame() {
   }
 
   useEffect(() => {
-    if (finished) return undefined;
+    if (!industryPicked || finished) return undefined;
     const id = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           setFinished({ won: false, score: 0, hops });
+          if (typeof onComplete === 'function') onComplete({ won: false, score: 0, hops });
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [finished, hops]);
+  }, [industryPicked, finished, hops, onComplete]);
+
+  if (!industryPicked) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', padding: '24px 18px' }}>
+        <h3 style={{ margin: '0 0 6px' }}>Choose Cinema Category</h3>
+        <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem' }}>
+          Select an industry to load two movies and start your 3:00 link timer.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, maxWidth: 520, margin: '0 auto' }}>
+          {FILM_INDUSTRIES.map((ind) => (
+            <button
+              key={ind.id}
+              type="button"
+              className="tp-glass"
+              onClick={() => { setIndustry(ind.id); setPairIdx(0); setIndustryPicked(true); }}
+              style={{ padding: '16px 12px', fontWeight: 800, color: '#fff', cursor: 'pointer' }}
+            >
+              {ind.label} →
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="panel game-stage">
-      <div className="pills" style={{ justifyContent: 'center', marginBottom: 14 }}>
-        {FILM_INDUSTRIES.map((ind) => (
+      {!customPair && (
+        <div className="pills" style={{ justifyContent: 'center', marginBottom: 14 }}>
+          {FILM_INDUSTRIES.map((ind) => (
+            <button
+              key={ind.id}
+              type="button"
+              className={`pill${industry === ind.id ? ' active' : ''}`}
+              style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
+              onClick={() => { setIndustry(ind.id); setPairIdx(0); }}
+            >
+              {ind.label}
+            </button>
+          ))}
           <button
-            key={ind.id}
             type="button"
-            className={`pill${industry === ind.id ? ' active' : ''}`}
+            className="btn btn-secondary btn-sm"
             style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-            onClick={() => { setIndustry(ind.id); setPairIdx(0); }}
+            onClick={() => setPairIdx((i) => i + 1)}
           >
-            {ind.label}
+            ↻ New Pair
           </button>
-        ))}
-      </div>
+        </div>
+      )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, padding: '6px 12px', borderRadius: 10, background: 'var(--bg)', border: '1px solid var(--border)' }}>
         <span style={{ color: 'var(--lime)', fontWeight: 700, fontSize: '0.86rem' }}>Hops: {hops}</span>
