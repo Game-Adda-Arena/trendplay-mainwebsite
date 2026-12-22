@@ -327,7 +327,7 @@ export function ChessGame({ lobbyConfig }) {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', maxWidth: 416, margin: '0 auto 16px', border: `2px solid ${palette.border}`, borderRadius: 10, overflow: 'hidden', boxShadow: '0 12px 32px rgba(0,0,0,0.45)' }}>
+      <div data-snapshot-board="chess" style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', maxWidth: 416, margin: '0 auto 16px', border: `2px solid ${palette.border}`, borderRadius: 10, overflow: 'hidden', boxShadow: '0 12px 32px rgba(0,0,0,0.45)' }}>
         {board.map((piece, idx) => {
           const r = Math.floor(idx / 8);
           const c = idx % 8;
@@ -339,6 +339,7 @@ export function ChessGame({ lobbyConfig }) {
             <button
               key={idx}
               type="button"
+              data-cell-val={piece || ''}
               onClick={() => onSquareClick(idx)}
               aria-label={`Square ${'ABCDEFGH'[c]}${8 - r}`}
               style={{

@@ -7,6 +7,7 @@ import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient'
 import { fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
+import Icon from '@/components/Icon';
 
 const MAX_MOVIE_TRIES = 3;
 
@@ -483,23 +484,33 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
 
   if (!industryPicked) {
     return (
-      <div className="panel game-stage" style={{ textAlign: 'center', padding: '24px 18px' }}>
-        <h3 style={{ margin: '0 0 6px' }}>Choose Cinema Category</h3>
-        <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem' }}>
-          Select an industry to load two movies and start your 3:00 link timer.
-        </p>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, maxWidth: 520, margin: '0 auto' }}>
-          {FILM_INDUSTRIES.map((ind) => (
-            <button
-              key={ind.id}
-              type="button"
-              className="tp-glass"
-              onClick={() => { setIndustry(ind.id); setPairIdx(0); setIndustryPicked(true); }}
-              style={{ padding: '16px 12px', fontWeight: 800, color: '#fff', cursor: 'pointer' }}
-            >
-              {ind.label} →
-            </button>
-          ))}
+      <div className="tp-lobby-wrap" style={{ gridTemplateColumns: '1fr' }}>
+        <div className="tp-lobby-main">
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ fontSize: '1.25rem', margin: '0 0 4px' }}>Choose Cinema Category</h3>
+            <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+              Select an industry to load two movies and start your 3:00 link timer.
+            </p>
+          </div>
+          <div className="tp-lobby-cards" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            {FILM_INDUSTRIES.map((ind, idx) => (
+              <button
+                key={ind.id}
+                type="button"
+                className={`tp-lobby-card ${idx % 2 === 0 ? 'is-bot' : 'is-online'}`}
+                onClick={() => { setIndustry(ind.id); setPairIdx(0); setIndustryPicked(true); }}
+              >
+                <div>
+                  <div className="tp-lobby-card-title">{ind.label}</div>
+                  <div className="tp-lobby-card-sub">3:00 link challenge</div>
+                </div>
+                <div className="tp-lobby-card-right">
+                  <Icon name="cat-movies" size={28} alt="" />
+                  <span className="tp-lobby-play-tag">Play ›</span>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     );

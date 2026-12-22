@@ -174,6 +174,8 @@ export function TicTacToeGame({ lobbyConfig }) {
         }}
       >
         <div
+          data-snapshot-board="ttt"
+          data-snapshot-size={size}
           style={{
             display: 'grid',
             gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
@@ -186,6 +188,7 @@ export function TicTacToeGame({ lobbyConfig }) {
               <button
                 key={idx}
                 type="button"
+                data-cell-val={val || ''}
                 onClick={() => handleCellClick(idx)}
                 aria-label={`Cell ${idx + 1}`}
                 style={{

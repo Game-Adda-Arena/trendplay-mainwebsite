@@ -25,6 +25,90 @@ function getEmojiLines(shareText) {
     .slice(0, 6);
 }
 
+function captureHtmlBoardSvgDataUrl() {
+  if (typeof document === 'undefined') return null;
+  try {
+    const boardEl = document.querySelector('.game-stage [data-snapshot-board]');
+    if (!boardEl) return null;
+    const kind = boardEl.getAttribute('data-snapshot-board');
+    const cells = Array.from(boardEl.querySelectorAll('[data-cell-val]'));
+    if (cells.length === 0) return null;
+
+    if (kind === 'ttt') {
+      const n = Number(boardEl.getAttribute('data-snapshot-size')) || Math.round(Math.sqrt(cells.length)) || 3;
+      const cell = n === 5 ? 42 : 66;
+      const gap = n === 5 ? 6 : 10;
+      const pad = 16;
+      const w = pad * 2 + n * cell + (n - 1) * gap;
+      let items = '';
+      cells.forEach((c, idx) => {
+        const val = c.getAttribute('data-cell-val') || '';
+        const r = Math.floor(idx / n);
+        const col = idx % n;
+        const x = pad + col * (cell + gap);
+        const y = pad + r * (cell + gap);
+        items += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="10" fill="#141122" stroke="rgba(168,85,247,0.55)" stroke-width="2"/>`;
+        if (val === 'X') {
+          const p = Math.round(cell * 0.28);
+          items += `<line x1="${x + p}" y1="${y + p}" x2="${x + cell - p}" y2="${y + cell - p}" stroke="#FF2EA6" stroke-width="6" stroke-linecap="round"/><line x1="${x + cell - p}" y1="${y + p}" x2="${x + p}" y2="${y + cell - p}" stroke="#FF2EA6" stroke-width="6" stroke-linecap="round"/>`;
+        } else if (val === 'O') {
+          items += `<circle cx="${x + cell / 2}" cy="${y + cell / 2}" r="${Math.round(cell * 0.26)}" fill="none" stroke="#00E5FF" stroke-width="6"/>`;
+        }
+      });
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${w}" width="${w}" height="${w}"><rect width="${w}" height="${w}" rx="16" fill="#0D0A18"/>${items}</svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    if (kind === 'chess') {
+      const sq = 32;
+      const pad = 10;
+      const w = pad * 2 + sq * 8;
+      const UNICODE = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙', k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+      let items = '';
+      cells.forEach((c, idx) => {
+        const piece = c.getAttribute('data-cell-val') || '';
+        const r = Math.floor(idx / 8);
+        const col = idx % 8;
+        const dark = (r + col) % 2 === 1;
+        const x = pad + col * sq;
+        const y = pad + r * sq;
+        items += `<rect x="${x}" y="${y}" width="${sq}" height="${sq}" fill="${dark ? '#231942' : '#E2DDF3'}"/>`;
+        if (piece && UNICODE[piece]) {
+          const isWhite = piece === piece.toUpperCase();
+          items += `<text x="${x + sq / 2}" y="${y + sq / 2 + 7}" text-anchor="middle" font-size="21" font-family="system-ui, sans-serif" fill="${isWhite ? '#FF2EA6' : '#0D0A18'}">${UNICODE[piece]}</text>`;
+        }
+      });
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${w}" width="${w}" height="${w}"><rect width="${w}" height="${w}" rx="12" fill="#0D0A18"/>${items}</svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    if (kind === 'sudoku') {
+      const n = 4;
+      const cell = 52;
+      const gap = 6;
+      const pad = 14;
+      const w = pad * 2 + n * cell + (n - 1) * gap;
+      let items = '';
+      cells.forEach((c, idx) => {
+        const val = c.getAttribute('data-cell-val') || '';
+        const r = Math.floor(idx / n);
+        const col = idx % n;
+        const x = pad + col * (cell + gap);
+        const y = pad + r * (cell + gap);
+        items += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" rx="8" fill="#141122" stroke="rgba(197,243,106,0.45)" stroke-width="1.5"/>`;
+        if (val) {
+          items += `<text x="${x + cell / 2}" y="${y + cell / 2 + 8}" text-anchor="middle" font-size="24" font-weight="800" font-family="system-ui, sans-serif" fill="#C5F36A">${val}</text>`;
+        }
+      });
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${w}" width="${w}" height="${w}"><rect width="${w}" height="${w}" rx="16" fill="#0D0A18"/>${items}</svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function captureBoardSvgDataUrl() {
   if (typeof document === 'undefined') return null;
   try {
@@ -286,6 +370,7 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
     setModalOpen(true);
     setSnapshotUrl(
       captureBoardSvgDataUrl() ||
+      captureHtmlBoardSvgDataUrl() ||
       captureTileGridSvgDataUrl() ||
       buildFallbackSummarySvgDataUrl({ title, won, score, answer })
     );

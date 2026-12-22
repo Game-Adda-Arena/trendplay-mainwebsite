@@ -22,13 +22,11 @@ export default function GamePlayFrame({ game }) {
   const [bannerFailed, setBannerFailed] = useState(false);
   const [challengeTarget, setChallengeTarget] = useState(null);
   const [showSplash, setShowSplash] = useState(true);
-  const [splashUseCover, setSplashUseCover] = useState(false);
   const liveStatus = useGameStatus(game.slug);
   const adsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
 
   useEffect(() => {
     setShowSplash(true);
-    setSplashUseCover(false);
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
       setShowSplash(false);
@@ -157,12 +155,9 @@ export default function GamePlayFrame({ game }) {
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setShowSplash(false); }}
           >
             <img
-              src={getStorageAssetUrl(splashUseCover ? `artwork/games/${game.slug}.webp` : `artwork/banners/${game.slug}.webp`)}
+              src={getStorageAssetUrl(`artwork/games/${game.slug}.webp`)}
               alt={game.title}
               className="tp-game-splash-art"
-              onError={() => {
-                if (!splashUseCover) setSplashUseCover(true);
-              }}
             />
             <div className="tp-game-splash-scrim" />
             <div className="tp-game-splash-content">

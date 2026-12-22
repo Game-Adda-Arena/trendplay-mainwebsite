@@ -7,6 +7,7 @@ import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } fro
 import { fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
+import Icon from '@/components/Icon';
 import { generateThreeDigitPuzzle } from '@/lib/lockCodeThreeDigit';
 
 function makePin(seed) {
@@ -278,36 +279,44 @@ export function LockCodeGame() {
 
   if (!lockMode) {
     return (
-      <div className="panel game-stage" style={{ maxWidth: 520, margin: '0 auto', textAlign: 'center', padding: '24px 18px' }}>
-        <h3 style={{ margin: '0 0 6px' }}>Choose Lock Type</h3>
-        <p className="muted" style={{ margin: '0 0 18px', fontSize: '0.86rem' }}>
-          Pick 3-Digit 2 min Reel Puzzle or 4-Digit Classic Vault.
-        </p>
-        <div style={{ display: 'grid', gap: 10 }}>
-          <button
-            type="button"
-            className="tp-glass"
-            onClick={() => { setLockMode('3digit'); start3Digit(0); }}
-            style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', fontWeight: 800, cursor: 'pointer', textAlign: 'left' }}
-          >
-            <div>
-              <div>3-Digit Reel Puzzle (2 min)</div>
-              <div className="muted" style={{ fontSize: '0.78rem', fontWeight: 500 }}>5 pre-given clues · Crack in 2 minutes</div>
-            </div>
-            <span style={{ color: 'var(--magenta)' }}>Play →</span>
-          </button>
-          <button
-            type="button"
-            className="tp-glass"
-            onClick={() => setLockMode('4digit')}
-            style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#fff', fontWeight: 800, cursor: 'pointer', textAlign: 'left' }}
-          >
-            <div>
-              <div>4-Digit Classic Vault</div>
-              <div className="muted" style={{ fontSize: '0.78rem', fontWeight: 500 }}>Daily Challenge &amp; 8-attempt Mastermind</div>
-            </div>
-            <span style={{ color: 'var(--cyan)' }}>Play →</span>
-          </button>
+      <div className="tp-lobby-wrap" style={{ gridTemplateColumns: '1fr' }}>
+        <div className="tp-lobby-main">
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ fontSize: '1.25rem', margin: '0 0 4px' }}>Choose Lock Type</h3>
+            <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+              Pick 3-Digit 2 min Reel Puzzle or 4-Digit Classic Vault.
+            </p>
+          </div>
+          <div className="tp-lobby-cards">
+            <button
+              type="button"
+              className="tp-lobby-card is-bot"
+              onClick={() => { setLockMode('3digit'); start3Digit(0); }}
+            >
+              <div>
+                <div className="tp-lobby-card-title">3-Digit Reel Puzzle (2 min)</div>
+                <div className="tp-lobby-card-sub">5 pre-given clues · Crack in 2 minutes</div>
+              </div>
+              <div className="tp-lobby-card-right">
+                <Icon name="ui-timer" size={30} alt="" />
+                <span className="tp-lobby-play-tag">Play ›</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              className="tp-lobby-card is-online"
+              onClick={() => setLockMode('4digit')}
+            >
+              <div>
+                <div className="tp-lobby-card-title">4-Digit Classic Vault</div>
+                <div className="tp-lobby-card-sub">Daily Challenge &amp; 8-attempt Mastermind</div>
+              </div>
+              <div className="tp-lobby-card-right">
+                <Icon name="cat-logic" size={30} alt="" />
+                <span className="tp-lobby-play-tag">Play ›</span>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -765,7 +774,7 @@ export function SudokuMiniGame() {
           {formatTimer(elapsedSec)}
         </span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 62px)', gap: 8, justifyContent: 'center', marginBottom: 18 }}>
+      <div data-snapshot-board="sudoku" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 62px)', gap: 8, justifyContent: 'center', marginBottom: 18 }}>
         {board.map((val, i) => {
           const isGiven = givenBoard[i] !== 0;
           const isSel = selected === i;
@@ -774,6 +783,7 @@ export function SudokuMiniGame() {
             <button
               key={i}
               type="button"
+              data-cell-val={val || ''}
               onClick={() => !isGiven && setSelected(i)}
               style={{
                 width: 62,
