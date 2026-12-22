@@ -181,10 +181,14 @@ export function EmojiFilmGame() {
       <HintTokenButton
         slug="emoji-film"
         disabled={Boolean(finished)}
-        getClue={() => {
+        getClue={(step = 1) => {
           const yr = liveDaily?.puzzle?.public_payload?.year || localItem.year;
           const ind = liveDaily?.puzzle?.public_payload?.industry || localItem.industry;
-          return yr ? `released in ${yr} (${ind})` : `industry: ${ind}`;
+          const h = liveDaily?.puzzle?.public_payload?.hint || hint;
+          if (step === 1) return yr ? `Released in ${yr} (${ind})` : `Industry: ${ind}`;
+          if (step === 2) return h || `Look closely at the ${emojis} story clue`;
+          const ans = String(liveDaily?.puzzle?.public_payload?.answerPreview || localItem.answer || '');
+          return ans ? `Title starts with "${ans[0].toUpperCase()}" (${ans.length} chars)` : `Focus on the ${ind} blockbuster title`;
         }}
       />
       {tries >= 1 && (

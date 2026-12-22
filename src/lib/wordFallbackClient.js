@@ -7,9 +7,11 @@ export async function checkWordWithBackendFallback(wordRaw) {
   if (!/^[A-Z]{3,12}$/.test(word)) return false;
   if (fallbackCache.has(word)) return fallbackCache.get(word);
   try {
-    const res = await apiFetch(`/api/dictionary/check?word=${encodeURIComponent(word)}`);
+    const res = await apiFetch(`/api/dictionary/check?word=${encodeURIComponent(word)}`, { timeoutMs: 10000 });
     const valid = Boolean(res?.valid);
-    fallbackCache.set(word, valid);
+    if (valid || res?.source === 'none') {
+      fallbackCache.set(word, valid);
+    }
     return valid;
   } catch {
     return false;

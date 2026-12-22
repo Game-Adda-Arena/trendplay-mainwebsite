@@ -20,6 +20,7 @@ export default function GamePlayFrame({ game }) {
   const [reportOpen, setReportOpen] = useState(false);
   const [shareMsg, setShareMsg] = useState('');
   const [bannerFailed, setBannerFailed] = useState(false);
+  const [challengeTarget, setChallengeTarget] = useState(null);
   const liveStatus = useGameStatus(game.slug);
   const adsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
 
@@ -28,6 +29,9 @@ export default function GamePlayFrame({ game }) {
     try {
       const saved = window.localStorage.getItem(`${VOTE_KEY_PREFIX}${game.slug}`);
       if (saved === 'like' || saved === 'dislike') setVote(saved);
+      const sp = new URLSearchParams(window.location.search);
+      const ch = Number(sp.get('challenge'));
+      if (Number.isFinite(ch) && ch > 0) setChallengeTarget(Math.round(ch));
     } catch {
       // ignore storage errors
     }
@@ -105,6 +109,27 @@ export default function GamePlayFrame({ game }) {
           </button>
         </div>
       </div>
+
+      {challengeTarget !== null && (
+        <div
+          className="tp-glass"
+          style={{
+            marginBottom: 10,
+            padding: '10px 14px',
+            borderColor: 'var(--magenta)',
+            background: 'rgba(255, 46, 166, 0.12)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            fontSize: '0.88rem',
+            fontWeight: 700
+          }}
+        >
+          <span>🔥 Friend Challenge:</span>
+          <span style={{ color: 'var(--lime)' }}>Beat {challengeTarget} pts in {game.title}!</span>
+        </div>
+      )}
 
       {/* Player Frame */}
       <div className="tp-player-frame" ref={frameRef}>

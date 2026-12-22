@@ -22,7 +22,7 @@ export const GAMES = [
     multiplayer: true,
     featured: true,
     maxAttempts: 5,
-    description: 'Daily 5-letter word deduction with instant tile feedback and sharable grids.',
+    description: 'Free Wordle India-style daily 5-letter Hindi & English word puzzle with instant tile feedback and sharable grids.',
     instructions: [
       'Guess the 5-letter target word in 6 attempts.',
       'Magenta marks the right letter in the exact slot.',
@@ -39,7 +39,7 @@ export const GAMES = [
     hasDaily: true,
     multiplayer: false,
     maxAttempts: 4,
-    description: 'Sort 16 tiles into four secret categories before running out of mistakes.',
+    description: 'Free Connections-style 16-word category puzzle — group 4 hidden themes before running out of mistakes.',
     instructions: [
       'Pick 4 tiles that share a hidden link.',
       'Submit to lock in the group.',
@@ -57,7 +57,7 @@ export const GAMES = [
     hasDaily: true,
     multiplayer: false,
     maxAttempts: 12,
-    description: 'Morph the start word into the destination word changing one letter per step.',
+    description: 'Free daily 4-letter Word Ladder puzzle — morph the start word into the target word one letter at a time.',
     instructions: [
       'Change exactly one letter per move.',
       'Reach the target word in as few moves as possible.',
@@ -75,7 +75,7 @@ export const GAMES = [
     hasDaily: true,
     multiplayer: true,
     maxAttempts: 8,
-    description: 'Crack a hidden 4-digit PIN using exact and misplaced digit signals.',
+    description: 'Free 4-digit PIN & Mastermind-style code-breaking puzzle using exact and misplaced digit signals.',
     instructions: [
       'Enter any 4-digit code (0–9).',
       'Exact indicates right digit in the right slot.',

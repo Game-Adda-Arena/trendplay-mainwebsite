@@ -50,6 +50,7 @@ export function ShabdGuessGame() {
   const [shake, setShake] = useState(false);
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
+  const [undoUsed, setUndoUsed] = useState(false);
 
   const keyColors = useMemo(() => {
     const rank = { absent: 1, present: 2, correct: 3 };
@@ -177,6 +178,7 @@ export function ShabdGuessGame() {
     setInput('');
     setError('');
     setFinished(null);
+    setUndoUsed(false);
   }
 
   if (!dailyReady) {
@@ -210,17 +212,61 @@ export function ShabdGuessGame() {
       <HintTokenButton
         slug="shabd-guess"
         disabled={Boolean(finished)}
-        getClue={() => {
-          const ans = String(liveDaily?.puzzle?.public_payload?.answerPreview || target || '').toUpperCase();
-          if (ans && roundOffset === 0 && !liveDaily) {
-            return `starts with ${ans[0]} (${ans.length} letters)`;
+        getClue={(step = 1) => {
+          const isPractice = !liveDaily || Boolean(randomWord) || roundOffset > 0;
+          const ans = String((!isPractice ? liveDaily?.puzzle?.public_payload?.answerPreview : target) || '').toUpperCase();
+          if (step === 1) {
+            if (!isPractice && liveDaily?.puzzle?.public_payload?.hint) {
+              return liveDaily.puzzle.public_payload.hint;
+            }
+            if (ans) {
+              const vowels = ans.split('').filter((c) => 'AEIOU'.includes(c)).length;
+              return `5-letter word with ${vowels} vowel${vowels === 1 ? '' : 's'} (starts with ${ans[0]} or related theme)`;
+            }
+            return 'Test common vowels (A, E, I, O) and consonants (R, S, T, L, N)';
           }
-          if (target && (!liveDaily || randomWord || roundOffset > 0)) {
-            return `starts with ${target[0]} (${target.length} letters)`;
+          if (ans) {
+            const greenIndices = new Set();
+            const foundChars = new Set();
+            for (const g of guesses) {
+              (g.marks || []).forEach((m, idx) => {
+                if (m === 'correct') {
+                  greenIndices.add(idx);
+                  foundChars.add(g.word[idx]);
+                } else if (m === 'present') {
+                  foundChars.add(g.word[idx]);
+                }
+              });
+            }
+            if (step === 2) {
+              const missing = ans.split('').find((ch) => !foundChars.has(ch));
+              return missing ? `Try including letter "${missing}" in your next guess` : `All letters found — focus on positions!`;
+            }
+            const missingIdx = [0, 1, 2, 3, 4].find((i) => !greenIndices.has(i));
+            if (missingIdx !== undefined) {
+              return `Position ${missingIdx + 1} is "${ans[missingIdx]}"`;
+            }
           }
-          return `${new Set(guesses.flatMap((g) => g.word.split(''))).size} letters tested so far · try vowels A, E, I, O`;
+          return `${new Set(guesses.flatMap((g) => g.word.split(''))).size} letters tested so far · narrow down unplaced yellows`;
         }}
       />
+      {(!liveDaily || Boolean(randomWord) || roundOffset > 0) && guesses.length > 0 && !finished && !undoUsed && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 10 }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ minHeight: 32, fontSize: '0.75rem' }}
+            onClick={() => {
+              const last = guesses[guesses.length - 1];
+              setGuesses((prev) => prev.slice(0, -1));
+              setInput(last?.word || '');
+              setUndoUsed(true);
+            }}
+          >
+            ↩ Undo Last Word (1x)
+          </button>
+        </div>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
         {Array.from({ length: SHABD_MAX_ATTEMPTS }).map((_, r) => {
           const entry = guesses[r];
@@ -312,6 +358,54 @@ const CONNECTION_SETS = [
     { name: 'Planets', color: '#7CF7C4', items: ['MARS', 'VENUS', 'SATURN', 'JUPITER'] },
     { name: 'Coffee Drinks', color: '#60A5FA', items: ['LATTE', 'MOCHA', 'ESPRESSO', 'AMERICANO'] },
     { name: 'File Extensions', color: '#F5D042', items: ['WEBP', 'JSON', 'SQL', 'HTML'] }
+  ],
+  [
+    { name: 'IPL Teams', color: '#FF2EA6', items: ['CSK', 'RCB', 'KKR', 'MI'] },
+    { name: 'Indian Spices', color: '#7CF7C4', items: ['JEERA', 'HALDI', 'ELAICHI', 'AJWAIN'] },
+    { name: 'Social Apps', color: '#60A5FA', items: ['REELS', 'SHORTS', 'SNAP', 'STATUS'] },
+    { name: 'Currencies', color: '#F5D042', items: ['RUPEE', 'DOLLAR', 'EURO', 'YEN'] }
+  ],
+  [
+    { name: 'Bollywood Eras', color: '#FF2EA6', items: ['DDLJ', 'SHOLAY', 'LAGAAN', 'DANGAL'] },
+    { name: 'Keyboard Keys', color: '#7CF7C4', items: ['SHIFT', 'ENTER', 'SPACE', 'ESCAPE'] },
+    { name: 'Indian Sweets', color: '#60A5FA', items: ['JALEBI', 'BARFI', 'LADOO', 'KHEER'] },
+    { name: 'Olympic Sports', color: '#F5D042', items: ['ARCHERY', 'BOXING', 'ROWING', 'FENCING'] }
+  ],
+  [
+    { name: 'Hill Stations', color: '#FF2EA6', items: ['SHIMLA', 'MANALI', 'OOTY', 'DARJEELING'] },
+    { name: 'Web Browsers', color: '#7CF7C4', items: ['CHROME', 'SAFARI', 'FIREFOX', 'EDGE'] },
+    { name: 'Musical Instruments', color: '#60A5FA', items: ['SITAR', 'TABLA', 'FLUTE', 'GUITAR'] },
+    { name: 'Weather Types', color: '#F5D042', items: ['MONSOON', 'CYCLONE', 'DRIZZLE', 'FOG'] }
+  ],
+  [
+    { name: 'Chai Accompaniments', color: '#FF2EA6', items: ['SAMOSA', 'PAKORA', 'RUSK', 'KACHORI'] },
+    { name: 'Gemstones', color: '#7CF7C4', items: ['RUBY', 'EMERALD', 'TOPAZ', 'PEARL'] },
+    { name: 'Programming Languages', color: '#60A5FA', items: ['PYTHON', 'JAVA', 'RUST', 'SWIFT'] },
+    { name: 'Greek Letters', color: '#F5D042', items: ['ALPHA', 'BETA', 'GAMMA', 'OMEGA'] }
+  ],
+  [
+    { name: 'Indian Rivers', color: '#FF2EA6', items: ['GANGA', 'YAMUNA', 'KAVERI', 'NARMADA'] },
+    { name: 'Board Games', color: '#7CF7C4', items: ['LUDO', 'CARROM', 'CHESS', 'JACKAROO'] },
+    { name: 'Citrus Fruits', color: '#60A5FA', items: ['LEMON', 'ORANGE', 'LIME', 'POMELO'] },
+    { name: 'Camera Shots', color: '#F5D042', items: ['CLOSEUP', 'PAN', 'ZOOM', 'TILT'] }
+  ],
+  [
+    { name: 'Desi Breakfast', color: '#FF2EA6', items: ['POHA', 'UPMA', 'IDLI', 'PARATHA'] },
+    { name: 'Cloud Providers', color: '#7CF7C4', items: ['AWS', 'AZURE', 'GCP', 'VERCEL'] },
+    { name: 'Ocean Giants', color: '#60A5FA', items: ['WHALE', 'SHARK', 'ORCA', 'DOLPHIN'] },
+    { name: 'Time Units', color: '#F5D042', items: ['SECOND', 'MINUTE', 'DECADE', 'CENTURY'] }
+  ],
+  [
+    { name: 'Cricket Legends', color: '#FF2EA6', items: ['SACHIN', 'DHONI', 'KOHLI', 'ROHIT'] },
+    { name: 'Car Brands', color: '#7CF7C4', items: ['TATA', 'MAHINDRA', 'HONDA', 'TOYOTA'] },
+    { name: 'Dance Styles', color: '#60A5FA', items: ['KATHAK', 'BHANGRA', 'GARBA', 'SALSA'] },
+    { name: 'Shapes', color: '#F5D042', items: ['SQUARE', 'CIRCLE', 'HEXAGON', 'PRISM'] }
+  ],
+  [
+    { name: 'Indian Festivals', color: '#FF2EA6', items: ['DIWALI', 'HOLI', 'ONAM', 'PONGAL'] },
+    { name: 'Metals', color: '#7CF7C4', items: ['GOLD', 'SILVER', 'COPPER', 'BRASS'] },
+    { name: 'Pizza Toppings', color: '#60A5FA', items: ['PANEER', 'OLIVE', 'ONION', 'JALAPENO'] },
+    { name: 'AI Terms', color: '#F5D042', items: ['PROMPT', 'TOKEN', 'MODEL', 'VECTOR'] }
   ]
 ];
 
@@ -527,7 +621,19 @@ const LADDERS = [
   { start: 'COLD', target: 'WARM', par: 4, hint: 'First step: change one letter to make a rope or string.' },
   { start: 'HEAD', target: 'TAIL', par: 5, hint: 'First step: change one letter to get a word meaning to mend.' },
   { start: 'DARK', target: 'DAWN', par: 2, hint: 'First step: swap one letter near the end for a mild expletive.' },
-  { start: 'LOVE', target: 'HATE', par: 4, hint: 'First step: change one letter to make a small coastal bay.' }
+  { start: 'LOVE', target: 'HATE', par: 4, hint: 'First step: change one letter to make a small coastal bay.' },
+  { start: 'FIRE', target: 'WOOD', par: 5, hint: 'Try changing FIRE -> FORE -> FORD -> FOOD -> WOOD.' },
+  { start: 'LEAD', target: 'GOLD', par: 4, hint: 'Try changing LEAD -> LOAD -> GOAD -> GOLD.' },
+  { start: 'PLAY', target: 'GAME', par: 5, hint: 'Try changing PLAY -> PLAN -> ... or PALE -> GALE -> GAME.' },
+  { start: 'WORK', target: 'PLAY', par: 6, hint: 'Try WORK -> PORK -> ... or WORD -> WARD -> ...' },
+  { start: 'MIND', target: 'BODY', par: 5, hint: 'Try changing MIND -> BIND -> BOND -> BONY -> BODY.' },
+  { start: 'FAST', target: 'SLOW', par: 5, hint: 'Try FAST -> LAST -> LOST -> SLOT -> SLOW.' },
+  { start: 'HARD', target: 'EASY', par: 5, hint: 'Try HARD -> CARD -> CARE -> CASE -> EASE -> EASY.' },
+  { start: 'SAND', target: 'WAVE', par: 4, hint: 'Try SAND -> WAND -> WANE -> WAVE.' },
+  { start: 'STAR', target: 'MOON', par: 5, hint: 'Try STAR -> SOAR -> SOON -> MOON.' },
+  { start: 'KING', target: 'PAWN', par: 5, hint: 'Try KING -> PING -> PANG -> PANE -> PAWN.' },
+  { start: 'RAIN', target: 'SNOW', par: 5, hint: 'Try RAIN -> PAIN -> PAWN -> ... or SHOW -> SNOW.' },
+  { start: 'BOOK', target: 'PAGE', par: 5, hint: 'Try BOOK -> BACK -> PACK -> PACE -> PAGE.' }
 ];
 
 function diffCount(a, b) {
@@ -554,6 +660,7 @@ export function WordLadderGame() {
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const [finished, setFinished] = useState(null);
+  const [undoUsed, setUndoUsed] = useState(false);
 
   useEffect(() => {
     let mounted = true;

@@ -2,12 +2,12 @@ export function getApiBaseUrl() {
   return (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/$/, '');
 }
 
-export async function apiFetch(path, { token, method = 'GET', body, timeoutMs = 2500 } = {}) {
+export async function apiFetch(path, { token, method = 'GET', body, timeoutMs = 8000 } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  const timer = controller ? setTimeout(() => controller.abort('Request timed out'), timeoutMs) : null;
 
   try {
     const res = await fetch(`${getApiBaseUrl()}${path}`, {
@@ -34,6 +34,13 @@ export async function apiFetch(path, { token, method = 'GET', body, timeoutMs = 
       throw err;
     }
     return data;
+  } catch (err) {
+    if (err?.name === 'AbortError' || String(err).includes('timed out')) {
+      const timeoutErr = new Error('Connection is slow — please try again.');
+      timeoutErr.code = 'TIMEOUT';
+      throw timeoutErr;
+    }
+    throw err;
   } finally {
     if (timer) clearTimeout(timer);
   }

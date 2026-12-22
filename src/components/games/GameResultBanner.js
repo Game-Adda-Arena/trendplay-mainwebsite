@@ -342,8 +342,11 @@ export default function GameResultBanner({ won, score, answer, gameTitle, shareT
   const [inviteCopied, setInviteCopied] = useState(false);
 
   async function handleInviteFriend() {
-    const shareUrl = typeof window !== 'undefined' ? window.location.href : 'https://www.trendplay.online';
-    const text = `Challenge me on TRENDPLAY! Let's play ${title} → ${shareUrl}`;
+    const baseHref = typeof window !== 'undefined' ? window.location.href.split('?')[0] : 'https://www.trendplay.online';
+    const shareUrl = score > 0 ? `${baseHref}?challenge=${encodeURIComponent(score)}` : baseHref;
+    const text = score > 0
+      ? `I scored ${score} in ${title} on TRENDPLAY! Can you beat my score? → ${shareUrl}`
+      : `Challenge me on TRENDPLAY! Let's play ${title} → ${shareUrl}`;
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
         await navigator.share({ title: `Play ${title} on TRENDPLAY`, text, url: shareUrl });

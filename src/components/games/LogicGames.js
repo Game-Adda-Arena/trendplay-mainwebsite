@@ -180,11 +180,24 @@ export function LockCodeGame() {
       <HintTokenButton
         slug="lock-code"
         disabled={Boolean(finished)}
-        getClue={() => {
+        getClue={(step = 1) => {
           if (!liveDaily || practiceOffset > 0) {
-            return `first digit is ${secret[0]}`;
+            const sum = secret.split('').reduce((a, b) => a + Number(b), 0);
+            if (step === 1) return `All 4 digits add up to ${sum}`;
+            const greenIdx = new Set();
+            for (const g of guesses) {
+              (g.marks || []).forEach((m, i) => { if (m === 'correct') greenIdx.add(i); });
+            }
+            if (step === 2) {
+              const idx = [0, 1, 2, 3].find((i) => !greenIdx.has(i)) ?? 0;
+              return `Code contains digit ${secret[idx]}`;
+            }
+            const spot = [0, 1, 2, 3].find((i) => !greenIdx.has(i)) ?? 0;
+            return `Digit ${spot + 1} is ${secret[spot]}`;
           }
-          return 'try digits 0–9 with no repeats first to narrow down exact slots';
+          if (step === 1) return 'Try 1234 then 5678 to quickly find which digits are in the PIN';
+          if (step === 2) return 'Note exact matches first, then swap remaining digits';
+          return 'Repeat digits are allowed in Lock Code!';
         }}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
