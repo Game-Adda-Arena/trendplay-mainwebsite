@@ -8,6 +8,7 @@ import Icon from '@/components/Icon';
 export default function HintTokenButton({ slug, getClue, disabled = false, maxSteps = 3 }) {
   const [count, setCount] = useState(0);
   const [clues, setClues] = useState([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -28,7 +29,7 @@ export default function HintTokenButton({ slug, getClue, disabled = false, maxSt
       {clues.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
           {clues.map((c, idx) => (
-            <span key={idx} className="pill pill-compact active" style={{ gap: 8, fontSize: '0.8rem' }}>
+            <span key={idx} className="pill pill-compact active" style={{ gap: 8, fontSize: '0.8rem', height: 'auto', padding: '6px 12px', whiteSpace: 'normal', textAlign: 'center' }}>
               <Icon name="ui-hint" size={16} alt="" />
               <span>Hint {idx + 1}: {c}</span>
             </span>
@@ -39,19 +40,26 @@ export default function HintTokenButton({ slug, getClue, disabled = false, maxSt
         <button
           type="button"
           className="btn btn-secondary btn-sm"
+          disabled={loading}
           style={{ minHeight: 36, fontSize: '0.78rem', gap: 8 }}
-          onClick={() => {
-            const res = consumeHint(slug);
-            if (res.ok) {
-              setCount(res.remaining);
+          onClick={async () => {
+            if (loading) return;
+            setLoading(true);
+            try {
               const nextStep = clues.length + 1;
-              const clueText = typeof getClue === 'function' ? getClue(nextStep) : 'Clue unlocked!';
-              setClues((prev) => [...prev, clueText]);
+              const clueText = typeof getClue === 'function' ? await getClue(nextStep) : 'Clue unlocked!';
+              const res = consumeHint(slug);
+              if (res.ok) {
+                setCount(res.remaining);
+                setClues((prev) => [...prev, clueText || 'Clue unlocked!']);
+              }
+            } finally {
+              setLoading(false);
             }
           }}
         >
           <Icon name="ui-hint" size={18} alt="" />
-          <span>{clues.length > 0 ? `Next hint (${count} left)` : `Use hint (${count} left)`}</span>
+          <span>{loading ? 'Loading hint...' : clues.length > 0 ? `Next hint (${count} left)` : `Use hint (${count} left)`}</span>
         </button>
       ) : count === 0 ? (
         <Link href="/shop" className="muted" style={{ fontSize: '0.76rem', textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 6 }}>

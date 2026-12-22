@@ -6,7 +6,7 @@ import { getIstDateString } from '@/lib/games';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } from '@/lib/dailyClient';
 import { isValidLadderWord } from '@/lib/wordDictionary';
 import { SHABD_MAX_ATTEMPTS, SHABD_WORD_LIST, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
-import { checkWordWithBackendFallback } from '@/lib/wordFallbackClient';
+import { checkWordWithBackendFallback, fetchWordDefinition, fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
 
@@ -205,25 +205,27 @@ export function ShabdGuessGame() {
             {liveDaily && roundOffset === 0 && !randomWord ? 'Practice Fresh Word' : 'New Practice Word'}
           </button>
         </div>
-        {liveDaily?.puzzle?.public_payload?.hint && roundOffset === 0 && !randomWord && (
+        {liveDaily?.puzzle?.public_payload?.hint && roundOffset === 0 && !randomWord && !/^Starts with "/i.test(liveDaily.puzzle.public_payload.hint) && (
           <span className="muted">Hint: {liveDaily.puzzle.public_payload.hint}</span>
         )}
       </div>
       <HintTokenButton
         slug="shabd-guess"
         disabled={Boolean(finished)}
-        getClue={(step = 1) => {
+        getClue={async (step = 1) => {
           const isPractice = !liveDaily || Boolean(randomWord) || roundOffset > 0;
-          const ans = String((!isPractice ? liveDaily?.puzzle?.public_payload?.answerPreview : target) || '').toUpperCase();
-          if (step === 1) {
-            if (!isPractice && liveDaily?.puzzle?.public_payload?.hint) {
-              return liveDaily.puzzle.public_payload.hint;
-            }
-            if (ans) {
-              const vowels = ans.split('').filter((c) => 'AEIOU'.includes(c)).length;
-              return `5-letter word with ${vowels} vowel${vowels === 1 ? '' : 's'} (starts with ${ans[0]} or related theme)`;
-            }
-            return 'Test common vowels (A, E, I, O) and consonants (R, S, T, L, N)';
+          if (!isPractice) {
+            const serverClue = await fetchDailyHint('shabd-guess', step, guesses.map((g) => g.word));
+            if (serverClue) return serverClue;
+          }
+          const ans = String(target || '').toUpperCase();
+          if (step === 1 && ans) {
+            const def = await fetchWordDefinition(ans);
+            const vowels = ans.split('').filter((c) => 'AEIOU'.includes(c)).length;
+            const hasRepeat = new Set(ans.split('')).size < ans.length;
+            return def
+              ? `${def} (${vowels} vowel${vowels === 1 ? '' : 's'})`
+              : `${vowels} vowel${vowels === 1 ? '' : 's'}, ${hasRepeat ? 'has repeated letters' : 'all 5 letters are unique'}`;
           }
           if (ans) {
             const greenIndices = new Set();
@@ -240,14 +242,14 @@ export function ShabdGuessGame() {
             }
             if (step === 2) {
               const missing = ans.split('').find((ch) => !foundChars.has(ch));
-              return missing ? `Try including letter "${missing}" in your next guess` : `All letters found — focus on positions!`;
+              return missing ? `Try using letter "${missing}" in your next guess` : `You already have all the letters — focus on positions!`;
             }
             const missingIdx = [0, 1, 2, 3, 4].find((i) => !greenIndices.has(i));
             if (missingIdx !== undefined) {
-              return `Position ${missingIdx + 1} is "${ans[missingIdx]}"`;
+              return `Letter "${ans[missingIdx]}" is in position ${missingIdx + 1}`;
             }
           }
-          return `${new Set(guesses.flatMap((g) => g.word.split(''))).size} letters tested so far · narrow down unplaced yellows`;
+          return `${new Set(guesses.flatMap((g) => g.word.split(''))).size} letters tested so far`;
         }}
       />
       {(!liveDaily || Boolean(randomWord) || roundOffset > 0) && guesses.length > 0 && !finished && !undoUsed && (

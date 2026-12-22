@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { apiFetch } from '@/lib/api';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
+import { fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
 
@@ -181,7 +182,11 @@ export function EmojiFilmGame() {
       <HintTokenButton
         slug="emoji-film"
         disabled={Boolean(finished)}
-        getClue={(step = 1) => {
+        getClue={async (step = 1) => {
+          if (isLive) {
+            const serverClue = await fetchDailyHint('emoji-film', step, []);
+            if (serverClue) return serverClue;
+          }
           const yr = liveDaily?.puzzle?.public_payload?.year || localItem.year;
           const ind = liveDaily?.puzzle?.public_payload?.industry || localItem.industry;
           const h = liveDaily?.puzzle?.public_payload?.hint || hint;

@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } from '@/lib/dailyClient';
+import { fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
 
@@ -180,7 +181,11 @@ export function LockCodeGame() {
       <HintTokenButton
         slug="lock-code"
         disabled={Boolean(finished)}
-        getClue={(step = 1) => {
+        getClue={async (step = 1) => {
+          if (liveDaily && practiceOffset === 0) {
+            const serverClue = await fetchDailyHint('lock-code', step, guesses.map((g) => g.code));
+            if (serverClue) return serverClue;
+          }
           if (!liveDaily || practiceOffset > 0) {
             const sum = secret.split('').reduce((a, b) => a + Number(b), 0);
             if (step === 1) return `All 4 digits add up to ${sum}`;
@@ -195,9 +200,7 @@ export function LockCodeGame() {
             const spot = [0, 1, 2, 3].find((i) => !greenIdx.has(i)) ?? 0;
             return `Digit ${spot + 1} is ${secret[spot]}`;
           }
-          if (step === 1) return 'Try 1234 then 5678 to quickly find which digits are in the PIN';
-          if (step === 2) return 'Note exact matches first, then swap remaining digits';
-          return 'Repeat digits are allowed in Lock Code!';
+          return 'Try 1234 then 5678 to narrow down exact digits';
         }}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
