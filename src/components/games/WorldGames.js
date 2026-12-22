@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
 import GameResultBanner from './GameResultBanner';
+import HintTokenButton from './HintTokenButton';
 
 const FLAGS = [
   { code: 'IN', name: 'India', options: ['India', 'Ireland', 'Italy', 'Japan'] },
@@ -155,6 +156,7 @@ export function FlagGuessGame() {
   const [idx, setIdx] = useState(0);
   const [streak, setStreak] = useState(0);
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [tries, setTries] = useState(0);
@@ -181,7 +183,7 @@ export function FlagGuessGame() {
         setTries(res.session.attemptsUsed || 0);
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -223,6 +225,14 @@ export function FlagGuessGame() {
     }
   }
 
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
+  }
+
   return (
     <div className="panel game-stage" style={{ textAlign: 'center' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
@@ -232,6 +242,17 @@ export function FlagGuessGame() {
       <div style={{ width: 220, height: 146, margin: '0 auto 20px', borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border-strong)' }}>
         <FlagSvg code={flagCode} stripes={stripes} dir={dir} />
       </div>
+      <HintTokenButton
+        slug="flag-guess"
+        resetKey={idx}
+        disabled={Boolean(finished)}
+        getClue={() => {
+          const ans = isLive ? '' : localItem.name;
+          const wrong = options.filter((o) => !ans || o !== ans);
+          if (ans) return `50-50: Not "${wrong[0]}"${wrong[1] ? ` or "${wrong[1]}"` : ''}`;
+          return `Look at the flag colors & layout (${options.length} choices).`;
+        }}
+      />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
         {options.map((opt) => (
           <button key={opt} type="button" className="btn btn-secondary" onClick={() => pick(opt)} disabled={Boolean(finished) || submitting}>
@@ -283,6 +304,7 @@ export function CountryGuessGame() {
   const [idx, setIdx] = useState(0);
   const localCountry = COUNTRIES[idx % COUNTRIES.length];
   const [liveDaily, setLiveDaily] = useState(null);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [revealed, setRevealed] = useState(1);
@@ -303,7 +325,7 @@ export function CountryGuessGame() {
         setRevealed(Math.min(res.puzzle.public_payload.clues.length, (res.session.attemptsUsed || 0) + 1));
         if (res.session.completed) setFinished({ won: res.session.won, score: res.session.score || 0, answer: res.session.answer, restored: true });
       }
-    });
+    }).finally(() => { if (mounted) setDailyReady(true); });
     return () => { mounted = false; };
   }, []);
 
@@ -349,11 +371,29 @@ export function CountryGuessGame() {
     }
   }
 
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
+  }
+
   return (
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
         <span className="badge badge-lime">{isLive ? 'Daily Challenge' : 'Practice Mode'}</span>
       </div>
+      <HintTokenButton
+        slug="country-guess"
+        resetKey={idx}
+        disabled={Boolean(finished)}
+        getClue={() => {
+          if (revealed < clues.length) return clues[revealed];
+          const ans = isLive ? '' : localCountry.name;
+          return ans ? `Starts with "${ans[0]}" (${ans.length} letters)` : 'Use the revealed clues above!';
+        }}
+      />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
         {clues.slice(0, revealed).map((c, i) => (
           <div key={i} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '12px 14px' }}>

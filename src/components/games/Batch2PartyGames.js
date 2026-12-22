@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { playSound } from '@/lib/sound';
 import GameResultBanner from './GameResultBanner';
+import HintTokenButton from './HintTokenButton';
 
 /* ============================================================================
  * 1. UNDERCOVER / IMPOSTER (Pass & Play 3-6 Players)
@@ -360,6 +361,15 @@ export function BollywoodCricketTriviaGame() {
 
       {!finished ? (
         <div style={{ maxWidth: 480, margin: '0 auto' }}>
+          <HintTokenButton
+            slug="bollywood-cricket-trivia"
+            resetKey={idx}
+            disabled={picked !== null}
+            getClue={() => {
+              const wrongOpts = current.opts.filter((_, i) => i !== current.a);
+              return `50-50: Not "${wrongOpts[0]}" or "${wrongOpts[1]}"`;
+            }}
+          />
           <h3 style={{ margin: '0 0 16px', lineHeight: 1.45 }}>{current.q}</h3>
           <div style={{ display: 'grid', gap: 10 }}>
             {current.opts.map((opt, i) => {

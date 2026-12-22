@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import GameResultBanner from './GameResultBanner';
+import HintTokenButton from './HintTokenButton';
 
 const WORD_BLANKS_BANK = [
   { word: 'CAKE', hint: 'Sweet baked dessert' },
@@ -169,6 +170,18 @@ export function WordBlanksGame() {
           )}
         </div>
       </div>
+
+      {mode === 'solo' && (
+        <HintTokenButton
+          slug="word-blanks"
+          resetKey={entry.word}
+          disabled={Boolean(finished)}
+          getClue={() => {
+            const unguessed = activeWord.split('').filter((ch) => !guessed.includes(ch));
+            return unguessed.length ? `Word contains letter "${unguessed[0]}"` : 'All letters already guessed!';
+          }}
+        />
+      )}
 
       {mode === 'bot' && !botLockedWord && (
         <form

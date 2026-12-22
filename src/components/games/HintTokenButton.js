@@ -17,7 +17,7 @@ export default function HintTokenButton({ slug, resetKey, getClue, disabled = fa
   useEffect(() => {
     const sync = () => {
       const eco = readEconomy();
-      setCount(eco.hints?.[slug] || 0);
+      setCount((eco.hints?.[slug] || 0) + (eco.hints?.universal || 0));
     };
     sync();
     window.addEventListener('trendplay:economy-updated', sync);

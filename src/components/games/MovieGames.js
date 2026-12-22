@@ -46,7 +46,7 @@ export function EmojiFilmGame() {
   const [mode, setMode] = useState('easy'); // easy (A/B/C/D options) | normal (typed)
   const localItem = EMOJI_MOVIES[idx % EMOJI_MOVIES.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [tries, setTries] = useState(0);
@@ -550,6 +550,20 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
         </span>
         <span className="muted" style={{ fontSize: '0.8rem' }}>Par {pair.par}</span>
       </div>
+      <HintTokenButton
+        slug="film-link"
+        resetKey={pairIdx}
+        disabled={Boolean(finished)}
+        getClue={() => {
+          if (currentNode.type === 'movie' && castList.length > 0) {
+            return `Top billed star in ${currentNode.title}: ${castList[0].name}`;
+          }
+          if (currentNode.type === 'person' && creditList.length > 0) {
+            return `Notable film with ${currentNode.title}: ${creditList[0].title}`;
+          }
+          return `Goal: connect ${pair.start.title} to ${pair.target.title} in ~${pair.par} hops`;
+        }}
+      />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10, marginBottom: 16 }}>
         <div className="panel" style={{ padding: 10, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 8 }}>
@@ -722,7 +736,7 @@ export function DialogueGuessGame() {
   const [idx, setIdx] = useState(0);
   const localItem = DIALOGUES[idx % DIALOGUES.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [clueShown, setClueShown] = useState(false);
@@ -809,6 +823,20 @@ export function DialogueGuessGame() {
       <blockquote style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: '1.5rem', margin: '12px 0 18px', color: 'var(--lime)' }}>
         {quote}
       </blockquote>
+      <HintTokenButton
+        slug="dialogue-guess"
+        resetKey={idx}
+        disabled={Boolean(finished)}
+        getClue={async (step = 1) => {
+          if (isLive) {
+            const serverClue = await fetchDailyHint('dialogue-guess', step, []);
+            if (serverClue) return serverClue;
+          }
+          if (step === 1 && clue) return clue;
+          const wrong = options.filter((o) => o !== localItem.answer);
+          return wrong.length ? `Not "${wrong[0]}"${wrong[1] ? ` or "${wrong[1]}"` : ''}` : 'Focus on the iconic quote!';
+        }}
+      />
       {clueShown && clue ? (
         <p className="muted" style={{ marginBottom: 16 }}>Clue: {clue}</p>
       ) : clue ? (
@@ -847,7 +875,7 @@ export function SongGuessGame() {
   const [idx, setIdx] = useState(0);
   const localItem = SONGS[idx % SONGS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [extra, setExtra] = useState(false);
@@ -931,6 +959,20 @@ export function SongGuessGame() {
         </div>
       </div>
       <p style={{ fontSize: '1.25rem', fontStyle: 'italic', marginBottom: 10 }}>{lines[0]}</p>
+      <HintTokenButton
+        slug="song-guess"
+        resetKey={idx}
+        disabled={Boolean(finished)}
+        getClue={async (step = 1) => {
+          if (isLive) {
+            const serverClue = await fetchDailyHint('song-guess', step, []);
+            if (serverClue) return serverClue;
+          }
+          if (step === 1 && lines[1]) return lines[1];
+          const wrong = options.filter((o) => o !== localItem.answer);
+          return wrong.length ? `Eliminated: not "${wrong[0]}"${wrong[1] ? ` or "${wrong[1]}"` : ''}` : 'Listen to the lyrics!';
+        }}
+      />
       {extra && lines[1] ? (
         <p className="muted" style={{ marginBottom: 16 }}>{lines[1]}</p>
       ) : lines[1] ? (

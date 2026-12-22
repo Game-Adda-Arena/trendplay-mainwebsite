@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { getIstDateString } from '@/lib/games';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt, saveGuestDailyState } from '@/lib/dailyClient';
-import { isValidLadderWord } from '@/lib/wordDictionary';
+import { isValidLadderWord, findNextLadderStep } from '@/lib/wordDictionary';
 import { SHABD_MAX_ATTEMPTS, SHABD_WORD_LIST, isValidFiveLetterWord } from '@/lib/fiveLetterDictionary';
 import { checkWordWithBackendFallback, fetchWordDefinition, fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
@@ -42,7 +42,7 @@ export function ShabdGuessGame() {
     [randomWord, roundOffset]
   );
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
@@ -427,7 +427,8 @@ export function ConnectionsGame() {
   const [shuffleTick, setShuffleTick] = useState(0);
   const groups = CONNECTION_SETS[setIdx % CONNECTION_SETS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
+  const [wrongFlash, setWrongFlash] = useState([]);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -528,6 +529,8 @@ export function ConnectionsGame() {
     } else {
       const nextMistakes = mistakes + 1;
       setMistakes(nextMistakes);
+      setWrongFlash([...selected]);
+      setTimeout(() => setWrongFlash([]), 700);
       setSelected([]);
       setFeedback('Not quite — try another 4-tile link.');
       if (nextMistakes >= 4) {
@@ -566,6 +569,19 @@ export function ConnectionsGame() {
           </button>
         </div>
       </div>
+      <HintTokenButton
+        slug="word-groups"
+        resetKey={setIdx}
+        disabled={Boolean(finished)}
+        getClue={(step = 1) => {
+          const unsolved = groups.filter((g) => !solved.some((s) => s.name === g.name));
+          const pickGroup = unsolved[0];
+          if (!pickGroup) return 'All groups solved!';
+          if (step === 1) return `Look for 2 linked words: ${pickGroup.items[0]} & ${pickGroup.items[1]}`;
+          if (step === 2) return `Category clue: "${pickGroup.name || 'Hidden theme'}"`;
+          return `3 words in one group: ${pickGroup.items.slice(0, 3).join(', ')}`;
+        }}
+      />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
         {solved.map((g) => (
           <div key={g.name} style={{ background: g.color, color: '#080909', borderRadius: 10, padding: '12px 16px', textAlign: 'center', fontWeight: 700 }}>
@@ -578,6 +594,7 @@ export function ConnectionsGame() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8, marginBottom: 16 }}>
         {remaining.map((tile) => {
           const active = selected.includes(tile.word);
+          const isWrong = wrongFlash.includes(tile.word);
           return (
             <button
               key={tile.word}
@@ -586,9 +603,9 @@ export function ConnectionsGame() {
               style={{
                 minHeight: 54,
                 borderRadius: 10,
-                border: active ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
-                background: active ? 'var(--lime-dim)' : 'var(--bg)',
-                color: active ? 'var(--lime)' : 'var(--text)',
+                border: isWrong ? '2px solid #FB7185' : active ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
+                background: isWrong ? 'rgba(251, 113, 133, 0.2)' : active ? 'var(--lime-dim)' : 'var(--bg)',
+                color: isWrong ? '#FB7185' : active ? 'var(--lime)' : 'var(--text)',
                 fontWeight: 700,
                 fontSize: '0.82rem',
                 padding: '6px'
@@ -656,7 +673,7 @@ export function WordLadderGame() {
   const [idx, setIdx] = useState(0);
   const localLadder = LADDERS[idx % LADDERS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -701,11 +718,8 @@ export function WordLadderGame() {
       return;
     }
     if (startWord.length === 4 && !isValidLadderWord(w)) {
-      const apiValid = await checkWordWithBackendFallback(w);
-      if (!apiValid) {
-        setError(`${w} is not in the Word Ladder dictionary.`);
-        return;
-      }
+      setError(`${w} is not a common 4-letter English word.`);
+      return;
     }
     if (diffCount(prev, w) !== 1) {
       setError(`Change exactly ONE letter from ${prev}.`);
@@ -757,9 +771,19 @@ export function WordLadderGame() {
     setFinished(null);
   }
 
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
+  }
+
+  const usedSteps = Math.max(0, steps.length - 1);
+
   return (
     <div className="panel game-stage">
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, fontSize: '0.8rem', flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span className="badge badge-lime">
             {isLive ? 'Daily Challenge' : 'Local Practice Mode'}
@@ -768,7 +792,20 @@ export function WordLadderGame() {
             {isLive ? 'Practice Fresh' : 'New Ladder'}
           </button>
         </div>
+        <span style={{ fontWeight: 700, color: usedSteps > par ? 'var(--amber)' : 'var(--cyan)' }}>
+          Steps: {usedSteps} · Par {par} (max 12)
+        </span>
       </div>
+      <HintTokenButton
+        slug="word-ladder"
+        resetKey={idx}
+        disabled={Boolean(finished)}
+        getClue={() => {
+          const cur = steps[steps.length - 1];
+          const nextWord = findNextLadderStep(cur, targetWord);
+          return nextWord ? `Next step toward ${targetWord}: try ${nextWord}` : `Change 1 letter from ${cur} toward ${targetWord}`;
+        }}
+      />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
         <div><span className="muted">START</span> <strong style={{ fontSize: '1.3rem', marginLeft: 8 }}>{startWord}</strong></div>
         <div style={{ color: 'var(--lime)', fontSize: '0.85rem', fontWeight: 700 }}>PAR {par}</div>

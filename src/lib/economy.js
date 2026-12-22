@@ -48,6 +48,8 @@ export const SHOP_ITEMS = [
   { id: 'hint-shabd-guess', category: 'hint', slug: 'shabd-guess', name: 'Shabd Guess Hint', price: 40, preview: '🔤', desc: '+1 Hint token for Shabd Guess.', badge: 'Popular' },
   { id: 'hint-lock-code', category: 'hint', slug: 'lock-code', name: 'Lock Code Hint', price: 40, preview: '🔢', desc: '+1 Hint token for Lock Code.' },
   { id: 'hint-emoji-film', category: 'hint', slug: 'emoji-film', name: 'Emoji Film Hint', price: 40, preview: '🎬', desc: '+1 Hint token for Emoji Film.' },
+  { id: 'hint-word-ladder', category: 'hint', slug: 'word-ladder', name: 'Word Ladder Hint', price: 40, preview: '🪜', desc: '+1 Hint token for Word Ladder.' },
+  { id: 'hint-universal', category: 'hint', slug: 'universal', name: 'Universal Game Hint', price: 50, preview: '💡', desc: '+1 Hint token usable in all 14 puzzle & quiz games.', badge: 'Best Value', featured: true },
   { id: 'jk-back-neon', category: 'cardback', name: 'Neon Deck Back', price: 0, badge: 'New', preview: '🃏', desc: 'Signature TRENDPLAY neon card back for Jackaroo.' },
   { id: 'avatar-neon-fox', category: 'avatar', name: 'Neon Fox', price: 0, badge: 'New', preview: '🦊', desc: 'Cyber-neon fox profile avatar.' },
   { id: 'avatar-cyber-bolt', category: 'avatar', name: 'Cyber Bolt', price: 120, badge: 'Hot', preview: '⚡', desc: 'High-voltage cyber bolt avatar.' },
@@ -388,13 +390,23 @@ export function awardWinCoins(amount = 25) {
 
 export function consumeHint(slug) {
   const cur = readEconomy();
-  const count = cur.hints?.[slug] || 0;
-  if (count <= 0) return { ok: false, remaining: 0, economy: cur };
-  const next = saveEconomy({
-    ...cur,
-    hints: { ...cur.hints, [slug]: count - 1 }
-  });
-  return { ok: true, remaining: count - 1, economy: next };
+  const specific = cur.hints?.[slug] || 0;
+  if (specific > 0) {
+    const next = saveEconomy({
+      ...cur,
+      hints: { ...cur.hints, [slug]: specific - 1 }
+    });
+    return { ok: true, remaining: (specific - 1) + (cur.hints?.universal || 0), economy: next };
+  }
+  const uni = cur.hints?.universal || 0;
+  if (uni > 0) {
+    const next = saveEconomy({
+      ...cur,
+      hints: { ...cur.hints, universal: uni - 1 }
+    });
+    return { ok: true, remaining: uni - 1, economy: next };
+  }
+  return { ok: false, remaining: 0, economy: cur };
 }
 
 export function getAdStatus(dailyLimit = 5, cooldownSec = 60, nowMs = Date.now()) {

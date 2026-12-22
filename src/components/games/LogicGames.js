@@ -96,7 +96,7 @@ export function LockCodeGame() {
   });
   const [practiceOffset, setPracticeOffset] = useState(0);
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const secret = useMemo(() => makePin(round + practiceOffset), [round, practiceOffset]);
@@ -708,6 +708,7 @@ export function SudokuMiniGame() {
 
   const [board, setBoard] = useState([...localPuzzle.given]);
   const [selected, setSelected] = useState(null);
+  const [checkedCells, setCheckedCells] = useState(null);
   const [finished, setFinished] = useState(null);
 
   // Restore saved elapsed time on reload (client convenience; server computes official daily speed score)
@@ -763,13 +764,42 @@ export function SudokuMiniGame() {
     const next = [...board];
     next[selected] = d;
     setBoard(next);
+    setCheckedCells(null);
     setFeedback('');
 
-    if (!isLive && next.every((v, i) => v === localPuzzle.solution[i])) {
+    if (!isLive && next.every((v) => v >= 1 && v <= activeSize)) {
+      if (next.every((v, i) => v === localPuzzle.solution[i])) {
+        const speedBonus = Math.max(0, 400 - elapsedSec * 4);
+        const score = 600 + speedBonus;
+        recordLocalGameResult({ slug: 'sudoku-mini', won: true, score, meta: { durationSec: elapsedSec } });
+        setFinished({ won: true, score });
+      } else {
+        const status = next.map((v, i) => (givenBoard[i] !== 0 ? 'given' : v === localPuzzle.solution[i] ? 'correct' : 'wrong'));
+        const wrongCnt = status.filter((s) => s === 'wrong').length;
+        setCheckedCells(status);
+        setFeedback(`${wrongCnt} wrong cell${wrongCnt === 1 ? '' : 's'} highlighted in red — fix to solve!`);
+      }
+    }
+  }
+
+  function checkPracticeBoard() {
+    if (isLive || finished) return;
+    const status = board.map((v, i) => {
+      if (givenBoard[i] !== 0) return 'given';
+      if (!v) return 'empty';
+      return v === localPuzzle.solution[i] ? 'correct' : 'wrong';
+    });
+    const wrongCnt = status.filter((s) => s === 'wrong').length;
+    setCheckedCells(status);
+    if (wrongCnt === 0 && !status.includes('empty')) {
       const speedBonus = Math.max(0, 400 - elapsedSec * 4);
       const score = 600 + speedBonus;
       recordLocalGameResult({ slug: 'sudoku-mini', won: true, score, meta: { durationSec: elapsedSec } });
       setFinished({ won: true, score });
+    } else if (wrongCnt > 0) {
+      setFeedback(`${wrongCnt} wrong cell${wrongCnt === 1 ? '' : 's'} highlighted in red.`);
+    } else {
+      setFeedback('All filled cells so far are correct! Keep going.');
     }
   }
 
@@ -841,6 +871,7 @@ export function SudokuMiniGame() {
     setGridSize(sz);
     setIdx(0);
     setSelected(null);
+    setCheckedCells(null);
     setFeedback('');
     setElapsedSec(0);
     setFinished(null);
@@ -863,6 +894,7 @@ export function SudokuMiniGame() {
     setIdx(nextIdx);
     setBoard([...pool[nextIdx].given]);
     setSelected(null);
+    setCheckedCells(null);
     setFeedback('');
     setElapsedSec(0);
     setFinished(null);
@@ -947,6 +979,23 @@ export function SudokuMiniGame() {
           {formatTimer(elapsedSec)}
         </span>
       </div>
+      <HintTokenButton
+        slug="sudoku-mini"
+        resetKey={`${activeSize}:${idx}`}
+        disabled={Boolean(finished)}
+        getClue={async () => {
+          if (isLive) {
+            const serverClue = await fetchDailyHint('sudoku-mini', 1, []);
+            if (serverClue) return serverClue;
+            return 'Check rows and 2×2 boxes for missing digits 1–4.';
+          }
+          const emptyIdx = board.findIndex((v, ci) => givenBoard[ci] === 0 && v !== localPuzzle.solution[ci]);
+          if (emptyIdx === -1) return 'All cells look complete!';
+          const r = Math.floor(emptyIdx / activeSize) + 1;
+          const c = (emptyIdx % activeSize) + 1;
+          return `Row ${r}, Col ${c} is ${localPuzzle.solution[emptyIdx]}`;
+        }}
+      />
       <div
         data-snapshot-board="sudoku"
         data-snapshot-size={activeSize}
@@ -964,6 +1013,9 @@ export function SudokuMiniGame() {
           const isGiven = givenBoard[i] !== 0;
           const isSel = selected === i;
           const isConflict = !isGiven && conflicts.has(i);
+          const checkState = checkedCells?.[i];
+          const isWrongCheck = !isGiven && checkState === 'wrong';
+          const isCorrectCheck = !isGiven && checkState === 'correct';
           const boxTop = r > 0 && r % boxRows === 0;
           const boxLeft = c > 0 && c % boxCols === 0;
           return (
@@ -977,11 +1029,11 @@ export function SudokuMiniGame() {
                 aspectRatio: '1 / 1',
                 maxWidth: cellPx,
                 borderRadius: activeSize === 9 ? 6 : 10,
-                border: isConflict ? '2px solid var(--danger)' : isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
-                borderTopColor: !isConflict && !isSel && boxTop ? 'rgba(0, 229, 255, 0.55)' : undefined,
-                borderLeftColor: !isConflict && !isSel && boxLeft ? 'rgba(0, 229, 255, 0.55)' : undefined,
-                background: isGiven ? '#1c1f1f' : isConflict ? 'rgba(248, 113, 113, 0.16)' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
-                color: isGiven ? 'var(--text)' : isConflict ? 'var(--danger)' : 'var(--lime)',
+                border: isConflict || isWrongCheck ? '2px solid var(--danger)' : isCorrectCheck ? '2px solid var(--lime)' : isSel ? '2px solid var(--lime)' : '1px solid var(--border-strong)',
+                borderTopColor: !isConflict && !isWrongCheck && !isCorrectCheck && !isSel && boxTop ? 'rgba(0, 229, 255, 0.55)' : undefined,
+                borderLeftColor: !isConflict && !isWrongCheck && !isCorrectCheck && !isSel && boxLeft ? 'rgba(0, 229, 255, 0.55)' : undefined,
+                background: isGiven ? '#1c1f1f' : isConflict || isWrongCheck ? 'rgba(248, 113, 113, 0.18)' : isCorrectCheck ? 'rgba(197, 243, 106, 0.16)' : isSel ? 'var(--lime-dim)' : 'var(--bg)',
+                color: isGiven ? 'var(--text)' : isConflict || isWrongCheck ? 'var(--danger)' : 'var(--lime)',
                 fontSize: activeSize === 9 ? '1rem' : activeSize === 6 ? '1.15rem' : '1.35rem',
                 fontWeight: 700,
                 padding: 0
@@ -1013,9 +1065,13 @@ export function SudokuMiniGame() {
           >
             Erase
           </button>
-          {isLive && (
+          {isLive ? (
             <button type="button" className="btn btn-primary" onClick={submitLiveBoard} disabled={submitting}>
               {submitting ? 'Checking…' : 'Submit Grid'}
+            </button>
+          ) : (
+            <button type="button" className="btn btn-primary" onClick={checkPracticeBoard}>
+              Check Grid
             </button>
           )}
         </div>
@@ -1071,7 +1127,7 @@ export function NumberWordleGame() {
   const [idx, setIdx] = useState(0);
   const target = EQUATIONS[idx % EQUATIONS.length];
   const [liveDaily, setLiveDaily] = useState(null);
-  const [dailyReady, setDailyReady] = useState(true);
+  const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [guesses, setGuesses] = useState([]);
@@ -1189,6 +1245,14 @@ export function NumberWordleGame() {
     return map;
   }, [guesses]);
 
+  if (!dailyReady) {
+    return (
+      <div className="panel game-stage" style={{ textAlign: 'center', color: 'var(--muted)', padding: '56px 20px' }}>
+        Preparing puzzle…
+      </div>
+    );
+  }
+
   return (
     <div className="panel game-stage">
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 12, fontSize: '0.8rem' }}>
@@ -1196,6 +1260,21 @@ export function NumberWordleGame() {
           {liveDaily && idx === 0 ? 'Daily Challenge' : 'Practice Mode'}
         </span>
       </div>
+      <HintTokenButton
+        slug="number-wordle"
+        resetKey={idx}
+        disabled={Boolean(finished)}
+        getClue={async (step = 1) => {
+          if (liveDaily && idx === 0) {
+            const serverClue = await fetchDailyHint('number-wordle', step, guesses.map((g) => g.eq));
+            if (serverClue) return serverClue;
+            return 'Equation uses standard +, -, or * with a two-digit result.';
+          }
+          const ops = target.split('').filter((c) => '+-*/'.includes(c));
+          if (step === 1) return `Operator(s) used: ${ops.join(' and ')}`;
+          return `Position 1 is "${target[0]}" and result ends in "${target[target.length - 1]}"`;
+        }}
+      />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 16 }}>
         {Array.from({ length: 6 }).map((_, r) => {
           const entry = guesses[r];
