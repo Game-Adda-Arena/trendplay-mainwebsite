@@ -85,16 +85,16 @@ export const GAMES = [
   {
     slug: 'sudoku-mini',
     title: 'Sudoku Mini',
-    tagline: 'Tactile 4×4 speed logic grid.',
+    tagline: '4×4 Mini, 6×6 Medium & 9×9 Classic Sudoku grids.',
     category: 'logic',
     categoryLabel: 'Logic & Numbers',
     accent: '#60A5FA',
     hasDaily: true,
     multiplayer: false,
-    description: 'Fill every row, column, and 2×2 box with digits 1 through 4.',
+    description: 'Choose 4×4 Mini, 6×6 Medium, or 9×9 Classic Sudoku and fill every row, column, and sub-box without repeats.',
     instructions: [
-      'Tap an editable cell and pick 1–4.',
-      'Avoid duplicates in any row, column, or 2×2 box.',
+      'Pick 4×4 Mini (1–4), 6×6 Medium (1–6), or 9×9 Classic (1–9).',
+      'Avoid duplicate numbers in any row, column, or box.',
       'Complete fast for a speed bonus.'
     ]
   },
