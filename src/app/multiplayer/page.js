@@ -288,57 +288,6 @@ function MultiplayerHubInner() {
       .catch(() => {});
   }, [roomCode, tab]);
 
-  // Physical keyboard support for Multiplayer Word & Lock Code rounds
-  useEffect(() => {
-    if (room?.status !== 'active' || !roundPrompt || roundSummaryModal || spectating) return undefined;
-    if (roundPrompt.type !== 'word' && roundPrompt.type !== 'lock-code') return undefined;
-    if (roundPrompt.setterId === userId || (roundPrompt.setterId && !roundPrompt.secretReady)) return undefined;
-
-    const targetLen = roundPrompt.type === 'lock-code' ? (roundPrompt.length === 3 || roundPrompt.variant === '3digit' ? 3 : 4) : 5;
-    const onKeyDown = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const tag = String(e.target?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (guessInput.length === targetLen && !busy) {
-          handleSubmitMove({ guess: guessInput });
-        }
-        return;
-      }
-      if (e.key === 'Backspace') {
-        e.preventDefault();
-        setGuessInput((prev) => {
-          const next = prev.slice(0, -1);
-          channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: next } });
-          return next;
-        });
-        return;
-      }
-      if (roundPrompt.type === 'word' && /^[a-zA-Z]$/.test(e.key)) {
-        e.preventDefault();
-        setGuessInput((prev) => {
-          if (prev.length >= targetLen) return prev;
-          const next = prev + e.key.toUpperCase();
-          channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: next } });
-          return next;
-        });
-      } else if (roundPrompt.type === 'lock-code' && /^[0-9]$/.test(e.key)) {
-        e.preventDefault();
-        setGuessInput((prev) => {
-          if (prev.length >= targetLen) return prev;
-          const next = prev + e.key;
-          channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: next } });
-          return next;
-        });
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room?.status, roundPrompt, roundSummaryModal, spectating, userId, guessInput, busy]);
-
   async function handleSpectateRoom(code) {
     setBusy(true);
     setMessage('');
@@ -619,6 +568,57 @@ function MultiplayerHubInner() {
   const isHost = Boolean(room && room.host_user_id === userId);
   const roundPrompt = roomState?.currentRound?.prompt_payload;
   const activeSlug = room?.games?.slug;
+
+  // Physical keyboard support for Multiplayer Word & Lock Code rounds
+  useEffect(() => {
+    if (room?.status !== 'active' || !roundPrompt || roundSummaryModal || spectating) return undefined;
+    if (roundPrompt.type !== 'word' && roundPrompt.type !== 'lock-code') return undefined;
+    if (roundPrompt.setterId === userId || (roundPrompt.setterId && !roundPrompt.secretReady)) return undefined;
+
+    const targetLen = roundPrompt.type === 'lock-code' ? (roundPrompt.length === 3 || roundPrompt.variant === '3digit' ? 3 : 4) : 5;
+    const onKeyDown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = String(e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (guessInput.length === targetLen && !busy) {
+          handleSubmitMove({ guess: guessInput });
+        }
+        return;
+      }
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        setGuessInput((prev) => {
+          const next = prev.slice(0, -1);
+          channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: next } });
+          return next;
+        });
+        return;
+      }
+      if (roundPrompt.type === 'word' && /^[a-zA-Z]$/.test(e.key)) {
+        e.preventDefault();
+        setGuessInput((prev) => {
+          if (prev.length >= targetLen) return prev;
+          const next = prev + e.key.toUpperCase();
+          channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: next } });
+          return next;
+        });
+      } else if (roundPrompt.type === 'lock-code' && /^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        setGuessInput((prev) => {
+          if (prev.length >= targetLen) return prev;
+          const next = prev + e.key;
+          channelRef.current?.send({ type: 'broadcast', event: 'typing', payload: { uid: userId, text: next } });
+          return next;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room?.status, roundPrompt, roundSummaryModal, spectating, userId, guessInput, busy]);
 
   return (
     <section className="section">
