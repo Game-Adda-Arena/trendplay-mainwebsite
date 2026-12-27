@@ -295,43 +295,66 @@ export function EmojiFilmGame() {
 
 const FILM_LINK_BANK = {
   bollywood: [
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
-    { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
-    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 179819, title: 'Chennai Express', year: '2013' }, par: 2 },
-    { start: { id: 360814, title: 'Dangal', year: '2016' }, target: { id: 297222, title: 'PK', year: '2014' }, par: 2 },
-    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 19875, title: 'Don', year: '2006' }, par: 3 },
-    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 },
-    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 179819, title: 'Chennai Express', year: '2013' }, par: 2 },
-    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 },
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 360814, title: 'Dangal', year: '2016' }, par: 2 },
-    { start: { id: 297222, title: 'PK', year: '2014' }, target: { id: 19666, title: 'Lagaan', year: '2001' }, par: 2 },
-    { start: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, target: { id: 19875, title: 'Don', year: '2006' }, par: 3 },
-    { start: { id: 179819, title: 'Chennai Express', year: '2013' }, target: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, par: 2 }
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 360814, title: 'Dangal', year: '2016' }, par: 2 },
+    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 205022, title: 'Chennai Express', year: '2013' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 4251, title: 'Veer-Zaara', year: '2004' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, par: 2 },
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, par: 2 },
+    { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 205022, title: 'Chennai Express', year: '2013' }, par: 2 },
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 17501, title: 'Don', year: '2006' }, par: 3 }
   ],
   regional: [
-    { start: { id: 256040, title: 'Baahubali: The Beginning', year: '2015' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
-    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 3 },
-    { start: { id: 350312, title: 'Baahubali 2: The Conclusion', year: '2017' }, target: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, par: 3 }
+    { start: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
+    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 3 }
   ],
   hollywood: [
-    { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 2 },
-    { start: { id: 155, title: 'The Dark Knight', year: '2008' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 2 },
-    { start: { id: 24428, title: 'The Avengers', year: '2012' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 },
-    { start: { id: 299534, title: 'Avengers: Endgame', year: '2019' }, target: { id: 634649, title: 'Spider-Man: No Way Home', year: '2021' }, par: 2 }
+    { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 },
+    { start: { id: 597, title: 'Titanic', year: '1997' }, target: { id: 155, title: 'The Dark Knight', year: '2008' }, par: 2 },
+    { start: { id: 872585, title: 'Oppenheimer', year: '2023' }, target: { id: 634649, title: 'Spider-Man: No Way Home', year: '2021' }, par: 2 },
+    { start: { id: 157336, title: 'Interstellar', year: '2014' }, target: { id: 24428, title: 'The Avengers', year: '2012' }, par: 2 }
   ],
   mix: [
-    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 24428, title: 'The Avengers', year: '2012' }, par: 3 },
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 3 },
-    { start: { id: 297222, title: 'PK', year: '2014' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 3 }
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
+    { start: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
+    { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 }
   ]
 };
 
 const FILM_INDUSTRIES = [
+  { id: 'daily', label: 'Daily Challenge' },
   { id: 'bollywood', label: 'Bollywood' },
   { id: 'regional', label: 'Regional' },
   { id: 'hollywood', label: 'Hollywood' },
   { id: 'mix', label: 'Mix' }
 ];
+
+function getFilmLinkHistory() {
+  if (typeof window === 'undefined') return { movies: [], pairs: [] };
+  try {
+    const raw = window.localStorage.getItem('tp_filmlink_history');
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      movies: Array.isArray(parsed.movies) ? parsed.movies : [],
+      pairs: Array.isArray(parsed.pairs) ? parsed.pairs : []
+    };
+  } catch {
+    return { movies: [], pairs: [] };
+  }
+}
+
+function recordFilmLinkHistory(pair) {
+  if (typeof window === 'undefined' || !pair?.start?.id || !pair?.target?.id) return;
+  try {
+    const cur = getFilmLinkHistory();
+    const pairKey = `${pair.start.id}-${pair.target.id}`;
+    const movies = [pair.start.id, pair.target.id, ...cur.movies.filter((id) => id !== pair.start.id && id !== pair.target.id)].slice(0, 24);
+    const pairs = [pairKey, ...cur.pairs.filter((k) => k !== pairKey)].slice(0, 24);
+    window.localStorage.setItem('tp_filmlink_history', JSON.stringify({ movies, pairs }));
+  } catch {}
+}
 
 const FALLBACK_CAST = {
   27205: [{ id: 2037, name: 'Cillian Murphy' }, { id: 2524, name: 'Tom Hardy' }, { id: 3895, name: 'Michael Caine' }],
@@ -371,8 +394,40 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   const [industry, setIndustry] = useState('bollywood');
   const [industryPicked, setIndustryPicked] = useState(Boolean(customPair));
   const [pairIdx, setPairIdx] = useState(() => pickRandomPairIdx('bollywood'));
+  const [dynamicPair, setDynamicPair] = useState(null);
   const pool = FILM_LINK_BANK[industry] || FILM_LINK_BANK.bollywood;
-  const pair = customPair || pool[pairIdx % pool.length];
+  const pair = customPair || dynamicPair || pool[pairIdx % pool.length];
+
+  async function loadDynamicOrDailyPair(ind) {
+    if (customPair) return;
+    setLoading(true);
+    try {
+      if (ind === 'daily') {
+        const res = await fetchLiveDailyPuzzle('film-link');
+        const p = res?.puzzle?.public_payload;
+        if (p?.start?.id && p?.target?.id) {
+          setDynamicPair({ start: p.start, target: p.target, par: Number(p.par || 2), industry: p.industry || 'bollywood', isDaily: true });
+          return;
+        }
+      }
+      const hist = getFilmLinkHistory();
+      const targetInd = ind === 'daily' ? 'bollywood' : ind;
+      const res = await apiFetch(
+        `/api/film-link/pair?industry=${encodeURIComponent(targetInd)}&excludeMovies=${encodeURIComponent(hist.movies.join(','))}&excludePairs=${encodeURIComponent(hist.pairs.join(','))}`
+      );
+      if (res?.start?.id && res?.target?.id) {
+        recordFilmLinkHistory(res);
+        setDynamicPair({ start: res.start, target: res.target, par: Number(res.par || 2), industry: res.industry || targetInd });
+        return;
+      }
+    } catch {
+      // Fast fallback to verified local bank
+    } finally {
+      setLoading(false);
+    }
+    setDynamicPair(null);
+    setPairIdx((i) => pickRandomPairIdx(ind === 'daily' ? 'bollywood' : ind, i));
+  }
   const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
   const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
   const [cast, setCast] = useState([]);
@@ -560,7 +615,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
                 key={ind.id}
                 type="button"
                 className={`tp-lobby-card ${idx % 2 === 0 ? 'is-bot' : 'is-online'}`}
-                onClick={() => { setIndustry(ind.id); setPairIdx(pickRandomPairIdx(ind.id)); setIndustryPicked(true); }}
+                onClick={() => { setIndustry(ind.id); setIndustryPicked(true); loadDynamicOrDailyPair(ind.id); }}
               >
                 <div>
                   <div className="tp-lobby-card-title">{ind.label}</div>
@@ -588,7 +643,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
               type="button"
               className={`pill${industry === ind.id ? ' active' : ''}`}
               style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-              onClick={() => { setIndustry(ind.id); setPairIdx(pickRandomPairIdx(ind.id)); }}
+              onClick={() => { setIndustry(ind.id); loadDynamicOrDailyPair(ind.id); }}
             >
               {ind.label}
             </button>
@@ -597,7 +652,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
             type="button"
             className="btn btn-secondary btn-sm"
             style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-            onClick={() => setPairIdx((i) => pickRandomPairIdx(industry, i))}
+            onClick={() => loadDynamicOrDailyPair(industry === 'daily' ? 'bollywood' : industry)}
           >
             ↻ New Pair
           </button>

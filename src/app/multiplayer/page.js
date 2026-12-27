@@ -1426,14 +1426,21 @@ function MultiplayerHubInner() {
                                 </span>
                               ))}
                             </div>
-                            {!isSetter && !spectating && path.length > 1 && (
-                              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'step_back' })}>
-                                ← Step Back
-                              </button>
-                            )}
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                              {isSetter && !roundPrompt.customPicked && !spectating && path.length <= 1 && (
+                                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'enable_custom_pick' })}>
+                                  Pick Custom Movies
+                                </button>
+                              )}
+                              {(!roundPrompt.customPicked || !isSetter) && !spectating && path.length > 1 && (
+                                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'step_back' })}>
+                                  ← Step Back
+                                </button>
+                              )}
+                            </div>
                           </div>
 
-                          {isSetter || spectating ? (
+                          {(roundPrompt.customPicked && isSetter) || spectating ? (
                             <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
                               Watching opponent link movies live above...
                             </p>
