@@ -30,12 +30,12 @@ const inter = Inter({
 const SITE_URL = getCanonicalSiteUrl();
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || '';
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || '';
-const DEFAULT_DESC = `Play ${GAME_COUNT} free Instagram-style reel games: Shabd Guess (Hindi + English), Emoji Film, Lock Code, Film Link and more. Daily puzzles, no signup.`;
+const DEFAULT_DESC = `Play ${GAME_COUNT} free daily word, logic and movie games in Hindi and English — Shabd Guess, Lock Code, Film Link, Sudoku and more. No signup or download.`;
 
 export const metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'TRENDPLAY — Free Daily & Multiplayer Browser Games',
+    default: 'TRENDPLAY — Free Daily Word, Logic & Movie Games (Hindi & English)',
     template: '%s | TRENDPLAY'
   },
   description: DEFAULT_DESC,
@@ -52,16 +52,16 @@ export const metadata = {
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }]
   },
   openGraph: {
-    title: 'TRENDPLAY — Free Daily & Multiplayer Browser Games',
+    title: 'TRENDPLAY — Free Daily Word, Logic & Movie Games (Hindi & English)',
     description: DEFAULT_DESC,
     url: SITE_URL,
     type: 'website',
     siteName: 'TRENDPLAY',
-    images: [{ url: getStorageAssetUrl('artwork/hero-banner.webp'), width: 1671, height: 941, alt: 'TRENDPLAY daily and multiplayer games' }]
+    images: [{ url: getStorageAssetUrl('artwork/hero-banner.webp'), width: 1671, height: 941, alt: 'TRENDPLAY free daily word, logic and movie games' }]
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TRENDPLAY — Free Daily & Multiplayer Browser Games',
+    title: 'TRENDPLAY — Free Daily Word, Logic & Movie Games (Hindi & English)',
     description: DEFAULT_DESC,
     images: [getStorageAssetUrl('artwork/hero-banner.webp')]
   }

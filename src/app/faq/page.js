@@ -40,8 +40,16 @@ const FAQ_ITEMS = [
     a: 'If the live daily backend is temporarily unreachable, games automatically fall back to local Practice mode so you can keep playing without interruption.'
   },
   {
+    q: 'How do ads work on TRENDPLAY?',
+    a: 'TRENDPLAY is free to play and supported by light, non-intrusive ads (such as optional rewarded hints when enabled). We do not use forced pop-up ad walls that block gameplay, and you can manage cookie preferences anytime from Cookie Settings in the footer.'
+  },
+  {
+    q: 'How do I delete my account or saved data?',
+    a: 'Open your Profile page and click Delete Account & Data to permanently remove your cloud profile, leaderboard scores, and local browser progress. You can also email gamepuzzleadda@gmail.com for assistance.'
+  },
+  {
     q: 'How can I report a bug or contact support?',
-    a: 'Visit our Contact page or email gamepuzzleadda@gmail.com. We review support messages within 24–48 hours.'
+    a: 'Visit our Contact page, use Report a Problem in the footer, or email gamepuzzleadda@gmail.com. We review support messages within 24–48 hours.'
   }
 ];
 

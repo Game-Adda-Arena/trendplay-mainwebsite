@@ -99,9 +99,9 @@ export default function HomeHubClient() {
   const slides = [
     {
       id: 'daily',
-      eyebrow: "TODAY'S DAILY CHALLENGE",
-      title: 'THINK FAST. OWN TODAY.',
-      sub: 'Shared midnight IST puzzles across Shabd Guess, Lock Code, Emoji Film & more.',
+      eyebrow: 'THINK FAST. PLAY SMART. OWN THE GAME.',
+      title: 'FREE DAILY WORD, LOGIC & MOVIE GAMES',
+      sub: 'Play in Hindi and English — Shabd Guess, Lock Code, Film Link, Sudoku & 20+ more. No signup.',
       cta: 'Play Daily Challenge',
       href: '/daily',
       image: getStorageAssetUrl('artwork/hero-banner.webp'),

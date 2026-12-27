@@ -27,7 +27,7 @@ export default function AboutPage() {
             online with a room link.
           </p>
           <div style={{ borderTop: '1px solid var(--border-strong)', paddingTop: 14, color: 'var(--muted)', fontSize: '0.92rem', display: 'grid', gap: 4 }}>
-            <div><strong>Operator:</strong> TRENDPLAY (Independent Digital Studio, India)</div>
+            <div>TRENDPLAY is an independent project from India.</div>
             <div><strong>Website:</strong> https://www.trendplay.online</div>
             <div><strong>Support Email:</strong> <a href="mailto:gamepuzzleadda@gmail.com" style={{ color: 'var(--cyan)' }}>gamepuzzleadda@gmail.com</a> (Response within 24–48 hours)</div>
           </div>
