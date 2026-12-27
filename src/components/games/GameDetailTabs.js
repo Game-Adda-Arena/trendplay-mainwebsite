@@ -64,14 +64,24 @@ export default function GameDetailTabs({ game, guide, pointsBreakdown, relatedGa
 
           {activeTab === 'tips' && (
             <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.75, color: 'var(--muted)', fontSize: '0.92rem' }}>
-              <li>Start in Practice or Daily mode anytime without signing up.</li>
-              <li>Use sound and keyboard/touch controls for faster reactions.</li>
+              {(guide?.tips || [
+                'Start in Practice or Daily mode anytime without signing up.',
+                'Use sound and keyboard/touch controls for faster reactions.'
+              ]).map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
               <li>{guide?.replay || 'Tap Play Again anytime to improve your high score and streak.'}</li>
             </ul>
           )}
 
           {activeTab === 'faq' && (
             <div style={{ display: 'grid', gap: 10, fontSize: '0.9rem' }}>
+              {(guide?.faqs || []).map((f) => (
+                <div key={f.q}>
+                  <strong>{f.q}</strong>
+                  <p className="muted" style={{ margin: '4px 0 0' }}>{f.a}</p>
+                </div>
+              ))}
               <div>
                 <strong>Is {game.title} free to play as a guest?</strong>
                 <p className="muted" style={{ margin: '4px 0 0' }}>Yes — play directly in your browser with no download or signup required.</p>
@@ -84,6 +94,16 @@ export default function GameDetailTabs({ game, guide, pointsBreakdown, relatedGa
           )}
         </div>
       </div>
+
+      {Array.isArray(guide?.links) && guide.links.length > 0 && (
+        <div className="pills" style={{ marginTop: 12 }}>
+          {guide.links.map((lnk) => (
+            <a key={lnk.href} href={lnk.href} className="pill" style={{ fontSize: '0.82rem' }}>
+              {lnk.label} →
+            </a>
+          ))}
+        </div>
+      )}
 
       {/* Mobile Accordions (collapsed by default) */}
       <div className="tp-tabs-mobile">

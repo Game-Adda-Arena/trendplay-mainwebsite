@@ -5,17 +5,31 @@
 export const GAME_GUIDES = {
   'shabd-guess': {
     overview:
-      'Shabd Guess is a 5-letter Hindi-English fusion word deduction game. Your objective is to uncover the hidden 5-letter word within five attempts using colour-coded tile clues.',
+      'Shabd Guess is a 5-letter Hindi-English fusion and English word deduction game. Uncover the hidden 5-letter word within 5 attempts using colour-coded tile clues.',
     steps: [
-      'Type a 5-letter word on your physical or on-screen keyboard and press Enter to submit.',
-      'Read the tile feedback: Neon Magenta means the letter is in the exact slot, Warm Amber means it belongs elsewhere in the word, and charcoal means it is absent.',
-      'Refine your next guess using eliminated and discovered letters until you solve the word or exhaust five rows.'
+      'Type any valid 5-letter English or Hinglish word on your keyboard (or on-screen QWERTY) and press Enter.',
+      'Read the tile feedback: Green/Neon means the letter is in the exact spot, Amber means it is in the word at a different spot, and Charcoal means it is not in the word.',
+      'Use 1 free Undo per round if needed, or tap Hint for progressive clues (vowel count, an unguessed letter, or an exact position) until you solve it within 5 tries.'
     ],
     bullets: [
-      'Scoring & Modes: Fewer attempts earn a higher Arena score. Play today’s shared Daily Challenge (00:00 IST reset), offline Practice Mode, Easy/Medium/Hard Computer AI, or 5-word Friend PvP.',
-      'Tip: Open with vowel-rich words containing common consonants to rule out letters quickly.'
+      'Scoring & Modes: Fewer attempts earn higher scores. Play Daily Challenge (00:00 IST reset), Practice Mode, Play vs Computer (Easy/Medium/Hard), Pass & Play, or Friend PvP / Live Players.',
+      'Dictionary: 2,500+ curated English and Roman-Hindi words, plus server-verified fallback.'
     ],
-    replay: 'Tap Play Again to start a fresh round, or click Share Result / IG Share Card to post your score.'
+    tips: [
+      'Open with vowel-rich words like SURAJ, AUDIO, or CREST to rule out common letters early.',
+      'Watch for Hinglish 5-letter words such as SHABD, PYAAR, DOSTI, KHUSH, and SAPNA.',
+      'Save your 1 free Undo for a misclick or a last-row rethink.'
+    ],
+    faqs: [
+      { q: 'How many tries do I get in Shabd Guess?', a: 'You get 5 attempts to guess the 5-letter secret word.' },
+      { q: 'Are Hindi words accepted in Shabd Guess?', a: 'Yes — common Roman-Hindi (Hinglish) 5-letter words are included alongside English words.' }
+    ],
+    links: [
+      { href: '/blog/shabd-guess-hindi-english-guide', label: 'Read: Shabd Guess Strategy Guide' },
+      { href: '/daily', label: 'Today’s Daily Challenges' },
+      { href: '/games/word-groups', label: 'Try Word Groups' }
+    ],
+    replay: 'Tap Play Again to start a fresh word, or share your result card with friends.'
   },
   'word-groups': {
     overview:
@@ -49,17 +63,30 @@ export const GAME_GUIDES = {
   },
   'lock-code': {
     overview:
-      'Lock Code is a 4-digit vault deduction game inspired by classic Mastermind. Your objective is to crack the secret 4-digit PIN (0–9) in eight attempts or fewer.',
+      'Lock Code is a code-cracking vault game with two modes: 4-Digit Code Breaker (8 attempts) and 3-Digit Logic Lock (5 visual padlock clues, 3 tries).',
     steps: [
-      'Enter four digits using the on-screen vault keypad or your keyboard and submit your guess.',
-      'Check the Exact count (right digit in the right slot) and Present count (right digit in the wrong slot).',
-      'Use deductive elimination across rows until all four digits match in exact order.'
+      'Choose 4-Digit Code Breaker or 3-Digit Logic Lock from the mode screen.',
+      'In 4-Digit mode, enter four digits (0–9) and submit: matching slots light up green and each row shows how many digits are in the right spot.',
+      'In 3-Digit mode, read the 5 visual padlock clues and crack the 3-digit PIN within 3 tries before the timer runs out.'
     ],
     bullets: [
-      'Modes: Supports shared Daily Challenges (00:00 IST reset), unlimited Practice Mode, Easy/Medium/Hard Computer AI, and Friend PvP / Live Players.',
-      'Tip: Start with four distinct digits like 1234 or 5678 to map active digits quickly.'
+      'Modes & Scoring: 4-Digit solves award up to 1,440 pts (fewer tries = higher score) across Daily Challenge (00:00 IST), Practice, vs Computer, Pass & Play, and Friend PvP.',
+      '3-Digit Logic Lock awards base points plus a time bonus for faster solves.'
     ],
-    replay: 'Hit Play Again to generate a new PIN, or share your vault-cracking score card.'
+    tips: [
+      'In 4-Digit mode, digits can repeat — test 1122 or 1234 early to spot exact positions.',
+      'In 3-Digit mode, start with the "Nothing is correct" clue to eliminate three digits immediately.'
+    ],
+    faqs: [
+      { q: 'How many tries do I get in Lock Code?', a: '4-Digit Code Breaker gives 8 attempts; 3-Digit Logic Lock gives 3 attempts.' },
+      { q: 'Can digits repeat in the 4-digit PIN?', a: 'Yes, digits 0–9 can repeat in 4-Digit Code Breaker.' }
+    ],
+    links: [
+      { href: '/blog/lock-code-4-digit-elimination-guide', label: 'Read: 4-Digit Lock Code Guide' },
+      { href: '/games/sudoku-mini', label: 'Try Sudoku Mini' },
+      { href: '/multiplayer', label: 'Play Lock Code with Friends' }
+    ],
+    replay: 'Hit Play Again to generate a fresh PIN, or share your score card.'
   },
   'sudoku-mini': {
     overview:
@@ -288,9 +315,29 @@ export const GAME_GUIDES = {
     replay: 'Tap Play Again to launch a fresh 5-minute race.'
   },
   jackaroo: {
-    overview: '52-card Jackaroo (no jokers) with classic marble track rules: A (1/11 or new ball), 2 (2 or new ball), 4 (-4), 5 (any ball), 7 (split), 10 (10 or discard), J (swap), Q (discard), K (13 kill-all or new ball).',
-    steps: ['Select a card from your 4-card hand.', 'Read its custom rule and choose which marble to move or swap.', 'Get all 4 marbles into your safe home zone first to win.'],
-    bullets: ['Shop Skins: Equip Neon, Gold, Fire, or Emoji marbles from the TrendPlay Shop.', 'Scoring: 1,200 pts for winning a Jackaroo match.'],
+    overview: '52-card Jackaroo (no Jokers) under TRENDPLAY Jackaroo rules: play 2P (56 holes) or 4P 2v2 (76 holes) with a 15-second turn timer. Entry cards are A, 2, and K; Q forces a chosen opponent with cards to discard 1 random card (no 12-step move).',
+    steps: [
+      'Select a card from your 4-card hand within the 15-second turn timer.',
+      'Bring a stone out with A, 2, or K, or move stones forward (or -4 with 4, split 7 with 7, swap with J, or force a random discard with Q or 10).',
+      'Enter your 4-hole home lane with an exact step count—get all 4 stones home (or all 8 team stones in 4P 2v2) to win.'
+    ],
+    bullets: [
+      'Board & Scoring: Winning a Jackaroo match awards 450 pts (120 pts for completing a loss).',
+      'Shop Skins: Equip Neon, Gold, Fire, or Emoji marbles and Dark, Cyber, or Wood boards from the TrendPlay Shop.'
+    ],
+    tips: [
+      'Keep your front marble moving off your Start hole so it does not lock you or your partner.',
+      'Save Q and 10 to strip cards from an opponent who is holding an entry or finishing card.'
+    ],
+    faqs: [
+      { q: 'Which cards bring a marble out of the nest?', a: 'A (1/11 or enter), 2 (2 steps or enter), and K (13 kill-all or enter).' },
+      { q: 'How does Queen (Q) work in TRENDPLAY Jackaroo rules?', a: 'Q has no 12-step move—choose an opponent who has at least 1 card to discard 1 random card without revealing their hand.' }
+    ],
+    links: [
+      { href: '/blog/jackaroo-card-rules-beginners', label: 'Read: TRENDPLAY Jackaroo Rules Guide' },
+      { href: '/games/ludo', label: 'Try Ludo' },
+      { href: '/shop', label: 'Marble & Board Skins' }
+    ],
     replay: 'Tap Play Again to deal a fresh 52-card deck.'
   },
   'undercover-imposter': {

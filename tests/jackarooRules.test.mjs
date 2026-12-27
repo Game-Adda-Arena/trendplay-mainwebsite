@@ -4,7 +4,8 @@ import {
   CARD_RULES,
   createJackarooState,
   getLegalMoves,
-  applyJackarooMove
+  applyJackarooMove,
+  chooseJackarooBotMove
 } from '../src/lib/jackarooRules.js';
 
 test('Card 2 can bring a stone out from nest AND move an open stone 2 steps', () => {
@@ -69,4 +70,22 @@ test('Queen (Q) cannot choose an opponent with 0 cards (2P and 4P)', () => {
   const noOppMoves = getLegalMoves(state4, 'p1', qCard);
   assert.equal(noOppMoves.length, 1);
   assert.equal(noOppMoves[0].type, 'burn');
+});
+
+test('Timeout/bot auto-play (chooseJackarooBotMove) picks a valid opponent with cards for Q', () => {
+  const state4 = createJackarooState({ playerCount: 4, rng: () => 0.2 });
+  const qCard = { id: 'Q♦', rank: 'Q', suit: '♦' };
+  state4.hands.p1 = [qCard];
+  state4.hands.p2 = []; // 0 cards -> invalid target
+  state4.hands.p3 = [{ id: '6♠', rank: '6', suit: '♠' }]; // partner -> invalid target
+  state4.hands.p4 = [{ id: '9♣', rank: '9', suit: '♣' }]; // valid opponent
+  state4.marbles.p1 = [8, -1, -1, -1];
+
+  for (const diff of ['easy', 'medium', 'hard']) {
+    const pick = chooseJackarooBotMove(state4, 'p1', diff, () => 0.5);
+    assert.ok(pick, `${diff} bot should pick a move`);
+    assert.equal(pick.card.rank, 'Q');
+    assert.equal(pick.move.type, 'discard_opp');
+    assert.equal(pick.move.oppPlayer, 'p4');
+  }
 });
