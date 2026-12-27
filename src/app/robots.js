@@ -1,5 +1,7 @@
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
+
 export default function robots() {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const baseUrl = getCanonicalSiteUrl();
   if (process.env.VERCEL_ENV === 'preview') {
     return {
       rules: [{ userAgent: '*', disallow: '/' }]

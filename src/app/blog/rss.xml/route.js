@@ -1,9 +1,10 @@
 import { getLiveBlogPosts } from '@/content/blog';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 export const revalidate = 300;
 
 export async function GET() {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
   const posts = await getLiveBlogPosts();
   const items = posts.map(
     (p) => `

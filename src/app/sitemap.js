@@ -1,9 +1,10 @@
 import { CATEGORIES, GAMES } from '@/lib/games';
 import { getLiveBlogPosts } from '@/content/blog';
 import { getGameStatuses, resolveGameStatus } from '@/lib/gameStatus';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 export default async function sitemap() {
-  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const baseUrl = getCanonicalSiteUrl();
   const now = new Date();
   const statusMap = await getGameStatuses();
 
@@ -23,6 +24,7 @@ export default async function sitemap() {
     '/about',
     '/contact',
     '/privacy',
+    '/cookies',
     '/terms'
   ].map((route) => ({
     url: `${baseUrl}${route}`,

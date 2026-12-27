@@ -7,9 +7,11 @@ import SiteFooter from '@/components/SiteFooter';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import CookieConsentBanner from '@/components/CookieConsentBanner';
+import AnalyticsTracker from '@/components/AnalyticsTracker';
 import { GameStatusProvider } from '@/components/GameStatusProvider';
 import { getStorageAssetUrl } from '@/lib/assets';
 import { GAME_COUNT } from '@/lib/games';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -25,7 +27,7 @@ const inter = Inter({
   display: 'swap'
 });
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+const SITE_URL = getCanonicalSiteUrl();
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || '';
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID || '';
 const DEFAULT_DESC = `Play ${GAME_COUNT} free Instagram-style reel games: Shabd Guess (Hindi + English), Emoji Film, Lock Code, Film Link and more. Daily puzzles, no signup.`;
@@ -138,6 +140,7 @@ export default function RootLayout({ children }) {
         </div>
         <MobileBottomNav />
         <CookieConsentBanner />
+        <AnalyticsTracker />
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import { BLOG_POSTS, getLiveBlogPostBySlug, getLiveBlogPosts } from '@/content/b
 import { getGameBySlug } from '@/lib/games';
 import { getStorageAssetUrl } from '@/lib/assets';
 import GameCard from '@/components/GameCard';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 export const revalidate = 60;
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const post = await getLiveBlogPostBySlug(slug);
   if (!post) return { title: 'Article Not Found' };
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
   const image = getStorageAssetUrl(`artwork/games/${post.coverSlug}.webp`);
   return {
     title: post.title,
@@ -36,7 +37,7 @@ export default async function BlogArticlePage({ params }) {
   const post = await getLiveBlogPostBySlug(slug);
   if (!post) notFound();
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
   const coverUrl = getStorageAssetUrl(`artwork/games/${post.coverSlug}.webp`);
   const relatedGameObjs = (post.relatedGames || []).map((s) => getGameBySlug(s)).filter(Boolean);
   const allPosts = await getLiveBlogPosts();

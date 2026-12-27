@@ -52,19 +52,25 @@ export default function GameSidebarWidgets({ slug, playNextGames = [] }) {
         <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--lime)', marginBottom: 10 }}>
           Your Best
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <div style={{ background: 'var(--bg)', borderRadius: 10, padding: '10px 12px', border: '1px solid var(--border)' }}>
-            <div className="muted" style={{ fontSize: '0.7rem' }}>BEST SCORE</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--cyan)' }}>{best.score}</div>
-          </div>
-          <div style={{ background: 'var(--bg)', borderRadius: 10, padding: '10px 12px', border: '1px solid var(--border)' }}>
-            <div className="muted" style={{ fontSize: '0.7rem' }}>STREAK</div>
-            <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--amber)', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Icon name="ui-streak" size={20} alt="" />
-              <span>{best.streak}</span>
+        {best.score > 0 || best.streak > 0 ? (
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div style={{ background: 'var(--bg)', borderRadius: 10, padding: '10px 12px', border: '1px solid var(--border)' }}>
+              <div className="muted" style={{ fontSize: '0.7rem' }}>BEST SCORE</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--cyan)' }}>{best.score}</div>
+            </div>
+            <div style={{ background: 'var(--bg)', borderRadius: 10, padding: '10px 12px', border: '1px solid var(--border)' }}>
+              <div className="muted" style={{ fontSize: '0.7rem' }}>STREAK</div>
+              <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--amber)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Icon name="ui-streak" size={20} alt="" />
+                <span>{best.streak}</span>
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <p className="muted" style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.5 }}>
+            Finish a round to record your personal best score and streak here.
+          </p>
+        )}
       </div>
 
       <div className="panel" style={{ padding: '14px 16px' }}>

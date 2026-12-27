@@ -25,7 +25,7 @@ export default function ContactPage() {
           </p>
           <ContactForm />
           <p className="muted" style={{ fontSize: '0.84rem', marginTop: 4, marginBottom: 0 }}>
-            Website: https://trendplay.online · Please include the game name and your browser/device when reporting a bug.
+            Website: https://www.trendplay.online · Please include the game name and your browser/device when reporting a bug.
           </p>
         </div>
       </div>

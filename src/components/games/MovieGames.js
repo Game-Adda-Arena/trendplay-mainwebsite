@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
 import { apiFetch } from '@/lib/api';
 import { fetchLiveDailyPuzzle, submitLiveDailyAttempt } from '@/lib/dailyClient';
@@ -386,6 +386,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   const [linkQuery, setLinkQuery] = useState('');
   const [timeLeft, setTimeLeft] = useState(180);
   const [finished, setFinished] = useState(null);
+  const roundRecordedRef = useRef(false);
 
   const currentNode = path[path.length - 1];
   const hops = Math.floor((path.length - 1) / 2);
@@ -398,6 +399,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
     setLinkQuery('');
     setTimeLeft(180);
     setFinished(null);
+    roundRecordedRef.current = false;
     setStartInfo(null);
     setTargetInfo(null);
     setCurrentMovieInfo(null);
@@ -502,7 +504,10 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
       } catch {
         // Keep offline score if TMDB unavailable
       }
-      if (!customPair) recordLocalGameResult({ slug: 'film-link', won: true, score });
+      if (!customPair && !roundRecordedRef.current) {
+        roundRecordedRef.current = true;
+        recordLocalGameResult({ slug: 'film-link', won: true, score });
+      }
       setFinished({ won: true, score, hops: nextHops });
       if (typeof onComplete === 'function') onComplete({ won: true, score, hops: nextHops });
       return;
@@ -515,17 +520,20 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   useEffect(() => {
     if (!industryPicked || finished) return undefined;
     const id = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          setFinished({ won: false, score: 0, hops });
-          if (typeof onComplete === 'function') onComplete({ won: false, score: 0, hops });
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => clearInterval(id);
-  }, [industryPicked, finished, hops, onComplete]);
+  }, [industryPicked, finished]);
+
+  useEffect(() => {
+    if (!industryPicked || timeLeft > 0 || finished) return;
+    if (!customPair && !roundRecordedRef.current) {
+      roundRecordedRef.current = true;
+      recordLocalGameResult({ slug: 'film-link', won: false, score: 0 });
+    }
+    setFinished({ won: false, score: 0, hops });
+    if (typeof onComplete === 'function') onComplete({ won: false, score: 0, hops });
+  }, [industryPicked, timeLeft, finished, customPair, hops, onComplete]);
 
   if (!industryPicked) {
     return (

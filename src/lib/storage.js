@@ -2,6 +2,7 @@ import { awardWinCoins, recordDailyTaskProgress } from './economy.js';
 import { evaluateAndUnlockAchievements } from './achievements.js';
 import { getBrowserSupabase } from './supabase.js';
 import { apiFetch } from './api.js';
+import { trackEvent } from './analytics.js';
 
 const STORAGE_KEY = 'trendplay_local_v1';
 const LEGACY_STORAGE_KEY = 'gameadda_arena_local_v1';
@@ -90,6 +91,7 @@ export function recordLocalGameResult({ slug, won, score, meta = {} }) {
   }
   recordDailyTaskProgress({ slug, won });
   evaluateAndUnlockAchievements({ progress: updated, slug, won, meta });
+  trackEvent('game_finish', { game_slug: meta?.analyticsSlug || slug, won: Boolean(won), mode: meta?.mode || 'solo' });
   syncResultToLeaderboard({ slug, won, score, meta });
   return updated;
 }

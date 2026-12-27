@@ -3,6 +3,7 @@ import { GAME_COUNT } from '@/lib/games';
 import { BLOG_POSTS } from '@/content/blog';
 import { getStorageAssetUrl } from '@/lib/assets';
 import HomeHubClient from '@/components/HomeHubClient';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 const HOME_FAQS = [
   {
@@ -24,7 +25,7 @@ const HOME_FAQS = [
 ];
 
 export default function HomePage() {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
   const jsonLd = [
     {
       '@context': 'https://schema.org',

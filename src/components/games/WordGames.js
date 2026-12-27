@@ -504,7 +504,7 @@ export function ConnectionsGame() {
         }
         setSelected([]);
         if (res.completed) {
-          recordLocalGameResult({ slug: 'connections', won: res.won, score: res.score || 0 });
+          recordLocalGameResult({ slug: 'connections', won: res.won, score: res.score || 0, meta: { analyticsSlug: 'word-groups' } });
           setFinished({ won: res.won, score: res.score || 0 });
         }
       } catch (err) {
@@ -523,7 +523,7 @@ export function ConnectionsGame() {
       setFeedback(`Locked in: ${match.name}`);
       if (nextSolved.length === 4) {
         const score = 1000 - mistakes * 150;
-        recordLocalGameResult({ slug: 'connections', won: true, score });
+        recordLocalGameResult({ slug: 'connections', won: true, score, meta: { analyticsSlug: 'word-groups' } });
         setFinished({ won: true, score });
       }
     } else {
@@ -534,7 +534,7 @@ export function ConnectionsGame() {
       setSelected([]);
       setFeedback('Not quite — try another 4-tile link.');
       if (nextMistakes >= 4) {
-        recordLocalGameResult({ slug: 'connections', won: false, score: solved.length * 150 });
+        recordLocalGameResult({ slug: 'connections', won: false, score: solved.length * 150, meta: { analyticsSlug: 'word-groups' } });
         setFinished({ won: false, score: solved.length * 150 });
       }
     }

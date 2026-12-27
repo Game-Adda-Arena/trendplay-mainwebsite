@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { recordLocalGameResult } from '@/lib/storage';
+import { trackEvent } from '@/lib/analytics';
 import GameResultBanner from './GameResultBanner';
 
 const SYMBOLS = ['◆', '▲', '●', '★', '⬡', '✦', '✚', '❖'];
@@ -202,6 +203,7 @@ export function WouldYouRatherGame() {
     if (picked) return;
     setPicked(side);
     setVotesCount((v) => v + 1);
+    trackEvent('game_finish', { game_slug: 'would-you-rather', mode: 'poll' });
   }
 
   return (

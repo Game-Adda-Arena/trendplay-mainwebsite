@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 import { GAMES } from '@/lib/games';
 import GameCard from '@/components/GameCard';
 
@@ -22,7 +23,7 @@ export const metadata = {
 
 export default function TwoPlayerGamesPage() {
   const games = GAMES.filter((g) => TWO_PLAYER_SLUGS.has(g.slug));
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
 
   const jsonLd = {
     '@context': 'https://schema.org',

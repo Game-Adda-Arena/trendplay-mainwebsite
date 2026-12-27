@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { GAMES } from '@/lib/games';
 import GameCard from '@/components/GameCard';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 export const metadata = {
   title: 'Free Online Multiplayer Games — Play with Friends | TRENDPLAY',
@@ -10,7 +11,7 @@ export const metadata = {
 
 export default function MultiplayerGamesHubPage() {
   const games = GAMES.filter((g) => g.multiplayer || ['ludo', 'jackaroo', 'chess', 'tic-tac-toe', 'dots-and-boxes'].includes(g.slug));
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
 
   const jsonLd = [
     {

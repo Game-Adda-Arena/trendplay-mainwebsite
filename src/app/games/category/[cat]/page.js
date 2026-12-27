@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CATEGORIES, GAMES } from '@/lib/games';
 import GameCard from '@/components/GameCard';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 const CATEGORY_INFO = {
   trending: {
@@ -86,7 +87,7 @@ export default async function CategoryGamesPage({ params }) {
   if (!info || !catObj) notFound();
 
   const games = cat === 'trending' ? GAMES.filter((g) => g.trending) : GAMES.filter((g) => g.category === cat);
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
 
   const jsonLd = [
     {

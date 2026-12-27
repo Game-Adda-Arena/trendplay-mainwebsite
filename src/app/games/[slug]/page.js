@@ -8,6 +8,7 @@ import GameMaintenancePanel from '@/components/games/GameMaintenancePanel';
 import GameDetailTabs from '@/components/games/GameDetailTabs';
 import GameSidebarWidgets from '@/components/games/GameSidebarWidgets';
 import { getGameStatuses, resolveGameStatus, filterVisibleGames } from '@/lib/gameStatus';
+import { getCanonicalSiteUrl } from '@/lib/siteUrl';
 
 export function generateStaticParams() {
   return GAMES.map((g) => ({ slug: g.slug }));
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }) {
   const game = getGameBySlug(slug);
   if (!game) return { title: 'Game Not Found' };
   const image = getStorageAssetUrl(`artwork/games/${slug}.webp`);
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
   const desc = `Play ${game.title} free online on TRENDPLAY — ${game.description} No download or sign-up required.`;
   const statusMap = await getGameStatuses();
   const statusInfo = resolveGameStatus(statusMap, slug);
@@ -84,7 +85,7 @@ export default async function GameDetailPage({ params }) {
   const leftRailGames = filterVisibleGames(GAMES.filter((g) => g.slug !== game.slug), statusMap).slice(0, 8);
   const playNextGames = related.slice(0, 5);
   const guide = GAME_GUIDES[game.slug];
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.trendplay.online').replace(/\/$/, '');
+  const siteUrl = getCanonicalSiteUrl();
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',

@@ -8,6 +8,7 @@ import { isSoundEnabled, setSoundEnabled, playSound } from '@/lib/sound';
 import { useGameStatus } from '@/components/GameStatusProvider';
 import Icon from '@/components/Icon';
 import ReportModal from '@/components/ReportModal';
+import { trackEvent } from '@/lib/analytics';
 
 const VOTE_KEY_PREFIX = 'trendplay_vote_v1_';
 
@@ -26,6 +27,7 @@ export default function GamePlayFrame({ game }) {
   const adsEnabled = process.env.NEXT_PUBLIC_ADS_ENABLED === 'true';
 
   useEffect(() => {
+    trackEvent('game_start', { game_slug: game.slug });
     setShowSplash(true);
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduced) {
@@ -80,6 +82,7 @@ export default function GamePlayFrame({ game }) {
 
   async function handleShare() {
     const url = typeof window !== 'undefined' ? window.location.href : `https://www.trendplay.online/games/${game.slug}`;
+    trackEvent('share', { game_slug: game.slug, channel: 'frame' });
     try {
       if (navigator.share) {
         await navigator.share({ title: `${game.title} — TRENDPLAY`, text: game.tagline, url });

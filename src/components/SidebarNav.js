@@ -87,8 +87,9 @@ export default function SidebarNav() {
               data-tooltip={item.label}
             >
               <span className="tp-rail-icon" aria-hidden="true">
-                <Icon name={item.icon} size={28} alt="" />
+                <Icon name={item.icon} size={24} alt="" />
               </span>
+              <span className="tp-rail-label">{item.label}</span>
             </Link>
           );
         })}

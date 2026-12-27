@@ -366,12 +366,21 @@ export default function ProfilePage() {
           )}
         </div>
 
-        <div className="stats-row" style={{ marginTop: 22, marginBottom: 24 }}>
-          <div className="stat-box"><div className="stat-value">{progress?.totalGames ?? 0}</div><div className="stat-label">Games Played</div></div>
-          <div className="stat-box"><div className="stat-value">{progress?.totalWins ?? 0}</div><div className="stat-label">Wins</div></div>
-          <div className="stat-box"><div className="stat-value">{winRate}%</div><div className="stat-label">Win Rate</div></div>
-          <div className="stat-box"><div className="stat-value">{progress?.totalScore ?? 0}</div><div className="stat-label">Total Score</div></div>
-        </div>
+        {(progress?.totalGames || 0) > 0 ? (
+          <div className="stats-row" style={{ marginTop: 22, marginBottom: 24 }}>
+            <div className="stat-box"><div className="stat-value">{progress.totalGames}</div><div className="stat-label">Games Played</div></div>
+            <div className="stat-box"><div className="stat-value">{progress.totalWins ?? 0}</div><div className="stat-label">Wins</div></div>
+            <div className="stat-box"><div className="stat-value">{winRate}%</div><div className="stat-label">Win Rate</div></div>
+            <div className="stat-box"><div className="stat-value">{progress.totalScore ?? 0}</div><div className="stat-label">Total Score</div></div>
+          </div>
+        ) : (
+          <div className="panel" style={{ marginTop: 22, marginBottom: 24, padding: '16px 20px' }}>
+            <div style={{ fontWeight: 700, fontSize: '0.96rem', marginBottom: 4 }}>No games played yet</div>
+            <p className="muted" style={{ margin: 0, fontSize: '0.86rem' }}>
+              Play any Daily or Practice game to start tracking your wins, streaks, and total score here.
+            </p>
+          </div>
+        )}
 
         <div className="panel" style={{ marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
