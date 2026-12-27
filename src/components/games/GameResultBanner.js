@@ -103,6 +103,37 @@ function captureHtmlBoardSvgDataUrl() {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${w}" width="${w}" height="${w}"><rect width="${w}" height="${w}" rx="16" fill="#0D0A18"/>${items}</svg>`;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     }
+
+    if (kind === 'filmlink') {
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const nodes = cells.map((c) => {
+        const raw = c.getAttribute('data-cell-val') || '';
+        const idx = raw.indexOf(':');
+        return {
+          type: idx > 0 ? raw.slice(0, idx) : 'movie',
+          title: idx > 0 ? raw.slice(idx + 1) : raw
+        };
+      });
+      const rowH = 38;
+      const gap = 12;
+      const pad = 16;
+      const w = 280;
+      const h = pad * 2 + nodes.length * rowH + Math.max(0, nodes.length - 1) * gap;
+      let items = '';
+      nodes.forEach((n, i) => {
+        const y = pad + i * (rowH + gap);
+        const isPerson = n.type === 'person';
+        const stroke = isPerson ? '#00E5FF' : i === nodes.length - 1 ? '#C5F36A' : '#FF2EA6';
+        const label = esc((isPerson ? '⭐ ' : '🎬 ') + n.title.slice(0, 26));
+        items += `<rect x="${pad}" y="${y}" width="${w - pad * 2}" height="${rowH}" rx="10" fill="#161326" stroke="${stroke}" stroke-width="1.8"/>`;
+        items += `<text x="${w / 2}" y="${y + 24}" text-anchor="middle" font-size="13" font-weight="700" font-family="system-ui, sans-serif" fill="#F6F3EE">${label}</text>`;
+        if (i < nodes.length - 1) {
+          items += `<text x="${w / 2}" y="${y + rowH + 10}" text-anchor="middle" font-size="11" font-weight="800" font-family="system-ui, sans-serif" fill="#9D97B0">↓</text>`;
+        }
+      });
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="16" fill="#0D0A18"/>${items}</svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
     return null;
   } catch {
     return null;

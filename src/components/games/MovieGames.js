@@ -302,7 +302,11 @@ const FILM_LINK_BANK = {
     { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 19875, title: 'Don', year: '2006' }, par: 3 },
     { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 },
     { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 179819, title: 'Chennai Express', year: '2013' }, par: 2 },
-    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 }
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 },
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 360814, title: 'Dangal', year: '2016' }, par: 2 },
+    { start: { id: 297222, title: 'PK', year: '2014' }, target: { id: 19666, title: 'Lagaan', year: '2001' }, par: 2 },
+    { start: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, target: { id: 19875, title: 'Don', year: '2006' }, par: 3 },
+    { start: { id: 179819, title: 'Chennai Express', year: '2013' }, target: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, par: 2 }
   ],
   regional: [
     { start: { id: 256040, title: 'Baahubali: The Beginning', year: '2015' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
@@ -346,9 +350,27 @@ const FALLBACK_CREDITS = {
 };
 
 export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
+  const pickRandomPairIdx = (ind, excludeIdx = null) => {
+    const list = FILM_LINK_BANK[ind] || FILM_LINK_BANK.bollywood;
+    if (list.length <= 1) return 0;
+    let last = excludeIdx;
+    if (last === null && typeof window !== 'undefined') {
+      try {
+        const saved = window.sessionStorage.getItem(`tp_filmlink_last_${ind}`);
+        if (saved !== null) last = Number(saved);
+      } catch {}
+    }
+    let next = Math.floor(Math.random() * list.length);
+    if (next === last) next = (next + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length;
+    if (typeof window !== 'undefined') {
+      try { window.sessionStorage.setItem(`tp_filmlink_last_${ind}`, String(next)); } catch {}
+    }
+    return next;
+  };
+
   const [industry, setIndustry] = useState('bollywood');
   const [industryPicked, setIndustryPicked] = useState(Boolean(customPair));
-  const [pairIdx, setPairIdx] = useState(() => Math.floor(Math.random() * 100));
+  const [pairIdx, setPairIdx] = useState(() => pickRandomPairIdx('bollywood'));
   const pool = FILM_LINK_BANK[industry] || FILM_LINK_BANK.bollywood;
   const pair = customPair || pool[pairIdx % pool.length];
   const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
@@ -521,7 +543,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
                 key={ind.id}
                 type="button"
                 className={`tp-lobby-card ${idx % 2 === 0 ? 'is-bot' : 'is-online'}`}
-                onClick={() => { setIndustry(ind.id); setPairIdx(0); setIndustryPicked(true); }}
+                onClick={() => { setIndustry(ind.id); setPairIdx(pickRandomPairIdx(ind.id)); setIndustryPicked(true); }}
               >
                 <div>
                   <div className="tp-lobby-card-title">{ind.label}</div>
@@ -549,7 +571,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
               type="button"
               className={`pill${industry === ind.id ? ' active' : ''}`}
               style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-              onClick={() => { setIndustry(ind.id); setPairIdx(0); }}
+              onClick={() => { setIndustry(ind.id); setPairIdx(pickRandomPairIdx(ind.id)); }}
             >
               {ind.label}
             </button>
@@ -558,7 +580,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
             type="button"
             className="btn btn-secondary btn-sm"
             style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-            onClick={() => setPairIdx((i) => i + 1)}
+            onClick={() => setPairIdx((i) => pickRandomPairIdx(industry, i))}
           >
             ↻ New Pair
           </button>
@@ -735,14 +757,21 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
 
       {note && <p className="muted" style={{ fontSize: '0.8rem', marginTop: 10 }}>{note}</p>}
       {finished && (
-        <GameResultBanner
-          won={finished.won}
-          score={finished.score}
-          answer={`Linked in ${finished.hops} ${finished.hops === 1 ? 'move' : 'moves'} (Par ${pair.par})`}
-          gameTitle="FILM LINK"
-          shareText={`TRENDPLAY · Film Link\n🔗 Linked in ${finished.hops} ${finished.hops === 1 ? 'hop' : 'hops'} · Score: ${finished.score}`}
-          onRestart={() => setPairIdx((i) => i + 1)}
-        />
+        <>
+          <div data-snapshot-board="filmlink" style={{ display: 'none' }}>
+            {path.map((n, i) => (
+              <span key={i} data-cell-val={`${n.type}:${n.title}`} />
+            ))}
+          </div>
+          <GameResultBanner
+            won={finished.won}
+            score={finished.score}
+            answer={`${path.map((n) => (n.type === 'person' ? `⭐ ${n.title}` : `🎬 ${n.title}`)).join(' → ')} (${finished.hops} ${finished.hops === 1 ? 'move' : 'moves'})`}
+            gameTitle="FILM LINK"
+            shareText={`TRENDPLAY · Film Link\n🔗 ${path.map((n) => n.title).join(' → ')}\n🏆 ${finished.hops} ${finished.hops === 1 ? 'hop' : 'hops'} · Score: ${finished.score}`}
+            onRestart={() => setPairIdx((i) => pickRandomPairIdx(industry, i))}
+          />
+        </>
       )}
     </div>
   );
