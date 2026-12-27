@@ -16,9 +16,9 @@ export const CARD_RULES = {
   7: { split: 7, badge: '7 SPLIT', desc: 'Split 7 steps across two of your stones' },
   8: { move: [8], badge: '8', desc: 'Move 8 steps forward' },
   9: { move: [9], badge: '9', desc: 'Move 9 steps forward' },
-  10: { move: [10], discardOpp: true, badge: '10/DROP', desc: 'Move 10 steps, OR opponent discards a card' },
+  10: { move: [10], discardOpp: true, badge: '10/DROP', desc: 'Move 10 steps forward, OR make an opponent discard 1 random card' },
   J: { swap: true, badge: 'SWAP', desc: 'Swap one of your stones with an opponent’s stone' },
-  Q: { discardOpp: true, badge: 'Q/DROP', desc: 'Opponent discards a card from their hand' },
+  Q: { discardOpp: true, badge: 'Q/DROP', desc: 'Choose an opponent with cards to discard 1 random card (no 12-step move)' },
   K: { move: [13], killAll: true, enter: true, badge: '13/KILL', desc: 'Move 13 steps (kill-all on path), OR bring a new stone out' }
 };
 

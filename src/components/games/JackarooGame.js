@@ -769,23 +769,19 @@ export function JackarooGame({ lobbyConfig }) {
                   Move {selectedCard.rank === 'A' ? '1 / 11' : selectedCard.rank === 'K' ? '13' : selectedCard.rank}
                 </button>
               )}
-              {(selectedCard.rank === '10' || selectedCard.rank === 'Q') && allMovesForCard.some((m) => m.type === 'discard_opp') && (
-                <button
-                  type="button"
-                  className={`btn btn-sm ${optionMode === 'discard_opp' ? 'btn-primary' : 'btn-secondary'}`}
-                  onClick={() => {
-                    const dMove = allMovesForCard.find((m) => m.type === 'discard_opp');
-                    if (game.mode !== 'passplay' && dMove) {
-                      executeMove(game.turn, selectedCard, dMove);
-                    } else {
-                      setOptionMode('discard_opp');
-                      setStatus(`${dMove?.oppPlayer?.toUpperCase()}: Pick which card to discard.`);
-                    }
-                  }}
-                >
-                  Opponent Discards Card
-                </button>
-              )}
+              {(selectedCard.rank === '10' || selectedCard.rank === 'Q') &&
+                allMovesForCard
+                  .filter((m) => m.type === 'discard_opp')
+                  .map((dMove) => (
+                    <button
+                      key={`discard-${dMove.oppPlayer}`}
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => executeMove(game.turn, selectedCard, dMove)}
+                    >
+                      Make {dMove.oppPlayer.toUpperCase()} Discard 1 Random Card ({game.hands[dMove.oppPlayer]?.length || 0})
+                    </button>
+                  ))}
               {onlyBurn && (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={() => executeMove(game.turn, selectedCard, allMovesForCard[0])}>
                   {allMovesForCard[0]?.type === 'burn_all' ? 'Discard All Cards (No Entry)' : `Discard ${selectedCard.id}`}
@@ -891,7 +887,7 @@ export function JackarooGame({ lobbyConfig }) {
         <div className="tp-modal-backdrop" onClick={() => setShowHelp(false)}>
           <div className="tp-modal-card" style={{ maxWidth: 460, textAlign: 'left' }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <h3 style={{ margin: 0 }}>Jackaroo Card Rules</h3>
+              <h3 style={{ margin: 0 }}>TRENDPLAY Jackaroo Card Rules</h3>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setShowHelp(false)}>Close</button>
             </div>
             <div style={{ display: 'grid', gap: 6, fontSize: '0.84rem' }}>
