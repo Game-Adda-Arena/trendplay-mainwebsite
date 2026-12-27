@@ -303,12 +303,12 @@ const FILM_LINK_BANK = {
     { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, par: 2 },
     { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, par: 2 },
     { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 205022, title: 'Chennai Express', year: '2013' }, par: 2 },
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
-    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 17501, title: 'Don', year: '2006' }, par: 3 }
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 17501, title: 'Don', year: '2006' }, par: 2 }
   ],
   regional: [
     { start: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
-    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 3 }
+    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 2 }
   ],
   hollywood: [
     { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 },
@@ -392,32 +392,38 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   };
 
   const [industry, setIndustry] = useState('bollywood');
+  const [difficulty, setDifficulty] = useState('easy');
   const [industryPicked, setIndustryPicked] = useState(Boolean(customPair));
   const [pairIdx, setPairIdx] = useState(() => pickRandomPairIdx('bollywood'));
   const [dynamicPair, setDynamicPair] = useState(null);
+  const [flHintState, setFlHintState] = useState({ step: 0, role: null, name: null, penalty: 0 });
+  const [revealedSolution, setRevealedSolution] = useState(null);
   const pool = FILM_LINK_BANK[industry] || FILM_LINK_BANK.bollywood;
   const pair = customPair || dynamicPair || pool[pairIdx % pool.length];
 
-  async function loadDynamicOrDailyPair(ind) {
+  async function loadDynamicOrDailyPair(ind, diff = difficulty) {
     if (customPair) return;
     setLoading(true);
+    setFlHintState({ step: 0, role: null, name: null, penalty: 0 });
+    setRevealedSolution(null);
     try {
       if (ind === 'daily') {
         const res = await fetchLiveDailyPuzzle('film-link');
         const p = res?.puzzle?.public_payload;
         if (p?.start?.id && p?.target?.id) {
-          setDynamicPair({ start: p.start, target: p.target, par: Number(p.par || 2), industry: p.industry || 'bollywood', isDaily: true });
+          setDynamicPair({ start: p.start, target: p.target, par: Number(p.par || 2), industry: p.industry || 'bollywood', difficulty: 'easy', isDaily: true });
           return;
         }
       }
       const hist = getFilmLinkHistory();
       const targetInd = ind === 'daily' ? 'bollywood' : ind;
+      const chosenDiff = diff === 'hard' ? 'hard' : 'easy';
       const res = await apiFetch(
-        `/api/film-link/pair?industry=${encodeURIComponent(targetInd)}&excludeMovies=${encodeURIComponent(hist.movies.join(','))}&excludePairs=${encodeURIComponent(hist.pairs.join(','))}`
+        `/api/film-link/pair?industry=${encodeURIComponent(targetInd)}&difficulty=${chosenDiff}&excludeMovies=${encodeURIComponent(hist.movies.join(','))}&excludePairs=${encodeURIComponent(hist.pairs.join(','))}`
       );
       if (res?.start?.id && res?.target?.id) {
         recordFilmLinkHistory(res);
-        setDynamicPair({ start: res.start, target: res.target, par: Number(res.par || 2), industry: res.industry || targetInd });
+        setDynamicPair({ start: res.start, target: res.target, par: Number(res.par || 2), industry: res.industry || targetInd, difficulty: res.difficulty || chosenDiff });
         return;
       }
     } catch {
@@ -427,6 +433,45 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
     }
     setDynamicPair(null);
     setPairIdx((i) => pickRandomPairIdx(ind === 'daily' ? 'bollywood' : ind, i));
+  }
+
+  async function handleFilmLinkHint() {
+    if (customPair || finished || flHintState.step >= 2) return;
+    const nextStep = flHintState.step + 1;
+    try {
+      const res = await apiFetch('/api/film-link/hint', {
+        method: 'POST',
+        body: { startId: pair.start.id, targetId: pair.target.id, action: 'hint', step: nextStep }
+      });
+      setFlHintState({
+        step: nextStep,
+        role: res.role || 'Cast',
+        name: res.name || null,
+        penalty: Number(res.penalty || (nextStep === 1 ? 100 : 150))
+      });
+    } catch {
+      setNote('Hint unavailable for this pair.');
+    }
+  }
+
+  async function handleShowSolution() {
+    if (customPair || finished) return;
+    let sol = null;
+    try {
+      const res = await apiFetch('/api/film-link/hint', {
+        method: 'POST',
+        body: { startId: pair.start.id, targetId: pair.target.id, action: 'reveal' }
+      });
+      if (Array.isArray(res?.solutionPath)) sol = res.solutionPath;
+    } catch {
+      sol = null;
+    }
+    setRevealedSolution(sol || [`${pair.start.title}`, '→ (verified 2-hop link) →', `${pair.target.title}`]);
+    if (!roundRecordedRef.current) {
+      roundRecordedRef.current = true;
+      recordLocalGameResult({ slug: 'film-link', won: false, score: 0 });
+    }
+    setFinished({ won: false, score: 0, hops });
   }
   const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
   const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
@@ -568,6 +613,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
       } catch {
         // Keep offline score if TMDB unavailable
       }
+      score = Math.max(200, score - (flHintState.penalty || 0));
       if (!customPair && !roundRecordedRef.current) {
         roundRecordedRef.current = true;
         recordLocalGameResult({ slug: 'film-link', won: true, score });
@@ -652,10 +698,26 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
             type="button"
             className="btn btn-secondary btn-sm"
             style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-            onClick={() => loadDynamicOrDailyPair(industry === 'daily' ? 'bollywood' : industry)}
+            onClick={() => loadDynamicOrDailyPair(industry === 'daily' ? 'bollywood' : industry, difficulty)}
           >
             ↻ New Pair
           </button>
+        </div>
+      )}
+
+      {!customPair && industry !== 'daily' && (
+        <div className="pills" style={{ justifyContent: 'center', marginBottom: 10 }}>
+          {['easy', 'hard'].map((d) => (
+            <button
+              key={d}
+              type="button"
+              className={`pill${difficulty === d ? ' active' : ''}`}
+              style={{ minHeight: 30, padding: '0 12px', fontSize: '0.76rem', textTransform: 'capitalize' }}
+              onClick={() => { setDifficulty(d); loadDynamicOrDailyPair(industry, d); }}
+            >
+              {d}
+            </button>
+          ))}
         </div>
       )}
 
@@ -666,6 +728,38 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
         </span>
         <span className="muted" style={{ fontSize: '0.8rem' }}>Par {pair.par}</span>
       </div>
+      {!customPair && !finished && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={flHintState.step >= 2}
+            style={{ minHeight: 32, fontSize: '0.78rem' }}
+            onClick={handleFilmLinkHint}
+          >
+            💡 {flHintState.step === 0 ? 'Hint: Role (-100)' : flHintState.step === 1 ? 'Hint: Name (-150)' : 'Hint Used'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ minHeight: 32, fontSize: '0.78rem', borderColor: 'rgba(255, 92, 122, 0.45)', color: '#FF8FA3' }}
+            onClick={handleShowSolution}
+          >
+            Show Solution (Forfeit)
+          </button>
+          {flHintState.role && (
+            <span className="muted" style={{ fontSize: '0.8rem' }}>
+              Connector Role: <strong style={{ color: 'var(--cyan)' }}>{flHintState.role}</strong>
+              {flHintState.name ? <> · Name: <strong style={{ color: 'var(--lime)' }}>{flHintState.name}</strong></> : null}
+            </span>
+          )}
+        </div>
+      )}
+      {revealedSolution && (
+        <div className="panel" style={{ background: 'var(--bg)', padding: 10, marginBottom: 12, borderColor: 'rgba(255, 92, 122, 0.4)', fontSize: '0.82rem' }}>
+          <strong>Solution:</strong> {revealedSolution.join(' → ')}
+        </div>
+      )}
       <HintTokenButton
         slug="film-link"
         resetKey={pairIdx}

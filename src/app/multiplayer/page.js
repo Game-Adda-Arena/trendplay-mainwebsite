@@ -1427,10 +1427,24 @@ function MultiplayerHubInner() {
                               ))}
                             </div>
                             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                              {isSetter && !roundPrompt.customPicked && !spectating && path.length <= 1 && (
-                                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'enable_custom_pick' })}>
-                                  Pick Custom Movies
-                                </button>
+                              {isHost && !roundPrompt.customPicked && !spectating && path.length <= 1 && (
+                                <>
+                                  {['easy', 'hard'].map((d) => (
+                                    <button
+                                      key={d}
+                                      type="button"
+                                      className={`pill${(roundPrompt.difficulty || 'easy') === d ? ' active' : ''}`}
+                                      style={{ minHeight: 30, padding: '0 10px', fontSize: '0.74rem', textTransform: 'capitalize' }}
+                                      disabled={busy}
+                                      onClick={() => handleSubmitMove({ action: 'set_difficulty', difficulty: d })}
+                                    >
+                                      {d}
+                                    </button>
+                                  ))}
+                                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'enable_custom_pick' })}>
+                                    Pick Custom Movies
+                                  </button>
+                                </>
                               )}
                               {(!roundPrompt.customPicked || !isSetter) && !spectating && path.length > 1 && (
                                 <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'step_back' })}>
