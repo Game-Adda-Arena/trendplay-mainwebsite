@@ -649,18 +649,18 @@ const LADDERS = [
   { start: 'HEAD', target: 'TAIL', par: 5, hint: 'First step: change one letter to get a word meaning to mend.' },
   { start: 'DARK', target: 'DAWN', par: 2, hint: 'First step: swap one letter near the end for a mild expletive.' },
   { start: 'LOVE', target: 'HATE', par: 4, hint: 'First step: change one letter to make a small coastal bay.' },
-  { start: 'FIRE', target: 'WOOD', par: 5, hint: 'Try changing FIRE -> FORE -> FORD -> FOOD -> WOOD.' },
-  { start: 'LEAD', target: 'GOLD', par: 4, hint: 'Try changing LEAD -> LOAD -> GOAD -> GOLD.' },
-  { start: 'PLAY', target: 'GAME', par: 5, hint: 'Try changing PLAY -> PLAN -> ... or PALE -> GALE -> GAME.' },
-  { start: 'WORK', target: 'PLAY', par: 6, hint: 'Try WORK -> PORK -> ... or WORD -> WARD -> ...' },
-  { start: 'MIND', target: 'BODY', par: 5, hint: 'Try changing MIND -> BIND -> BOND -> BONY -> BODY.' },
-  { start: 'FAST', target: 'SLOW', par: 5, hint: 'Try FAST -> LAST -> LOST -> SLOT -> SLOW.' },
-  { start: 'HARD', target: 'EASY', par: 5, hint: 'Try HARD -> CARD -> CARE -> CASE -> EASE -> EASY.' },
-  { start: 'SAND', target: 'WAVE', par: 4, hint: 'Try SAND -> WAND -> WANE -> WAVE.' },
-  { start: 'STAR', target: 'MOON', par: 5, hint: 'Try STAR -> SOAR -> SOON -> MOON.' },
-  { start: 'KING', target: 'PAWN', par: 5, hint: 'Try KING -> PING -> PANG -> PANE -> PAWN.' },
-  { start: 'RAIN', target: 'SNOW', par: 5, hint: 'Try RAIN -> PAIN -> PAWN -> ... or SHOW -> SNOW.' },
-  { start: 'BOOK', target: 'PAGE', par: 5, hint: 'Try BOOK -> BACK -> PACK -> PACE -> PAGE.' }
+  { start: 'FIRE', target: 'WOOD', par: 5, hint: 'First step: change one letter to get a word meaning front or ahead.' },
+  { start: 'LEAD', target: 'GOLD', par: 4, hint: 'First step: change one letter to get a word meaning cargo or weight.' },
+  { start: 'PLAY', target: 'GAME', par: 5, hint: 'First step: change one letter to get a word meaning a scheme or schedule.' },
+  { start: 'WORK', target: 'PLAY', par: 6, hint: 'First step: change one letter to get a single unit of language.' },
+  { start: 'MIND', target: 'BODY', par: 5, hint: 'First step: change one letter to get a word meaning to tie together.' },
+  { start: 'FAST', target: 'SLOW', par: 5, hint: 'First step: change one letter to get the opposite of first.' },
+  { start: 'HARD', target: 'EASY', par: 5, hint: 'First step: change one letter to get something you deal in a deck.' },
+  { start: 'SAND', target: 'WAVE', par: 4, hint: 'First step: change one letter to get a magician’s stick.' },
+  { start: 'STAR', target: 'MOON', par: 5, hint: 'First step: change one letter to get a word meaning to fly high.' },
+  { start: 'KING', target: 'PAWN', par: 5, hint: 'First step: change one letter to get a short sharp sound or alert.' },
+  { start: 'RAIN', target: 'SNOW', par: 5, hint: 'First step: change one letter to get an ache or discomfort.' },
+  { start: 'BOOK', target: 'PAGE', par: 5, hint: 'First step: change one letter to get a word meaning to see or gaze.' }
 ];
 
 function diffCount(a, b) {
@@ -694,6 +694,7 @@ export function WordLadderGame() {
     fetchLiveDailyPuzzle('word-ladder').then((res) => {
       if (!mounted || !res?.puzzle) return;
       setLiveDaily(res);
+      setIdx(0);
       const liveStart = String(res.puzzle.public_payload?.start || 'COLD').toUpperCase();
       if (res.session) {
         setSessionId(res.session.sessionId);
