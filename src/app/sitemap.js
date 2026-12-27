@@ -22,6 +22,7 @@ export default async function sitemap() {
     '/leaderboards',
     '/multiplayer',
     '/about',
+    '/why-trendplay',
     '/contact',
     '/privacy',
     '/cookies',
