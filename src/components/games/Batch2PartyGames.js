@@ -314,7 +314,7 @@ const DESI_TRIVIA = [
 ];
 
 export function BollywoodCricketTriviaGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * DESI_TRIVIA.length));
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [picked, setPicked] = useState(null);

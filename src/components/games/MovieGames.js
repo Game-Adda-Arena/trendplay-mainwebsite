@@ -38,7 +38,7 @@ const ROUND_SIZE = 10;
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
 export function EmojiFilmGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * EMOJI_MOVIES.length));
   const [roundNum, setRoundNum] = useState(1);
   const [roundStep, setRoundStep] = useState(0); // 0..9 within a 10-emoji round
   const [roundScore, setRoundScore] = useState(0);
@@ -297,9 +297,12 @@ const FILM_LINK_BANK = {
   bollywood: [
     { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
     { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
-    { start: { id: 4488, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 14160, title: 'Chennai Express', year: '2013' }, par: 2 },
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 179819, title: 'Chennai Express', year: '2013' }, par: 2 },
     { start: { id: 360814, title: 'Dangal', year: '2016' }, target: { id: 297222, title: 'PK', year: '2014' }, par: 2 },
-    { start: { id: 11854, title: 'Sholay', year: '1975' }, target: { id: 4251, title: 'Don', year: '2006' }, par: 3 }
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 19875, title: 'Don', year: '2006' }, par: 3 },
+    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 },
+    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 179819, title: 'Chennai Express', year: '2013' }, par: 2 },
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 }
   ],
   regional: [
     { start: { id: 256040, title: 'Baahubali: The Beginning', year: '2015' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
@@ -345,7 +348,7 @@ const FALLBACK_CREDITS = {
 export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   const [industry, setIndustry] = useState('bollywood');
   const [industryPicked, setIndustryPicked] = useState(Boolean(customPair));
-  const [pairIdx, setPairIdx] = useState(0);
+  const [pairIdx, setPairIdx] = useState(() => Math.floor(Math.random() * 100));
   const pool = FILM_LINK_BANK[industry] || FILM_LINK_BANK.bollywood;
   const pair = customPair || pool[pairIdx % pool.length];
   const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
@@ -376,14 +379,21 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
     setStartInfo(null);
     setTargetInfo(null);
     setCurrentMovieInfo(null);
-    loadMovieCast(pair.start.id, true);
+    loadMovieCast(pair.start.id, true, pair.start.title, pair.start.year);
+    const matchesTitle = (m, expected) => {
+      if (!m?.title || !expected) return true;
+      const a = m.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const b = expected.toLowerCase().replace(/[^a-z0-9]/g, '');
+      return a.includes(b) || b.includes(a);
+    };
     apiFetch(`/api/tmdb/search?type=credits&id=${pair.target.id}`)
       .then((d) => {
-        if (d?.movie?.posterUrl) {
+        if (d?.movie?.posterUrl && matchesTitle(d.movie, pair.target.title)) {
           setTargetInfo(d.movie);
         } else {
           return apiFetch(`/api/tmdb/search?type=movie&q=${encodeURIComponent(pair.target.title)}`).then((s) => {
-            const m = s?.results?.[0];
+            const list = s?.results || [];
+            const m = list.find((x) => pair.target.year && x.year === pair.target.year) || list[0];
             if (m) setTargetInfo(m);
           });
         }
@@ -396,11 +406,23 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pairIdx, industry, industryPicked, customPair?.start?.id, customPair?.target?.id]);
 
-  async function loadMovieCast(movieId, isStart = false) {
+  async function loadMovieCast(movieId, isStart = false, expectedTitle = '', expectedYear = '') {
     setLoading(true);
     setNote('');
     try {
-      const data = await apiFetch(`/api/tmdb/search?type=credits&id=${movieId}`);
+      let data = await apiFetch(`/api/tmdb/search?type=credits&id=${movieId}`);
+      if (expectedTitle && data?.movie?.title) {
+        const a = data.movie.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const b = expectedTitle.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!a.includes(b) && !b.includes(a)) {
+          const searchRes = await apiFetch(`/api/tmdb/search?type=movie&q=${encodeURIComponent(expectedTitle)}`);
+          const list = searchRes?.results || [];
+          const matched = list.find((x) => expectedYear && x.year === expectedYear) || list[0];
+          if (matched?.id) {
+            data = await apiFetch(`/api/tmdb/search?type=credits&id=${matched.id}`);
+          }
+        }
+      }
       setCast(data.cast || []);
       setDirectors(data.directors || []);
       if (data?.movie) {
@@ -733,7 +755,7 @@ const DIALOGUES = [
 ];
 
 export function DialogueGuessGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * DIALOGUES.length));
   const localItem = DIALOGUES[idx % DIALOGUES.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
@@ -872,7 +894,7 @@ const SONGS = [
 ];
 
 export function SongGuessGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * SONGS.length));
   const localItem = SONGS[idx % SONGS.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);

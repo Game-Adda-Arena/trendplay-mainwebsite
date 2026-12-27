@@ -84,7 +84,7 @@ const THREE_DIGIT_REEL_PUZZLES = [
 export function LockCodeGame() {
   const [lockMode, setLockMode] = useState(null); // null | '4digit' | '3digit'
   const [reelIdx, setReelIdx] = useState(0);
-  const [reelPuzzle, setReelPuzzle] = useState(() => THREE_DIGIT_REEL_PUZZLES[0]);
+  const [reelPuzzle, setReelPuzzle] = useState(() => generateThreeDigitPuzzle());
   const [reelSecs, setReelSecs] = useState(60);
   const [reelTries, setReelTries] = useState(0);
   const [reelInput, setReelInput] = useState('');
@@ -94,7 +94,7 @@ export function LockCodeGame() {
     const [y, m, d] = getIstDateString().split('-').map(Number);
     return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   });
-  const [practiceOffset, setPracticeOffset] = useState(0);
+  const [practiceOffset, setPracticeOffset] = useState(() => 1 + Math.floor(Math.random() * 500));
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
@@ -691,7 +691,7 @@ function findSudokuConflicts(board, n = 4) {
 
 export function SudokuMiniGame() {
   const [gridSize, setGridSize] = useState(null); // null | 4 | 6 | 9
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * 100));
   const pool = gridSize === 9 ? SUDOKU_9X9_PUZZLES : gridSize === 6 ? SUDOKU_6X6_PUZZLES : SUDOKU_PUZZLES;
   const localPuzzle = pool[idx % pool.length];
   const [liveDaily, setLiveDaily] = useState(null);
@@ -1118,7 +1118,7 @@ function isValidEquation(eq) {
 }
 
 export function NumberWordleGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * EQUATIONS.length));
   const target = EQUATIONS[idx % EQUATIONS.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);

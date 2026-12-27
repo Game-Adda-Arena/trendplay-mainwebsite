@@ -193,7 +193,7 @@ const DILEMMAS = [
 ];
 
 export function WouldYouRatherGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * DILEMMAS.length));
   const [picked, setPicked] = useState(null);
   const [votesCount, setVotesCount] = useState(0);
   const item = DILEMMAS[idx % DILEMMAS.length];

@@ -35,7 +35,7 @@ function scoreWord(guess, target) {
 }
 
 export function ShabdGuessGame() {
-  const [roundOffset, setRoundOffset] = useState(0);
+  const [roundOffset, setRoundOffset] = useState(() => 1 + Math.floor(Math.random() * 500));
   const [randomWord, setRandomWord] = useState(null);
   const target = useMemo(
     () => randomWord || dailyPick(SHABD_WORD_LIST, roundOffset),
@@ -423,7 +423,7 @@ function shuffleArray(list) {
 }
 
 export function ConnectionsGame() {
-  const [setIdx, setSetIdx] = useState(0);
+  const [setIdx, setSetIdx] = useState(() => Math.floor(Math.random() * CONNECTION_SETS.length));
   const [shuffleTick, setShuffleTick] = useState(0);
   const groups = CONNECTION_SETS[setIdx % CONNECTION_SETS.length];
   const [liveDaily, setLiveDaily] = useState(null);
@@ -670,7 +670,7 @@ function diffCount(a, b) {
 }
 
 export function WordLadderGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * LADDERS.length));
   const localLadder = LADDERS[idx % LADDERS.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);

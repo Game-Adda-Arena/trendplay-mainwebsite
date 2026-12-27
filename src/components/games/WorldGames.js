@@ -153,7 +153,7 @@ function FlagSvg({ code, stripes, dir }) {
 }
 
 export function FlagGuessGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * 100));
   const [streak, setStreak] = useState(0);
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
@@ -301,7 +301,7 @@ const COUNTRIES = [
 ];
 
 export function CountryGuessGame() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * COUNTRIES.length));
   const localCountry = COUNTRIES[idx % COUNTRIES.length];
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
