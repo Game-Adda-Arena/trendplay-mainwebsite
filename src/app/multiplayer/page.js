@@ -71,6 +71,11 @@ function MultiplayerHubInner() {
   const [flQuery, setFlQuery] = useState('');
   const [flResults, setFlResults] = useState([]);
   const [flCast, setFlCast] = useState([]);
+  const [flDirectors, setFlDirectors] = useState([]);
+  const [flProducers, setFlProducers] = useState([]);
+  const [flMusic, setFlMusic] = useState([]);
+  const [flGenres, setFlGenres] = useState([]);
+  const [flCreditTab, setFlCreditTab] = useState('cast');
   const [flCredits, setFlCredits] = useState([]);
   const [flFilter, setFlFilter] = useState('');
   const [flLoading, setFlLoading] = useState(false);
@@ -240,8 +245,23 @@ function MultiplayerHubInner() {
     setFlFilter('');
     if (flLastNode.type === 'movie') {
       apiFetch(`/api/tmdb/search?type=credits&id=${flLastNode.id}`)
-        .then((d) => { if (active) setFlCast(d?.cast || []); })
-        .catch(() => { if (active) setFlCast([]); })
+        .then((d) => {
+          if (!active) return;
+          setFlCast(d?.cast || []);
+          setFlDirectors(d?.directors || []);
+          setFlProducers(d?.producers || []);
+          setFlMusic(d?.music || []);
+          setFlGenres(d?.movie?.genres || []);
+          setFlCreditTab('cast');
+        })
+        .catch(() => {
+          if (!active) return;
+          setFlCast([]);
+          setFlDirectors([]);
+          setFlProducers([]);
+          setFlMusic([]);
+          setFlGenres([]);
+        })
         .finally(() => { if (active) setFlLoading(false); });
     } else {
       apiFetch(`/api/tmdb/search?type=person_credits&id=${flLastNode.id}`)
@@ -1406,14 +1426,35 @@ function MultiplayerHubInner() {
                                 </span>
                               ))}
                             </div>
-                            {!isSetter && !spectating && path.length > 1 && (
-                              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'step_back' })}>
-                                ← Step Back
-                              </button>
-                            )}
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                              {isHost && !roundPrompt.customPicked && !spectating && path.length <= 1 && (
+                                <>
+                                  {['easy', 'hard'].map((d) => (
+                                    <button
+                                      key={d}
+                                      type="button"
+                                      className={`pill${(roundPrompt.difficulty || 'easy') === d ? ' active' : ''}`}
+                                      style={{ minHeight: 30, padding: '0 10px', fontSize: '0.74rem', textTransform: 'capitalize' }}
+                                      disabled={busy}
+                                      onClick={() => handleSubmitMove({ action: 'set_difficulty', difficulty: d })}
+                                    >
+                                      {d}
+                                    </button>
+                                  ))}
+                                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'enable_custom_pick' })}>
+                                    Pick Custom Movies
+                                  </button>
+                                </>
+                              )}
+                              {(!roundPrompt.customPicked || !isSetter) && !spectating && path.length > 1 && (
+                                <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'step_back' })}>
+                                  ← Step Back
+                                </button>
+                              )}
+                            </div>
                           </div>
 
-                          {isSetter || spectating ? (
+                          {(roundPrompt.customPicked && isSetter) || spectating ? (
                             <p className="muted" style={{ margin: 0, textAlign: 'center' }}>
                               Watching opponent link movies live above...
                             </p>
@@ -1421,21 +1462,71 @@ function MultiplayerHubInner() {
                             <div style={{ display: 'grid', gap: 10 }}>
                               <input
                                 className="input"
-                                placeholder={lastNode?.type === 'movie' ? `Search in ${lastNode.title} cast...` : `Search ${lastNode?.title}'s films...`}
+                                placeholder={lastNode?.type === 'movie' ? `Search in ${lastNode.title} credits...` : `Search ${lastNode?.title}'s films...`}
                                 value={flFilter}
                                 onChange={(e) => setFlFilter(e.target.value)}
                               />
-                              {flLoading ? (
-                                <p className="muted" style={{ margin: 0 }}>Loading...</p>
-                              ) : lastNode?.type === 'movie' ? (
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
-                                  {(fq ? flCast.filter((a) => a.name.toLowerCase().includes(fq)) : flCast).map((a) => (
-                                    <button key={a.id} type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'hop', node: { type: 'person', id: a.id, title: a.name } })}>
-                                      {a.name}
-                                    </button>
+                              {lastNode?.type === 'movie' && flGenres.length > 0 && (
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }} aria-label="Movie genres">
+                                  {flGenres.map((g) => (
+                                    <span
+                                      key={g}
+                                      className="badge"
+                                      style={{ fontSize: '0.7rem', padding: '2px 8px', background: 'rgba(51, 225, 255, 0.08)', border: '1px solid rgba(51, 225, 255, 0.25)', color: 'var(--cyan)', cursor: 'default' }}
+                                    >
+                                      {g}
+                                    </span>
                                   ))}
                                 </div>
-                              ) : (
+                              )}
+                              {flLoading ? (
+                                <p className="muted" style={{ margin: 0 }}>Loading...</p>
+                              ) : lastNode?.type === 'movie' ? (() => {
+                                const mpTabs = [
+                                  { key: 'cast', label: 'Cast', items: flCast },
+                                  { key: 'director', label: 'Director', items: flDirectors },
+                                  { key: 'producer', label: 'Producer', items: flProducers },
+                                  { key: 'music', label: 'Music', items: flMusic }
+                                ].filter((t) => t.items.length > 0);
+                                const curTab = mpTabs.find((t) => t.key === flCreditTab) || mpTabs[0] || null;
+                                const list = curTab ? (fq ? curTab.items.filter((a) => a.name.toLowerCase().includes(fq)) : curTab.items) : [];
+                                return (
+                                  <div style={{ display: 'grid', gap: 8 }}>
+                                    {mpTabs.length > 0 && (
+                                      <div role="tablist" aria-label="Multiplayer movie credits" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                        {mpTabs.map((t) => {
+                                          const active = curTab?.key === t.key;
+                                          return (
+                                            <button
+                                              key={t.key}
+                                              type="button"
+                                              role="tab"
+                                              aria-selected={active}
+                                              className={`pill${active ? ' active' : ''}`}
+                                              style={{ minHeight: 32, padding: '0 10px', fontSize: '0.76rem' }}
+                                              onClick={() => setFlCreditTab(t.key)}
+                                            >
+                                              {t.label} ({t.items.length})
+                                            </button>
+                                          );
+                                        })}
+                                      </div>
+                                    )}
+                                    {curTab && (
+                                      <div role="tabpanel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+                                        {list.map((a) => (
+                                          <button key={`${curTab.key}-${a.id}`} type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => handleSubmitMove({ action: 'hop', node: { type: 'person', id: a.id, title: a.name } })}>
+                                            {a.name}
+                                          </button>
+                                        ))}
+                                        {list.length === 0 && (
+                                          <p className="muted" style={{ margin: 0, fontSize: '0.82rem' }}>No matching {curTab.label.toLowerCase()} credit.</p>
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })() : (
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8 }}>
                                   {(fq ? flCredits.filter((m) => String(m.title || '').toLowerCase().includes(fq)) : flCredits).map((m) => (
                                     <button key={m.id} type="button" className="panel" disabled={busy} onClick={() => handleSubmitMove({ action: 'hop', node: { type: 'movie', id: m.id, title: m.title } })} style={{ padding: 8, textAlign: 'left', color: '#fff', cursor: 'pointer' }}>

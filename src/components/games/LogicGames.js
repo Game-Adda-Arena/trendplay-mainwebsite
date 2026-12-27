@@ -9,6 +9,13 @@ import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
 import Icon from '@/components/Icon';
 import { generateThreeDigitPuzzle } from '@/lib/lockCodeThreeDigit';
+import {
+  generateLockCodePractice,
+  generateSudokuPractice,
+  generateNumberWordlePractice,
+  getRecentPracticeKeys,
+  pushRecentPracticeKey
+} from '@/lib/practiceGenerators';
 
 function makePin(seed) {
   let x = (seed + 13) * 9301 + 49297;
@@ -94,12 +101,14 @@ export function LockCodeGame() {
     const [y, m, d] = getIstDateString().split('-').map(Number);
     return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   });
-  const [practiceOffset, setPracticeOffset] = useState(() => 1 + Math.floor(Math.random() * 500));
+  const [practiceSecret, setPracticeSecret] = useState(() =>
+    generateLockCodePractice({ mode: '4digit', exclude: getRecentPracticeKeys('lock-code-4d') }).answer
+  );
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const secret = useMemo(() => makePin(round + practiceOffset), [round, practiceOffset]);
+  const secret = practiceSecret;
   const [guesses, setGuesses] = useState([]);
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
@@ -241,7 +250,9 @@ export function LockCodeGame() {
 
   function start3Digit(nextIdx = reelIdx) {
     setReelIdx(nextIdx);
-    setReelPuzzle(nextIdx === 0 ? THREE_DIGIT_REEL_PUZZLES[0] : generateThreeDigitPuzzle());
+    const next = nextIdx === 0 ? THREE_DIGIT_REEL_PUZZLES[0] : generateLockCodePractice({ mode: '3digit', exclude: getRecentPracticeKeys('lock-code-3d') });
+    if (nextIdx !== 0) pushRecentPracticeKey('lock-code-3d', next.answer);
+    setReelPuzzle(next);
     setReelSecs(120);
     setReelTries(0);
     setReelInput('');
@@ -534,7 +545,14 @@ export function LockCodeGame() {
           initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Lock Code ${finished.won ? `${guesses.length}/8` : 'X/8'}\n${guesses.map((g) => (g.marks || []).map((m) => (m === 'correct' ? '🟩' : m === 'present' ? '🟨' : '⬛')).join('')).join('\n')}\nScore: ${finished.score}`}
           restartLabel="New code"
-          onRestart={() => { setPracticeOffset((r) => r + 1); setGuesses([]); setInput(''); setFinished(null); }}
+          onRestart={() => {
+            const next = generateLockCodePractice({ mode: '4digit', exclude: getRecentPracticeKeys('lock-code-4d') });
+            pushRecentPracticeKey('lock-code-4d', next.answer);
+            setPracticeSecret(next.answer);
+            setGuesses([]);
+            setInput('');
+            setFinished(null);
+          }}
         />
       )}
     </div>
@@ -691,9 +709,9 @@ function findSudokuConflicts(board, n = 4) {
 
 export function SudokuMiniGame() {
   const [gridSize, setGridSize] = useState(null); // null | 4 | 6 | 9
-  const [idx, setIdx] = useState(() => Math.floor(Math.random() * 100));
-  const pool = gridSize === 9 ? SUDOKU_9X9_PUZZLES : gridSize === 6 ? SUDOKU_6X6_PUZZLES : SUDOKU_PUZZLES;
-  const localPuzzle = pool[idx % pool.length];
+  const [idx, setIdx] = useState(0);
+  const [practicePuzzle, setPracticePuzzle] = useState(() => SUDOKU_PUZZLES[0]);
+  const localPuzzle = practicePuzzle;
   const [liveDaily, setLiveDaily] = useState(null);
   const [loadingDaily, setLoadingDaily] = useState(true);
   const [sessionId, setSessionId] = useState(null);
@@ -862,9 +880,8 @@ export function SudokuMiniGame() {
   });
 
   function startSize(sz) {
-    const targetPool = sz === 9 ? SUDOKU_9X9_PUZZLES : sz === 6 ? SUDOKU_6X6_PUZZLES : SUDOKU_PUZZLES;
     setGridSize(sz);
-    setIdx(0);
+    setIdx(sz === 4 ? 0 : 1);
     setSelected(null);
     setCheckedCells(null);
     setFeedback('');
@@ -879,15 +896,20 @@ export function SudokuMiniGame() {
         setBoard([...liveDaily.puzzle.public_payload.given]);
       }
     } else {
-      setBoard([...targetPool[0].given]);
+      const gen = generateSudokuPractice({ size: sz, exclude: getRecentPracticeKeys(`sudoku-${sz}`) });
+      pushRecentPracticeKey(`sudoku-${sz}`, gen.given.join(','));
+      setPracticePuzzle(gen);
+      setBoard([...gen.given]);
     }
   }
 
   function reset() {
     try { window.sessionStorage.removeItem(timerStorageKey); } catch { /* ignore */ }
-    const nextIdx = activeSize === 4 && idx === 0 && liveDaily ? 1 : (idx + 1) % pool.length;
-    setIdx(nextIdx);
-    setBoard([...pool[nextIdx].given]);
+    const gen = generateSudokuPractice({ size: activeSize, exclude: getRecentPracticeKeys(`sudoku-${activeSize}`) });
+    pushRecentPracticeKey(`sudoku-${activeSize}`, gen.given.join(','));
+    setIdx((v) => v + 1);
+    setPracticePuzzle(gen);
+    setBoard([...gen.given]);
     setSelected(null);
     setCheckedCells(null);
     setFeedback('');
@@ -1118,8 +1140,11 @@ function isValidEquation(eq) {
 }
 
 export function NumberWordleGame() {
-  const [idx, setIdx] = useState(() => Math.floor(Math.random() * EQUATIONS.length));
-  const target = EQUATIONS[idx % EQUATIONS.length];
+  const [idx, setIdx] = useState(0);
+  const [practiceTarget, setPracticeTarget] = useState(() =>
+    generateNumberWordlePractice({ exclude: getRecentPracticeKeys('number-wordle') })
+  );
+  const target = practiceTarget;
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
@@ -1329,7 +1354,15 @@ export function NumberWordleGame() {
           answer={finished.answer || target}
           initialModalOpen={!finished.restored}
           shareText={`TRENDPLAY · Number Wordle · ${finished.won ? `${guesses.length}/6` : 'X/6'} · Score ${finished.score}`}
-          onRestart={() => { setIdx((i) => i + 1); setGuesses([]); setInput(''); setFinished(null); }}
+          onRestart={() => {
+            const nextEq = generateNumberWordlePractice({ exclude: getRecentPracticeKeys('number-wordle') });
+            pushRecentPracticeKey('number-wordle', nextEq);
+            setPracticeTarget(nextEq);
+            setIdx((i) => i + 1);
+            setGuesses([]);
+            setInput('');
+            setFinished(null);
+          }}
         />
       )}
     </div>

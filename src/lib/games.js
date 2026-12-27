@@ -143,11 +143,11 @@ export const GAMES = [
     hasDaily: true,
     multiplayer: true,
     maxAttempts: 6,
-    description: 'Bridge two movies or stars via shared cast members.',
+    description: 'Bridge two movies via shared Cast, Director, Producer, or Music Director hops.',
     instructions: [
-      'Pick the linking actor or movie at each hop.',
-      'Reach the destination film before hops run out.',
-      'Fewer hops means a higher Arena score.'
+      'Pick a Cast, Director, Producer, or Music credit from the current film.',
+      'Select another movie connected to that person to hop closer to the target.',
+      'Reach the destination film in as few hops as possible before the 3-minute timer ends.'
     ]
   },
   {

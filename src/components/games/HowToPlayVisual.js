@@ -89,11 +89,11 @@ const VISUAL_EXAMPLES = {
   'film-link': {
     start: 'Start Poster: 3 Idiots',
     mid: [
-      { ch: 'Actor', cls: 'tile-present' },
+      { ch: 'Cast / Crew', cls: 'tile-present' },
       { ch: '→', cls: '' },
       { ch: 'Movie', cls: 'tile-correct' }
     ],
-    midCaption: 'Pick shared cast to hop between films',
+    midCaption: 'Pick shared Cast, Director, Producer, or Music to hop',
     end: 'Reach Target Poster in fewest hops!'
   },
   'dialogue-guess': {

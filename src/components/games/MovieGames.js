@@ -295,43 +295,72 @@ export function EmojiFilmGame() {
 
 const FILM_LINK_BANK = {
   bollywood: [
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 3 },
-    { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
-    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 179819, title: 'Chennai Express', year: '2013' }, par: 2 },
-    { start: { id: 360814, title: 'Dangal', year: '2016' }, target: { id: 297222, title: 'PK', year: '2014' }, par: 2 },
-    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 19875, title: 'Don', year: '2006' }, par: 3 },
-    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 },
-    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 179819, title: 'Chennai Express', year: '2013' }, par: 2 },
-    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 4251, title: 'Veer-Zaara', year: '2004' }, par: 2 },
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 360814, title: 'Dangal', year: '2016' }, par: 2 },
-    { start: { id: 297222, title: 'PK', year: '2014' }, target: { id: 19666, title: 'Lagaan', year: '2001' }, par: 2 },
-    { start: { id: 64473, title: 'Zindagi Na Milegi Dobara', year: '2011' }, target: { id: 19875, title: 'Don', year: '2006' }, par: 3 },
-    { start: { id: 179819, title: 'Chennai Express', year: '2013' }, target: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, par: 2 }
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 360814, title: 'Dangal', year: '2016' }, par: 2 },
+    { start: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 205022, title: 'Chennai Express', year: '2013' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 4251, title: 'Veer-Zaara', year: '2004' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, par: 2 },
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 11854, title: 'Kuch Kuch Hota Hai', year: '1998' }, par: 2 },
+    { start: { id: 19666, title: 'Lagaan', year: '2001' }, target: { id: 205022, title: 'Chennai Express', year: '2013' }, par: 2 },
+    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 61202, title: 'Zindagi Na Milegi Dobara', year: '2011' }, par: 2 },
+    { start: { id: 12259, title: 'Sholay', year: '1975' }, target: { id: 17501, title: 'Don', year: '2006' }, par: 2 }
   ],
   regional: [
-    { start: { id: 256040, title: 'Baahubali: The Beginning', year: '2015' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
-    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 3 },
-    { start: { id: 350312, title: 'Baahubali 2: The Conclusion', year: '2017' }, target: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, par: 3 }
+    { start: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
+    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 564147, title: 'K.G.F: Chapter 1', year: '2018' }, par: 2 }
   ],
   hollywood: [
-    { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 2 },
-    { start: { id: 155, title: 'The Dark Knight', year: '2008' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 2 },
-    { start: { id: 24428, title: 'The Avengers', year: '2012' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 },
-    { start: { id: 299534, title: 'Avengers: Endgame', year: '2019' }, target: { id: 634649, title: 'Spider-Man: No Way Home', year: '2021' }, par: 2 }
+    { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 },
+    { start: { id: 597, title: 'Titanic', year: '1997' }, target: { id: 155, title: 'The Dark Knight', year: '2008' }, par: 2 },
+    { start: { id: 872585, title: 'Oppenheimer', year: '2023' }, target: { id: 634649, title: 'Spider-Man: No Way Home', year: '2021' }, par: 2 },
+    { start: { id: 157336, title: 'Interstellar', year: '2014' }, target: { id: 24428, title: 'The Avengers', year: '2012' }, par: 2 }
   ],
   mix: [
-    { start: { id: 579974, title: 'RRR', year: '2022' }, target: { id: 24428, title: 'The Avengers', year: '2012' }, par: 3 },
-    { start: { id: 20453, title: '3 Idiots', year: '2009' }, target: { id: 157336, title: 'Interstellar', year: '2014' }, par: 3 },
-    { start: { id: 297222, title: 'PK', year: '2014' }, target: { id: 27205, title: 'Inception', year: '2010' }, par: 3 }
+    { start: { id: 19404, title: 'Dilwale Dulhania Le Jayenge', year: '1995' }, target: { id: 20453, title: '3 Idiots', year: '2009' }, par: 2 },
+    { start: { id: 690957, title: 'Pushpa: The Rise', year: '2021' }, target: { id: 579974, title: 'RRR', year: '2022' }, par: 2 },
+    { start: { id: 27205, title: 'Inception', year: '2010' }, target: { id: 1726, title: 'Iron Man', year: '2008' }, par: 2 }
   ]
 };
 
 const FILM_INDUSTRIES = [
+  { id: 'daily', label: 'Daily Challenge' },
   { id: 'bollywood', label: 'Bollywood' },
   { id: 'regional', label: 'Regional' },
   { id: 'hollywood', label: 'Hollywood' },
   { id: 'mix', label: 'Mix' }
 ];
+
+function getFilmLinkHistory() {
+  if (typeof window === 'undefined') return { movies: [], pairs: [] };
+  try {
+    const raw = window.localStorage.getItem('tp_filmlink_history');
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      movies: Array.isArray(parsed.movies) ? parsed.movies : [],
+      pairs: Array.isArray(parsed.pairs) ? parsed.pairs : []
+    };
+  } catch {
+    return { movies: [], pairs: [] };
+  }
+}
+
+function recordFilmLinkHistory(pair) {
+  if (typeof window === 'undefined' || !pair?.start?.id || !pair?.target?.id) return;
+  try {
+    const cur = getFilmLinkHistory();
+    const pairKey = `${pair.start.id}-${pair.target.id}`;
+    const pairs = [pairKey, ...cur.pairs.filter((k) => k !== pairKey)].slice(0, 20);
+    // Keep all start+target movie IDs from the last 20 games (up to 40 IDs)
+    const movies = [];
+    for (const k of pairs) {
+      const [a, b] = k.split('-').map(Number);
+      if (a && !movies.includes(a)) movies.push(a);
+      if (b && !movies.includes(b)) movies.push(b);
+    }
+    window.localStorage.setItem('tp_filmlink_history', JSON.stringify({ movies, pairs }));
+  } catch {}
+}
 
 const FALLBACK_CAST = {
   27205: [{ id: 2037, name: 'Cillian Murphy' }, { id: 2524, name: 'Tom Hardy' }, { id: 3895, name: 'Michael Caine' }],
@@ -369,14 +398,94 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   };
 
   const [industry, setIndustry] = useState('bollywood');
+  const [difficulty, setDifficulty] = useState('easy');
   const [industryPicked, setIndustryPicked] = useState(Boolean(customPair));
   const [pairIdx, setPairIdx] = useState(() => pickRandomPairIdx('bollywood'));
+  const [dynamicPair, setDynamicPair] = useState(null);
+  const [flHintState, setFlHintState] = useState({ step: 0, role: null, name: null, penalty: 0 });
+  const [revealedSolution, setRevealedSolution] = useState(null);
   const pool = FILM_LINK_BANK[industry] || FILM_LINK_BANK.bollywood;
-  const pair = customPair || pool[pairIdx % pool.length];
+  const pair = customPair || dynamicPair || pool[pairIdx % pool.length];
+
+  async function loadDynamicOrDailyPair(ind, diff = difficulty) {
+    if (customPair) return;
+    setLoading(true);
+    setFlHintState({ step: 0, role: null, name: null, penalty: 0 });
+    setRevealedSolution(null);
+    try {
+      if (ind === 'daily') {
+        const res = await fetchLiveDailyPuzzle('film-link');
+        const p = res?.puzzle?.public_payload;
+        if (p?.start?.id && p?.target?.id) {
+          setDynamicPair({ start: p.start, target: p.target, par: Number(p.par || 2), industry: p.industry || 'bollywood', difficulty: 'easy', isDaily: true });
+          return;
+        }
+      }
+      const hist = getFilmLinkHistory();
+      const targetInd = ind === 'daily' ? 'bollywood' : ind;
+      const chosenDiff = diff === 'hard' ? 'hard' : 'easy';
+      const res = await apiFetch(
+        `/api/film-link/pair?industry=${encodeURIComponent(targetInd)}&difficulty=${chosenDiff}&excludeMovies=${encodeURIComponent(hist.movies.join(','))}&excludePairs=${encodeURIComponent(hist.pairs.join(','))}`
+      );
+      if (res?.start?.id && res?.target?.id) {
+        recordFilmLinkHistory(res);
+        setDynamicPair({ start: res.start, target: res.target, par: Number(res.par || 2), industry: res.industry || targetInd, difficulty: res.difficulty || chosenDiff });
+        return;
+      }
+    } catch {
+      // Fast fallback to verified local bank
+    } finally {
+      setLoading(false);
+    }
+    setDynamicPair(null);
+    setPairIdx((i) => pickRandomPairIdx(ind === 'daily' ? 'bollywood' : ind, i));
+  }
+
+  async function handleFilmLinkHint() {
+    if (customPair || finished || flHintState.step >= 2) return;
+    const nextStep = flHintState.step + 1;
+    try {
+      const res = await apiFetch('/api/film-link/hint', {
+        method: 'POST',
+        body: { startId: pair.start.id, targetId: pair.target.id, action: 'hint', step: nextStep }
+      });
+      setFlHintState({
+        step: nextStep,
+        role: res.role || 'Cast',
+        name: res.name || null,
+        penalty: Number(res.penalty || (nextStep === 1 ? 100 : 150))
+      });
+    } catch {
+      setNote('Hint unavailable for this pair.');
+    }
+  }
+
+  async function handleShowSolution() {
+    if (customPair || finished) return;
+    let sol = null;
+    try {
+      const res = await apiFetch('/api/film-link/hint', {
+        method: 'POST',
+        body: { startId: pair.start.id, targetId: pair.target.id, action: 'reveal' }
+      });
+      if (Array.isArray(res?.solutionPath)) sol = res.solutionPath;
+    } catch {
+      sol = null;
+    }
+    setRevealedSolution(sol || [`${pair.start.title}`, '→ (verified 2-hop link) →', `${pair.target.title}`]);
+    if (!roundRecordedRef.current) {
+      roundRecordedRef.current = true;
+      recordLocalGameResult({ slug: 'film-link', won: false, score: 0 });
+    }
+    setFinished({ won: false, score: 0, hops });
+  }
   const [path, setPath] = useState([{ type: 'movie', ...pair.start }]);
   const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
   const [cast, setCast] = useState([]);
   const [directors, setDirectors] = useState([]);
+  const [producers, setProducers] = useState([]);
+  const [music, setMusic] = useState([]);
+  const [activeCreditTab, setActiveCreditTab] = useState('cast');
   const [currentMovieInfo, setCurrentMovieInfo] = useState(null);
   const [credits, setCredits] = useState([]);
   const [startInfo, setStartInfo] = useState(null);
@@ -449,6 +558,9 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
       }
       setCast(data.cast || []);
       setDirectors(data.directors || []);
+      setProducers(data.producers || []);
+      setMusic(data.music || []);
+      setActiveCreditTab('cast');
       if (data?.movie) {
         setCurrentMovieInfo(data.movie);
         if (isStart) setStartInfo(data.movie);
@@ -456,6 +568,9 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
     } catch {
       setCast(FALLBACK_CAST[movieId] || []);
       setDirectors([]);
+      setProducers([]);
+      setMusic([]);
+      setActiveCreditTab('cast');
       setNote('Using offline starter cast list.');
     } finally {
       setLoading(false);
@@ -504,6 +619,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
       } catch {
         // Keep offline score if TMDB unavailable
       }
+      score = Math.max(200, score - (flHintState.penalty || 0));
       if (!customPair && !roundRecordedRef.current) {
         roundRecordedRef.current = true;
         recordLocalGameResult({ slug: 'film-link', won: true, score });
@@ -551,7 +667,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
                 key={ind.id}
                 type="button"
                 className={`tp-lobby-card ${idx % 2 === 0 ? 'is-bot' : 'is-online'}`}
-                onClick={() => { setIndustry(ind.id); setPairIdx(pickRandomPairIdx(ind.id)); setIndustryPicked(true); }}
+                onClick={() => { setIndustry(ind.id); setIndustryPicked(true); loadDynamicOrDailyPair(ind.id); }}
               >
                 <div>
                   <div className="tp-lobby-card-title">{ind.label}</div>
@@ -579,7 +695,7 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
               type="button"
               className={`pill${industry === ind.id ? ' active' : ''}`}
               style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-              onClick={() => { setIndustry(ind.id); setPairIdx(pickRandomPairIdx(ind.id)); }}
+              onClick={() => { setIndustry(ind.id); loadDynamicOrDailyPair(ind.id); }}
             >
               {ind.label}
             </button>
@@ -588,10 +704,26 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
             type="button"
             className="btn btn-secondary btn-sm"
             style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
-            onClick={() => setPairIdx((i) => pickRandomPairIdx(industry, i))}
+            onClick={() => loadDynamicOrDailyPair(industry === 'daily' ? 'bollywood' : industry, difficulty)}
           >
             ↻ New Pair
           </button>
+        </div>
+      )}
+
+      {!customPair && industry !== 'daily' && (
+        <div className="pills" style={{ justifyContent: 'center', marginBottom: 10 }}>
+          {['easy', 'hard'].map((d) => (
+            <button
+              key={d}
+              type="button"
+              className={`pill${difficulty === d ? ' active' : ''}`}
+              style={{ minHeight: 30, padding: '0 12px', fontSize: '0.76rem', textTransform: 'capitalize' }}
+              onClick={() => { setDifficulty(d); loadDynamicOrDailyPair(industry, d); }}
+            >
+              {d}
+            </button>
+          ))}
         </div>
       )}
 
@@ -602,6 +734,38 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
         </span>
         <span className="muted" style={{ fontSize: '0.8rem' }}>Par {pair.par}</span>
       </div>
+      {!customPair && !finished && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={flHintState.step >= 2}
+            style={{ minHeight: 32, fontSize: '0.78rem' }}
+            onClick={handleFilmLinkHint}
+          >
+            💡 {flHintState.step === 0 ? 'Hint: Role (-100)' : flHintState.step === 1 ? 'Hint: Name (-150)' : 'Hint Used'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ minHeight: 32, fontSize: '0.78rem', borderColor: 'rgba(255, 92, 122, 0.45)', color: '#FF8FA3' }}
+            onClick={handleShowSolution}
+          >
+            Show Solution (Forfeit)
+          </button>
+          {flHintState.role && (
+            <span className="muted" style={{ fontSize: '0.8rem' }}>
+              Connector Role: <strong style={{ color: 'var(--cyan)' }}>{flHintState.role}</strong>
+              {flHintState.name ? <> · Name: <strong style={{ color: 'var(--lime)' }}>{flHintState.name}</strong></> : null}
+            </span>
+          )}
+        </div>
+      )}
+      {revealedSolution && (
+        <div className="panel" style={{ background: 'var(--bg)', padding: 10, marginBottom: 12, borderColor: 'rgba(255, 92, 122, 0.4)', fontSize: '0.82rem' }}>
+          <strong>Solution:</strong> {revealedSolution.join(' → ')}
+        </div>
+      )}
       <HintTokenButton
         slug="film-link"
         resetKey={pairIdx}
@@ -683,15 +847,15 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
             <div className="muted" style={{ fontSize: '0.86rem' }}>
               {phase === 'pick_actor'
-                ? `Step ${hops + 1}: Pick an actor from "${currentNode.title}"`
-                : `Pick a film starring ${currentNode.title} (goal: ${pair.target.title})`}
+                ? `Step ${hops + 1}: Pick a Cast, Director, Producer, or Music link from "${currentNode.title}"`
+                : `Pick a film linked to ${currentNode.title} (goal: ${pair.target.title})`}
             </div>
             <input
               className="input"
-              style={{ width: 220, minHeight: 36, fontSize: '0.84rem' }}
+              style={{ width: '100%', maxWidth: 240, minHeight: 36, fontSize: '0.84rem' }}
               value={linkQuery}
               onChange={(e) => setLinkQuery(e.target.value)}
-              placeholder={phase === 'pick_actor' ? `Search in ${currentNode.title} cast...` : `Search ${currentNode.title}'s films...`}
+              placeholder={phase === 'pick_actor' ? `Search ${currentNode.title} credits...` : `Search ${currentNode.title}'s films...`}
             />
           </div>
           {loading ? (
@@ -699,8 +863,16 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
           ) : phase === 'pick_actor' ? (() => {
             const q = linkQuery.trim().toLowerCase();
             const visitedIds = new Set(path.filter((n) => n.type === 'person').map((n) => n.id));
-            const filteredDirs = q ? directors.filter((d) => d.name.toLowerCase().includes(q)) : directors;
-            const filteredCast = q ? cast.filter((a) => a.name.toLowerCase().includes(q)) : cast;
+            const creditTabs = [
+              { key: 'cast', label: 'Cast', items: cast },
+              { key: 'director', label: 'Director', items: directors },
+              { key: 'producer', label: 'Producer', items: producers },
+              { key: 'music', label: 'Music', items: music }
+            ].filter((t) => t.items.length > 0);
+            const currentTab = creditTabs.find((t) => t.key === activeCreditTab) || creditTabs[0] || null;
+            const filteredItems = currentTab
+              ? (q ? currentTab.items.filter((p) => String(p.name || '').toLowerCase().includes(q)) : currentTab.items)
+              : [];
             return (
             <div>
               {currentMovieInfo && (
@@ -708,36 +880,62 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
                   {currentMovieInfo.posterUrl && (
                     <img src={currentMovieInfo.posterUrl} alt={currentMovieInfo.title} style={{ width: 64, height: 96, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
                   )}
-                  <div style={{ minWidth: 0 }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: '1rem' }}>{currentMovieInfo.title} ({currentMovieInfo.year})</div>
-                    {currentMovieInfo.overview && <p className="muted" style={{ fontSize: '0.8rem', margin: '4px 0 0', lineHeight: 1.4 }}>{currentMovieInfo.overview}</p>}
+                    {Array.isArray(currentMovieInfo.genres) && currentMovieInfo.genres.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }} aria-label="Movie genres">
+                        {currentMovieInfo.genres.map((g) => (
+                          <span
+                            key={g}
+                            className="badge"
+                            style={{ fontSize: '0.7rem', padding: '2px 8px', background: 'rgba(51, 225, 255, 0.08)', border: '1px solid rgba(51, 225, 255, 0.25)', color: 'var(--cyan)', cursor: 'default' }}
+                          >
+                            {g}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {currentMovieInfo.overview && <p className="muted" style={{ fontSize: '0.8rem', margin: '6px 0 0', lineHeight: 1.4 }}>{currentMovieInfo.overview}</p>}
                   </div>
                 </div>
               )}
-              {filteredDirs.length > 0 && (
-                <div style={{ marginBottom: 10 }}>
-                  <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Director(s)</div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {filteredDirs.map((d) => (
-                      <button key={d.id || d.name} type="button" className="btn btn-secondary btn-sm" style={{ borderColor: 'var(--cyan)' }} onClick={() => pickActor({ id: d.id, name: d.name })}>
-                        🎬 {d.name}
+              {creditTabs.length > 0 && (
+                <div role="tablist" aria-label="Movie credits" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                  {creditTabs.map((tab) => {
+                    const active = currentTab?.key === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`pill${active ? ' active' : ''}`}
+                        style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
+                        onClick={() => setActiveCreditTab(tab.key)}
+                      >
+                        {tab.label} ({tab.items.length})
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
               )}
-              <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Cast</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-                {filteredCast.map((actor) => {
-                  const seen = visitedIds.has(actor.id);
-                  return (
-                    <button key={actor.id} type="button" disabled={seen} className="btn btn-secondary btn-sm" style={seen ? { opacity: 0.45 } : undefined} onClick={() => pickActor(actor)}>
-                      {actor.name}{seen ? ' ✓' : ''}
-                    </button>
-                  );
-                })}
-                {filteredCast.length === 0 && <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>No matching actor in this movie.</p>}
-              </div>
+              {currentTab && (
+                <div role="tabpanel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+                  {filteredItems.map((person) => {
+                    const seen = visitedIds.has(person.id);
+                    return (
+                      <button key={`${currentTab.key}-${person.id}`} type="button" disabled={seen} className="btn btn-secondary btn-sm" style={seen ? { opacity: 0.45 } : undefined} onClick={() => pickActor({ id: person.id, name: person.name })}>
+                        {person.name}{seen ? ' ✓' : ''}
+                      </button>
+                    );
+                  })}
+                  {filteredItems.length === 0 && (
+                    <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>
+                      No matching {currentTab.label.toLowerCase()} credit in this movie.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
             );
           })() : (() => {

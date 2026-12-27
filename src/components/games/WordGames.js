@@ -9,6 +9,12 @@ import { SHABD_MAX_ATTEMPTS, SHABD_WORD_LIST, isValidFiveLetterWord } from '@/li
 import { checkWordWithBackendFallback, fetchWordDefinition, fetchDailyHint } from '@/lib/wordFallbackClient';
 import GameResultBanner from './GameResultBanner';
 import HintTokenButton from './HintTokenButton';
+import {
+  generateShabdPractice,
+  generateWordLadderPractice,
+  getRecentPracticeKeys,
+  pushRecentPracticeKey
+} from '@/lib/practiceGenerators';
 
 function dailyPick(list, offset = 0) {
   const istStr = getIstDateString();
@@ -171,7 +177,8 @@ export function ShabdGuessGame() {
   });
 
   function reset() {
-    const pick = SHABD_WORD_LIST[Math.floor(Math.random() * SHABD_WORD_LIST.length)];
+    const pick = generateShabdPractice({ exclude: getRecentPracticeKeys('shabd-guess') });
+    pushRecentPracticeKey('shabd-guess', pick);
     setRoundOffset((v) => v + 1);
     setRandomWord(pick);
     setGuesses([]);
@@ -670,8 +677,11 @@ function diffCount(a, b) {
 }
 
 export function WordLadderGame() {
-  const [idx, setIdx] = useState(() => Math.floor(Math.random() * LADDERS.length));
-  const localLadder = LADDERS[idx % LADDERS.length];
+  const [idx, setIdx] = useState(0);
+  const [practiceLadder, setPracticeLadder] = useState(() =>
+    generateWordLadderPractice({ exclude: getRecentPracticeKeys('word-ladder') })
+  );
+  const localLadder = practiceLadder;
   const [liveDaily, setLiveDaily] = useState(null);
   const [dailyReady, setDailyReady] = useState(false);
   const [sessionId, setSessionId] = useState(null);
@@ -764,9 +774,11 @@ export function WordLadderGame() {
   }
 
   function reset() {
-    const nextIdx = idx === 0 && liveDaily ? 1 : (idx + 1) % LADDERS.length;
-    setIdx(nextIdx);
-    setSteps([LADDERS[nextIdx].start]);
+    const next = generateWordLadderPractice({ exclude: getRecentPracticeKeys('word-ladder') });
+    pushRecentPracticeKey('word-ladder', `${next.start}-${next.target}`);
+    setIdx((v) => v + 1);
+    setPracticeLadder(next);
+    setSteps([next.start]);
     setInput('');
     setError('');
     setFinished(null);
