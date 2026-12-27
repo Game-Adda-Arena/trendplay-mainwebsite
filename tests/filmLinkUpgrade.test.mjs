@@ -35,3 +35,12 @@ test('Film Link help and guide reflect Cast, Director, Producer, Music, and non-
   assert.match(guide.overview, /Cast, Director, Producer, and Music Director/i);
   assert.match(guide.bullets.join(' '), /Genres appear as info badges only/i);
 });
+
+test('Multiplayer page renders Film Link Cast/Director/Producer/Music tabs and non-clickable genre badges', () => {
+  const mpSrc = fs.readFileSync(path.resolve('src/app/multiplayer/page.js'), 'utf8');
+  assert.match(mpSrc, /aria-label="Multiplayer movie credits"/);
+  assert.match(mpSrc, /key:\s*'producer',\s*label:\s*'Producer'/);
+  assert.match(mpSrc, /key:\s*'music',\s*label:\s*'Music'/);
+  assert.match(mpSrc, /flGenres\.length > 0/);
+  assert.match(mpSrc, /aria-label="Movie genres"/);
+});
