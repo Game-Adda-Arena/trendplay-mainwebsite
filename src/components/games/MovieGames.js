@@ -350,8 +350,14 @@ function recordFilmLinkHistory(pair) {
   try {
     const cur = getFilmLinkHistory();
     const pairKey = `${pair.start.id}-${pair.target.id}`;
-    const movies = [pair.start.id, pair.target.id, ...cur.movies.filter((id) => id !== pair.start.id && id !== pair.target.id)].slice(0, 24);
-    const pairs = [pairKey, ...cur.pairs.filter((k) => k !== pairKey)].slice(0, 24);
+    const pairs = [pairKey, ...cur.pairs.filter((k) => k !== pairKey)].slice(0, 20);
+    // Keep all start+target movie IDs from the last 20 games (up to 40 IDs)
+    const movies = [];
+    for (const k of pairs) {
+      const [a, b] = k.split('-').map(Number);
+      if (a && !movies.includes(a)) movies.push(a);
+      if (b && !movies.includes(b)) movies.push(b);
+    }
     window.localStorage.setItem('tp_filmlink_history', JSON.stringify({ movies, pairs }));
   } catch {}
 }
