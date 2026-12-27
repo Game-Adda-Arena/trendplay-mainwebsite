@@ -377,6 +377,9 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
   const [phase, setPhase] = useState('pick_actor'); // pick_actor | pick_movie
   const [cast, setCast] = useState([]);
   const [directors, setDirectors] = useState([]);
+  const [producers, setProducers] = useState([]);
+  const [music, setMusic] = useState([]);
+  const [activeCreditTab, setActiveCreditTab] = useState('cast');
   const [currentMovieInfo, setCurrentMovieInfo] = useState(null);
   const [credits, setCredits] = useState([]);
   const [startInfo, setStartInfo] = useState(null);
@@ -449,6 +452,9 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
       }
       setCast(data.cast || []);
       setDirectors(data.directors || []);
+      setProducers(data.producers || []);
+      setMusic(data.music || []);
+      setActiveCreditTab('cast');
       if (data?.movie) {
         setCurrentMovieInfo(data.movie);
         if (isStart) setStartInfo(data.movie);
@@ -456,6 +462,9 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
     } catch {
       setCast(FALLBACK_CAST[movieId] || []);
       setDirectors([]);
+      setProducers([]);
+      setMusic([]);
+      setActiveCreditTab('cast');
       setNote('Using offline starter cast list.');
     } finally {
       setLoading(false);
@@ -683,15 +692,15 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
             <div className="muted" style={{ fontSize: '0.86rem' }}>
               {phase === 'pick_actor'
-                ? `Step ${hops + 1}: Pick an actor from "${currentNode.title}"`
-                : `Pick a film starring ${currentNode.title} (goal: ${pair.target.title})`}
+                ? `Step ${hops + 1}: Pick a Cast, Director, Producer, or Music link from "${currentNode.title}"`
+                : `Pick a film linked to ${currentNode.title} (goal: ${pair.target.title})`}
             </div>
             <input
               className="input"
-              style={{ width: 220, minHeight: 36, fontSize: '0.84rem' }}
+              style={{ width: '100%', maxWidth: 240, minHeight: 36, fontSize: '0.84rem' }}
               value={linkQuery}
               onChange={(e) => setLinkQuery(e.target.value)}
-              placeholder={phase === 'pick_actor' ? `Search in ${currentNode.title} cast...` : `Search ${currentNode.title}'s films...`}
+              placeholder={phase === 'pick_actor' ? `Search ${currentNode.title} credits...` : `Search ${currentNode.title}'s films...`}
             />
           </div>
           {loading ? (
@@ -699,8 +708,16 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
           ) : phase === 'pick_actor' ? (() => {
             const q = linkQuery.trim().toLowerCase();
             const visitedIds = new Set(path.filter((n) => n.type === 'person').map((n) => n.id));
-            const filteredDirs = q ? directors.filter((d) => d.name.toLowerCase().includes(q)) : directors;
-            const filteredCast = q ? cast.filter((a) => a.name.toLowerCase().includes(q)) : cast;
+            const creditTabs = [
+              { key: 'cast', label: 'Cast', items: cast },
+              { key: 'director', label: 'Director', items: directors },
+              { key: 'producer', label: 'Producer', items: producers },
+              { key: 'music', label: 'Music', items: music }
+            ].filter((t) => t.items.length > 0);
+            const currentTab = creditTabs.find((t) => t.key === activeCreditTab) || creditTabs[0] || null;
+            const filteredItems = currentTab
+              ? (q ? currentTab.items.filter((p) => String(p.name || '').toLowerCase().includes(q)) : currentTab.items)
+              : [];
             return (
             <div>
               {currentMovieInfo && (
@@ -708,36 +725,62 @@ export function FilmLinkGame({ customPair = null, onComplete = null } = {}) {
                   {currentMovieInfo.posterUrl && (
                     <img src={currentMovieInfo.posterUrl} alt={currentMovieInfo.title} style={{ width: 64, height: 96, borderRadius: 8, objectFit: 'cover', flexShrink: 0 }} />
                   )}
-                  <div style={{ minWidth: 0 }}>
+                  <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ fontWeight: 700, fontSize: '1rem' }}>{currentMovieInfo.title} ({currentMovieInfo.year})</div>
-                    {currentMovieInfo.overview && <p className="muted" style={{ fontSize: '0.8rem', margin: '4px 0 0', lineHeight: 1.4 }}>{currentMovieInfo.overview}</p>}
+                    {Array.isArray(currentMovieInfo.genres) && currentMovieInfo.genres.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }} aria-label="Movie genres">
+                        {currentMovieInfo.genres.map((g) => (
+                          <span
+                            key={g}
+                            className="badge"
+                            style={{ fontSize: '0.7rem', padding: '2px 8px', background: 'rgba(51, 225, 255, 0.08)', border: '1px solid rgba(51, 225, 255, 0.25)', color: 'var(--cyan)', cursor: 'default' }}
+                          >
+                            {g}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {currentMovieInfo.overview && <p className="muted" style={{ fontSize: '0.8rem', margin: '6px 0 0', lineHeight: 1.4 }}>{currentMovieInfo.overview}</p>}
                   </div>
                 </div>
               )}
-              {filteredDirs.length > 0 && (
-                <div style={{ marginBottom: 10 }}>
-                  <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Director(s)</div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {filteredDirs.map((d) => (
-                      <button key={d.id || d.name} type="button" className="btn btn-secondary btn-sm" style={{ borderColor: 'var(--cyan)' }} onClick={() => pickActor({ id: d.id, name: d.name })}>
-                        🎬 {d.name}
+              {creditTabs.length > 0 && (
+                <div role="tablist" aria-label="Movie credits" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
+                  {creditTabs.map((tab) => {
+                    const active = currentTab?.key === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`pill${active ? ' active' : ''}`}
+                        style={{ minHeight: 34, padding: '0 12px', fontSize: '0.8rem' }}
+                        onClick={() => setActiveCreditTab(tab.key)}
+                      >
+                        {tab.label} ({tab.items.length})
                       </button>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
               )}
-              <div className="muted" style={{ fontSize: '0.76rem', textTransform: 'uppercase', marginBottom: 6 }}>Cast</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8 }}>
-                {filteredCast.map((actor) => {
-                  const seen = visitedIds.has(actor.id);
-                  return (
-                    <button key={actor.id} type="button" disabled={seen} className="btn btn-secondary btn-sm" style={seen ? { opacity: 0.45 } : undefined} onClick={() => pickActor(actor)}>
-                      {actor.name}{seen ? ' ✓' : ''}
-                    </button>
-                  );
-                })}
-                {filteredCast.length === 0 && <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>No matching actor in this movie.</p>}
-              </div>
+              {currentTab && (
+                <div role="tabpanel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 8 }}>
+                  {filteredItems.map((person) => {
+                    const seen = visitedIds.has(person.id);
+                    return (
+                      <button key={`${currentTab.key}-${person.id}`} type="button" disabled={seen} className="btn btn-secondary btn-sm" style={seen ? { opacity: 0.45 } : undefined} onClick={() => pickActor({ id: person.id, name: person.name })}>
+                        {person.name}{seen ? ' ✓' : ''}
+                      </button>
+                    );
+                  })}
+                  {filteredItems.length === 0 && (
+                    <p className="muted" style={{ margin: 0, fontSize: '0.84rem' }}>
+                      No matching {currentTab.label.toLowerCase()} credit in this movie.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
             );
           })() : (() => {

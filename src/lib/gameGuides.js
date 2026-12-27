@@ -134,17 +134,17 @@ export const GAME_GUIDES = {
   },
   'film-link': {
     overview:
-      'Film Link is a cinema connection challenge where you bridge two movies across shared cast and director hops. Full dynamic TMDB puzzle generation is deferred, while built-in starter chains are playable locally.',
+      'Film Link is a cinema connection challenge where you bridge two movies across shared Cast, Director, Producer, and Music Director credits. Genre badges are displayed for context, and you can play Bollywood, Regional, or Hollywood chains.',
     steps: [
       'Check the starting film and target destination film shown at the top of the card.',
-      'Read the hop prompt and choose the linking actor or director from the four options.',
-      'Complete both hops to score points and finish the chain.'
+      'Switch between the Cast, Director, Producer, and Music tabs on the current movie and pick a person.',
+      'Choose a film from that person’s filmography and repeat until you reach the target movie.'
     ],
     bullets: [
-      'Scoring: Each correct hop awards 500 points; scoring 500+ counts as a round win.',
-      'TMDB Search: An optional TMDB lookup bar is included and connects when TMDB_API_KEY is configured on the backend.'
+      'Scoring: Up to 1,400 points at or under Par (-200 per extra hop, minimum 300 points).',
+      'Credits & Genres: Cast (top 16), Director, Producer, and Music Director links are verified via TMDB; Genres appear as info badges only.'
     ],
-    replay: 'Use Play Again to cycle to the next starter chain and share your score locally.'
+    replay: 'Use New Pair to jump to another Bollywood, Regional, or Hollywood chain and share your hop count.'
   },
   'dialogue-guess': {
     overview:
