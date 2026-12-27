@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { playSound } from '@/lib/sound';
-import { GAME_COUNT } from '@/lib/games';
+import { GAME_COUNT, getGameBySlug } from '@/lib/games';
 import { readLocalProgress } from '@/lib/storage';
 import { getStorageAssetUrl } from '@/lib/assets';
+import { trackEvent } from '@/lib/analytics';
+import DailyCountdown from '@/components/DailyCountdown';
 import Icon from '@/components/Icon';
 
 function extractGameTitle(shareText, explicitTitle) {
@@ -386,11 +388,14 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
   const [snapshotUrl, setSnapshotUrl] = useState(null);
   const [modalOpen, setModalOpen] = useState(initialModalOpen);
   const [logoFallback, setLogoFallback] = useState(false);
+  const [gameStreak, setGameStreak] = useState(0);
 
   const title = extractGameTitle(shareText, gameTitle);
   const detectedSlug =
     slug ||
     (typeof window !== 'undefined' ? (window.location.pathname.match(/^\/games\/([^/]+)/)?.[1] || '') : '');
+  const gameObj = detectedSlug ? getGameBySlug(detectedSlug) : null;
+  const isDailyGame = Boolean(gameObj?.hasDaily);
   const logoSrc =
     !logoFallback && detectedSlug
       ? getStorageAssetUrl(`artwork/games/${detectedSlug}.webp`)
@@ -399,21 +404,43 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
   useEffect(() => {
     playSound(won ? 'win' : 'wrong');
     setModalOpen(initialModalOpen);
+    try {
+      const p = readLocalProgress();
+      if (detectedSlug && p.byGame?.[detectedSlug]?.streak > 0) {
+        setGameStreak(p.byGame[detectedSlug].streak);
+      } else {
+        setGameStreak(0);
+      }
+    } catch {
+      setGameStreak(0);
+    }
     setSnapshotUrl(
       captureBoardSvgDataUrl() ||
       captureHtmlBoardSvgDataUrl() ||
       captureTileGridSvgDataUrl() ||
       buildFallbackSummarySvgDataUrl({ title, won, score, answer })
     );
-  }, [won, title, score, answer]);
+  }, [won, title, score, answer, detectedSlug, initialModalOpen]);
 
-  const sharePayloadText = `${shareText || `TRENDPLAY · ${title} · ${won ? 'Won' : 'Played'} · Score: ${score}`}\nhttps://www.trendplay.online`;
+  const baseGameUrl = detectedSlug
+    ? `https://www.trendplay.online/games/${detectedSlug}`
+    : 'https://www.trendplay.online';
+  const challengeUrl = score > 0
+    ? `${baseGameUrl}?challenge=${encodeURIComponent(score)}&ref=share`
+    : `${baseGameUrl}?ref=share`;
+  const challengeLine = score > 0
+    ? `Can you beat my score of ${score} in ${title} on TRENDPLAY? Play free (no login): ${challengeUrl}`
+    : `Play ${title} free on TRENDPLAY (no login): ${challengeUrl}`;
+  const sharePayloadText = shareText
+    ? `${shareText}\n${challengeLine}`
+    : `TRENDPLAY · ${title} · ${won ? 'Won' : 'Played'} · Score: ${score}\n${challengeLine}`;
   const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(sharePayloadText)}`;
 
   async function handleShare() {
+    trackEvent('share', { game_slug: detectedSlug || 'unknown', channel: 'copy_or_native' });
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: `TRENDPLAY · ${title}`, text: sharePayloadText, url: 'https://www.trendplay.online' });
+        await navigator.share({ title: `TRENDPLAY · ${title}`, text: sharePayloadText, url: challengeUrl });
         return;
       }
       await navigator.clipboard.writeText(sharePayloadText);
@@ -433,6 +460,7 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
   async function handleShareCard() {
     if (cardState === 'busy') return;
     setCardState('busy');
+    trackEvent('share', { game_slug: detectedSlug || 'unknown', channel: 'story_card' });
     try {
       const p = readLocalProgress();
       const streak = Object.values(p.byGame || {}).reduce((m, g) => Math.max(m, g.streak || 0), 0);
@@ -466,18 +494,14 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
   const [inviteCopied, setInviteCopied] = useState(false);
 
   async function handleInviteFriend() {
-    const baseHref = typeof window !== 'undefined' ? window.location.href.split('?')[0] : 'https://www.trendplay.online';
-    const shareUrl = score > 0 ? `${baseHref}?challenge=${encodeURIComponent(score)}` : baseHref;
-    const text = score > 0
-      ? `I scored ${score} in ${title} on TRENDPLAY! Can you beat my score? → ${shareUrl}`
-      : `Challenge me on TRENDPLAY! Let's play ${title} → ${shareUrl}`;
+    trackEvent('share', { game_slug: detectedSlug || 'unknown', channel: 'challenge_friend' });
     try {
       if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ title: `Play ${title} on TRENDPLAY`, text, url: shareUrl });
+        await navigator.share({ title: `Challenge: ${title} on TRENDPLAY`, text: challengeLine, url: challengeUrl });
         return;
       }
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(challengeLine);
         setInviteCopied(true);
         setTimeout(() => setInviteCopied(false), 2000);
       }
@@ -544,10 +568,21 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
       </div>
 
       <div style={{ display: 'grid', gap: 14 }}>
-        <div style={{ fontSize: '1rem', color: 'var(--text)' }}>
-          Score: <strong style={{ color: 'var(--cyan)' }}>{score}</strong>
-          {answer ? <> · <strong style={{ color: 'var(--lime)' }}>{answer}</strong></> : null}
+        <div style={{ fontSize: '1rem', color: 'var(--text)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <span>Score: <strong style={{ color: 'var(--cyan)' }}>{score}</strong></span>
+          {answer ? <span>· <strong style={{ color: 'var(--lime)' }}>{answer}</strong></span> : null}
+          {gameStreak > 0 && (
+            <span className="badge" style={{ color: 'var(--amber)', borderColor: 'rgba(255,159,28,0.4)', fontSize: '0.74rem' }}>
+              🔥 {gameStreak} Streak
+            </span>
+          )}
         </div>
+        {isDailyGame && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border)', fontSize: '0.8rem' }}>
+            <span className="muted">Next daily challenge (00:00 IST)</span>
+            <DailyCountdown />
+          </div>
+        )}
         {snapshotUrl && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, borderRadius: 12, background: 'var(--bg)', border: '1px solid var(--border)' }}>
             <img src={snapshotUrl} alt="Final board snapshot" width="120" height="120" style={{ borderRadius: 8, objectFit: 'contain', background: '#07060B', flexShrink: 0 }} />
@@ -564,6 +599,7 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
             target="_blank"
             rel="noopener noreferrer"
             className="btn btn-secondary btn-sm"
+            onClick={() => trackEvent('share', { game_slug: detectedSlug || 'unknown', channel: 'whatsapp' })}
             style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', gap: 8, borderColor: 'rgba(37, 211, 102, 0.5)', color: '#4ADE80' }}
           >
             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
@@ -588,7 +624,7 @@ export default function GameResultBanner({ won, score, answer, gameTitle, slug, 
             onClick={handleInviteFriend}
           >
             <Icon name={inviteCopied ? 'ui-copied' : 'ui-invite'} size={20} alt="" />
-            <span>{inviteCopied ? 'Invite Copied!' : 'Invite Friend'}</span>
+            <span>{inviteCopied ? 'Challenge Link Copied!' : 'Challenge a Friend'}</span>
           </button>
           <button
             type="button"
