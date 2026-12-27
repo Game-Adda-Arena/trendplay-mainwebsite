@@ -100,8 +100,8 @@ export default function HomeHubClient() {
     {
       id: 'daily',
       eyebrow: 'THINK FAST. PLAY SMART. OWN THE GAME.',
-      title: 'FREE DAILY WORD, LOGIC & MOVIE GAMES',
-      sub: 'Play in Hindi and English — Shabd Guess, Lock Code, Film Link, Sudoku & 20+ more. No signup.',
+      title: 'FREE WORD, LOGIC & MOVIE GAMES',
+      sub: '12 daily puzzles plus 26 free browser games — Shabd Guess (Hindi & English), Lock Code, Film Link & more. No signup.',
       cta: 'Play Daily Challenge',
       href: '/daily',
       image: getStorageAssetUrl('artwork/hero-banner.webp'),

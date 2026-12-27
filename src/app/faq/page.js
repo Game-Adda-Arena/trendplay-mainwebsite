@@ -41,11 +41,11 @@ const FAQ_ITEMS = [
   },
   {
     q: 'How do ads work on TRENDPLAY?',
-    a: 'TRENDPLAY is free to play and supported by light, non-intrusive ads (such as optional rewarded hints when enabled). We do not use forced pop-up ad walls that block gameplay, and you can manage cookie preferences anytime from Cookie Settings in the footer.'
+    a: 'TRENDPLAY is free to play. When ads are enabled, only light, non-intrusive display slots are shown—there are no forced pop-up ad walls blocking gameplay, and you can manage cookie preferences anytime from Cookie Settings in the footer.'
   },
   {
     q: 'How do I delete my account or saved data?',
-    a: 'Open your Profile page and click Delete Account & Data to permanently remove your cloud profile, leaderboard scores, and local browser progress. You can also email gamepuzzleadda@gmail.com for assistance.'
+    a: 'Open your Profile page and click Delete Account & Data to permanently delete your cloud profile, stats, streaks, and leaderboard entries, and clear your local browser progress. You can also email gamepuzzleadda@gmail.com for assistance.'
   },
   {
     q: 'How can I report a bug or contact support?',
