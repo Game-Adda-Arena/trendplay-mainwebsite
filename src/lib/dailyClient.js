@@ -46,7 +46,10 @@ export async function fetchLiveDailyPuzzle(slug) {
   }
   try {
     const token = await getExistingAccessToken();
-    const res = await apiFetch(`/api/daily/${slug}`, token ? { token } : undefined);
+    const res = await apiFetch(
+      `/api/daily/${slug}`,
+      token ? { token, timeoutMs: 6500, retries: 1 } : { timeoutMs: 6500, retries: 1 }
+    );
     if (res && !res.session && res.puzzleDate) {
       const saved = loadGuestDailyState(slug, res.puzzleDate);
       if (saved) res.guestSaved = saved;
